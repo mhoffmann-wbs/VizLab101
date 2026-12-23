@@ -22,6 +22,7 @@ const guides = {
 	'marks/bar': { title: 'Bar', covers: ['mark_bar'] },
 	'marks/point': { title: 'Point', covers: ['mark_point'] },
 	'marks/line': { title: 'Line', covers: ['mark_line'] },
+	customization: { title: 'Customizing Visualizations', covers: ['properties'] },
 	'interactions/index': { title: 'Interactive Charts', covers: ['add_params'] }
 } as const;
 

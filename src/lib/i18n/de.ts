@@ -33,6 +33,7 @@ export default {
 	'docs.note':
 		'Die offizielle Dokumentation (auf Englisch) zu den Bibliotheksversionen, mit denen diese App läuft.',
 	'python.show': 'Python-Code',
+	'python.library': 'Bibliothek',
 	'python.copy': 'Kopieren',
 	'python.copied': 'Kopiert!',
 	'python.note':

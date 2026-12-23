@@ -70,8 +70,12 @@ def _lab_spec(chart):
     return chart.to_json()
 
 def _lab_figspec_or_none(obj):
+    import warnings
     try:
-        return _lab_figspec(obj) if "_lab_figspec" in globals() else None
+        # Reading a figure draws it; Agg in Pyodide warns about fractional sizes (as in savefig below).
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return _lab_figspec(obj) if "_lab_figspec" in globals() else None
     except Exception:
         return None
 

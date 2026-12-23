@@ -170,7 +170,7 @@ course in PracticeHub.
       pinned in `figures.test.ts`
 - [ ] Coastline data for the recovery map: waits for the maps question (Open questions)
 
-### Phase 2 – `lib/viz` + `lib/gg` core
+### Phase 2 – `lib/viz` + `lib/gg` core ✅ (2026-12-24)
 
 - [x] viz primitives copied from StatLab101 (`Line`, `Area`, `Histogram`, `DensityCurve`, `BoxPlot`, `Violin`,
       `HoverLayer`, `RuleX/Y`; d3 7.9.2 back in, as in the siblings) and extended: marks `Points` (shapes as a
@@ -206,9 +206,17 @@ course in PracticeHub.
       (`col_order=`); `lineplot`/`barplot` draw error bars unless `errorbar=None`; `histplot` labels
       "Count"; plotly 7 sends numeric arrays base64-encoded (`{dtype, bdata}`); matplotlib 3.10's
       `set_xticks(labels=)` uses a FuncFormatter
-- [ ] First module `perception/encoding-ranking` as the module to copy (hand-built chart, four-library panel,
-      TryThis answers pinned); then turn `it.todo('finds at least one module')` back into a test and
-      drop `handleUnseenRoutes` from `vite.config.ts`; check that plotly.js / vega-embed aren't preloaded
+- [x] First module `perception/encoding-ranking`, the one to copy: `experiment.ts` (the spec, counts from
+      `render`, pairs, ranking), `Lesson.svelte` (captures per net as position / length without a common
+      baseline / pie / area / colour; you estimate B as % of A, the table ranks your mean error),
+      `examples.ts` (matplotlib pie next to bars; the bar chart in all four libraries = the engine's
+      codegen, pinned), `python/LibraryPanels.svelte` (one panel, a library switch), figspec `arc` marks
+      (pie wedges with their shares). `encoding-ranking.test.ts` pins every number in the text and the
+      TryThis answers (autopct "19%", the sorted order in pandas and Altair `sort="-y"` via Vega). The
+      registry test is back, `handleUnseenRoutes` gone; plotly.js and vega-embed are not preloaded (largest
+      preloaded chunk 58 kB). Checked in the build: all four panels run (de), EN/DE, light/dark, W=500,
+      a11y audit zero in both themes. Found on the way: reading a figure for its figspec draws it, and
+      Agg in Pyodide then warns about fractional sizes: silenced as in `savefig`
 
 ### Phase 3 – Chapters 0–3 (why look, choosing, perception, colour)
 
@@ -224,6 +232,8 @@ course in PracticeHub.
 
 ## Additional examples (backlog)
 
+- `perception/encoding-ranking`: a "length vs position" pair as a second experiment (stacked bars: compare
+  the middle segments); slope (two lines) as a sixth encoding; a 3D pie as the worst case (chapter 10 link)
 - gg engine: horizontal bars (matplotlib `barh` and plotly put the first category at the bottom, Vega-Lite
   and seaborn at the top), size and shape channels, `timeUnit` (captures per month), area and box-plot
   marks, facets for aggregated bars and heatmaps, row facets

@@ -12,6 +12,7 @@ const apis = [
 	'boxplot',
 	'violinplot',
 	'stripplot',
+	'countplot',
 	'scatterplot',
 	'lineplot',
 	'regplot',

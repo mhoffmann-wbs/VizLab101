@@ -64,10 +64,11 @@ export function matplotlib(spec: ChartSpec): Generated {
 		// Numbers as categories: as strings, or matplotlib draws a numeric axis.
 		const asText = numericField(spec, x.field!) ? '.astype(str)' : '';
 		const value = agg === 'count' ? '.size()' : `[${py(y.field!)}].${agg}()`;
-		code.push('fig, ax = plt.subplots()');
 		if (color) {
 			code.push(
 				`table = ${df}.groupby([${py(x.field!)}, ${py(color.field!)}])${value}.unstack(fill_value=0)`,
+				'',
+				'fig, ax = plt.subplots()',
 				'bottom = 0',
 				'for name in table.columns:',
 				`    ax.bar(table.index${asText}, table[name], bottom=bottom, label=name)`,
@@ -77,6 +78,8 @@ export function matplotlib(spec: ChartSpec): Generated {
 		} else {
 			code.push(
 				`values = ${df}.groupby(${py(x.field!)})${value}`,
+				'',
+				'fig, ax = plt.subplots()',
 				`ax.bar(values.index${asText}, values.values)`
 			);
 		}
@@ -89,6 +92,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 				: `${df}.pivot_table(index=${py(y.field!)}, columns=${py(x.field!)}, values=${py(c.field!)}, aggfunc="mean")`;
 		code.push(
 			`table = ${table}`,
+			'',
 			'fig, ax = plt.subplots()',
 			'image = ax.imshow(table, aspect="auto")',
 			'ax.set_xticks(range(len(table.columns)), labels=table.columns)',

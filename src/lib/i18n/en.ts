@@ -29,6 +29,7 @@ export default {
 	'docs.guide': 'User Guide',
 	'docs.note': 'The official docs, in English, for the library versions this app runs.',
 	'python.show': 'Python code',
+	'python.library': 'Library',
 	'python.copy': 'Copy',
 	'python.copied': 'Copied!',
 	'python.note':

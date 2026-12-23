@@ -17,6 +17,11 @@ const apis = [
 	'DataFrame.corr',
 	'Series.plot',
 	'Series.value_counts',
+	'Series.sort_index',
+	'Series.dropna',
+	'Series.unique',
+	'Series.reset_index',
+	'api.typing.DataFrameGroupBy.size',
 	'to_datetime'
 ] as const;
 

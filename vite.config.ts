@@ -25,12 +25,7 @@ export default defineConfig({
 			adapter: adapter({ fallback: '404.html' }),
 			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` },
 			prerender: {
-				handleMissingId: 'warn',
-				// Until the first module ships (Phase 2, PLAN.md) no link leads to a module page. Any
-				// other route the crawler can't reach still fails the build.
-				handleUnseenRoutes: ({ routes, message }) => {
-					if (routes.some((r) => r !== '/[lang=lang]/[chapter]/[module]')) throw new Error(message);
-				}
+				handleMissingId: 'warn'
 			},
 			preprocess: [mdsvex({ extensions: ['.svx', '.md'], highlight: { highlighter: codeBlock } })],
 			extensions: ['.svelte', '.svx', '.md']

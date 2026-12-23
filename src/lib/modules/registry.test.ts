@@ -26,8 +26,9 @@ describe('module registry', () => {
 		expect(chapters.map((c) => c.number)).toEqual(chapters.map((_, i) => i));
 	});
 
-	// The first module arrives in Phase 2 (PLAN.md); then turn this back into a test.
-	it.todo('finds at least one module');
+	it('finds at least one module', () => {
+		expect(modules.length).toBeGreaterThan(0);
+	});
 
 	it('has content in every language for every module', async () => {
 		const missing: string[] = [];

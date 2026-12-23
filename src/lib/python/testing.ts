@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { datasetFiles } from '#lib/data/index.ts';
 import { LAB_PY, type CellRun } from './capture.ts';
 import { FIGURES_PY, SETUP_PY, type Figure } from './figures.ts';
-import { FIGSPEC_PY } from './figspec.ts';
+import { FIGSPEC_PY, type FigSpec } from './figspec.ts';
 
 const PYTHON = resolve('.venv/bin/python');
 const ENV = { ...process.env, MPLBACKEND: 'Agg' };
@@ -75,7 +75,13 @@ print("\n" + _lab_figures())
 export function runFigures(code: string): {
 	stdout: string;
 	figures: (
-		Figure | { kind: 'plotly' | 'vegalite'; spec: string; parsed: Record<string, unknown> }
+		| Figure
+		| {
+				kind: 'plotly' | 'vegalite';
+				spec: string;
+				parsed: Record<string, unknown>;
+				figspec?: FigSpec | null;
+		  }
 	)[];
 } {
 	const out = inDatasetDir('figures', (cwd) =>

@@ -7,7 +7,7 @@
 // sends to plotly.js; histograms are binned here with plotly's rule). An Altair chart is only a spec:
 // Vega computes its numbers in the browser, so its figspec has structure only (see gg/vega.ts).
 
-export type MarkKind = 'point' | 'line' | 'bar' | 'area' | 'rect';
+export type MarkKind = 'point' | 'line' | 'bar' | 'area' | 'rect' | 'arc';
 
 export interface FigAxis {
 	label: string;
@@ -29,6 +29,8 @@ export interface FigMark {
 	bars?: [string | [number, number], number, number][];
 	/** Lines: the number of points of each, in drawing order. */
 	lengths?: number[];
+	/** Arcs (pie wedges): each wedge's share of the circle, 0–1, in drawing order. */
+	shares?: number[];
 	/** Rect cells: [x category, y category, value]. */
 	cells?: [string, string, number][];
 }
@@ -174,6 +176,10 @@ def _fs_mpl_marks(ax, xa, ya):
             lengths.append(n)
     if lengths:
         marks["line"] = {"kind": "line", "n": len(lengths), "lengths": lengths}
+    from matplotlib.patches import Wedge
+    wedges = [p for p in ax.patches if isinstance(p, Wedge)]
+    if wedges:
+        marks["arc"] = {"kind": "arc", "n": len(wedges), "shares": [float(((w.theta2 - w.theta1) % 360 or 360) / 360) for w in wedges]}
     bars = []
     for p in ax.patches:
         if not isinstance(p, Rectangle):
@@ -357,6 +363,11 @@ def _fs_plotly(fig):
                         if c:
                             m["bars"].append([[start + b * size, start + (b + 1) * size], 0.0, float(c)])
                 m["n"] = len(m["bars"])
+            elif typ == "pie":
+                vals = np.asarray(tr.get("values"), dtype=float)
+                m = marks.setdefault("arc", {"kind": "arc", "n": 0, "shares": []})
+                m["shares"] += (vals / vals.sum()).tolist()
+                m["n"] = len(m["shares"])
             elif typ == "heatmap":
                 z = np.asarray(tr.get("z"), dtype=float)
                 xs = [_fs_label(v) for v in tr.get("x")]
@@ -421,7 +432,7 @@ def _fs_altair(chart):
             return {"label": title(ch), "scale": "time"}
         return {"label": title(ch), "scale": "log" if ch.get("scale", {}).get("type") == "log" else "linear"}
     out = {"library": "vegalite", "x": axis(enc.get("x", {})), "y": axis(enc.get("y", {}))}
-    kind = {"point": "point", "circle": "point", "square": "point", "line": "line", "bar": "bar", "rect": "rect", "area": "area"}.get(mark, mark)
+    kind = {"point": "point", "circle": "point", "square": "point", "line": "line", "bar": "bar", "rect": "rect", "area": "area", "arc": "arc"}.get(mark, mark)
     col = enc.get("column")
     if col:
         out["panels"] = [{"title": v, "marks": [{"kind": kind}]} for v in values(col["field"])]

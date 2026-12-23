@@ -94,7 +94,7 @@ lint, test and build; on `main` it deploys `build/` to Pages.
 
 ## Architecture
 
-Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
+Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come. `perception/encoding-ranking` is the module to copy.
 
 - **Shell (from PandasLab101)**: routes `[lang=lang]/` → home, `[chapter]/`, `[chapter]/[module]/`, `builder/`,
   `doctor/`, `missions/`, `glossary/` (placeholders, `ui/Placeholder`, until their phase; the nav lists them from
@@ -121,7 +121,7 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   files into the working directory and calls `_lab_prepare`. `figures.ts` holds the Python both sides run: matplotlib
   renders with `Agg` and every open figure comes back as a PNG (so seaborn works too); a plotly figure or an Altair
   chart comes back as JSON when the code `show()`s it or ends with it (as in a notebook; `_lab_run` then doesn't
-  print its repr). `FigureView` draws each kind and dynamically imports plotly.js / vega-embed. `capture.ts`
+  print its repr). `FigureView` draws each kind and dynamically imports plotly.js / vega-embed. `LibraryPanels` shows one chart's code per library behind a switch (a module's four-library panel; take the code from `gg/codegen` and pin it equal in the module test). `capture.ts`
   (`_lab_run`) runs code as a notebook cell in a named scope and returns the last value and the variables as data
   (for missions and the scratchpad). Tests run the same Python in `.venv` via `runSnippet` / `runFigures` /
   `runCells` (`python/testing.ts`), guarded by `describe.skipIf(!hasVenvPython())`.

@@ -68,7 +68,7 @@ export function seaborn(spec: ChartSpec): Generated {
 		call = `ax = sns.heatmap(table, cbar_kws={"label": ${py(t.color!)}})`;
 	}
 
-	code.push('', call, ...fix);
+	code.push('', ...notes(call), call, ...fix);
 	if (x.field && t.x !== x.field) setLabelAfter(code, grid, 'x', t.x);
 	if (mark !== 'line' && y.field && !y.aggregate && t.y !== y.field)
 		setLabelAfter(code, grid, 'y', t.y);
@@ -85,4 +85,14 @@ export function seaborn(spec: ChartSpec): Generated {
 
 function setLabelAfter(code: string[], grid: boolean, axis: 'x' | 'y', text: string) {
 	code.push(grid ? `g.set_${axis}labels(${py(text)})` : `ax.set_${axis}label(${py(text)})`);
+}
+
+/** Comments for options a reader wouldn't guess from seaborn's defaults. */
+function notes(call: string): string[] {
+	const out: string[] = [];
+	if (call.includes('order=sorted('))
+		out.push('# seaborn orders categories as they appear in the data: sort them');
+	if (call.includes('errorbar=None'))
+		out.push('# without errorbar=None seaborn adds a 95 % confidence interval');
+	return out;
 }
