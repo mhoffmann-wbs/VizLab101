@@ -53,5 +53,15 @@ export default {
 	'home.doctor': 'Broken charts from the observatory: find what misleads, then fix it.',
 	'placeholder.soon': 'This part is still being built. The chapters come first.',
 	'python.figureInteractive': 'Chart {n}, interactive ({lib})',
-	'python.figureFailed': 'The {lib} chart could not be drawn. Check your connection and run again.'
+	'python.figureFailed': 'The {lib} chart could not be drawn. Check your connection and run again.',
+	'gg.alt': '{mark} of {y} against {x}',
+	'gg.alt.color': ', coloured by {color}',
+	'gg.alt.facet': ', one panel per {column}',
+	'gg.alt.panel': '{label}: {column} = {value}',
+	'gg.mark.point': 'Scatter plot',
+	'gg.mark.line': 'Line chart',
+	'gg.mark.bar': 'Bar chart',
+	'gg.mark.histogram': 'Histogram',
+	'gg.mark.rect': 'Heatmap',
+	'gg.colorbar': '{title}: {min} to {max}'
 };

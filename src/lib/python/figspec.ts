@@ -1,0 +1,451 @@
+// A figure's structure, the same shape for every library: which marks it draws (with their numbers where
+// Python has them), what each axis is (label, scale, categories, limits, ticks), legend, colourbar,
+// title, facet panels. Missions, the Chart Doctor and the gg crosscheck compare charts through it,
+// never through pixels. `_lab_figspec(obj)` runs in the worker and in .venv (testing.ts).
+//
+// Python sees the numbers of matplotlib/seaborn figures (artists) and plotly figures (the data it
+// sends to plotly.js; histograms are binned here with plotly's rule). An Altair chart is only a spec:
+// Vega computes its numbers in the browser, so its figspec has structure only (see gg/vega.ts).
+
+export type MarkKind = 'point' | 'line' | 'bar' | 'area' | 'rect';
+
+export interface FigAxis {
+	label: string;
+	scale: 'linear' | 'log' | 'time' | 'band';
+	/** Band axes: category labels in drawing order (x left→right, y top→bottom). */
+	categories?: string[];
+	/** Continuous axes (matplotlib only): view limits (time: ms since 1970) and the ticks drawn. */
+	domain?: [number, number];
+	ticks?: number[];
+	/** Axis length in inches (matplotlib), for AutoLocator's nbins. */
+	inches?: number;
+}
+
+export interface FigMark {
+	kind: MarkKind;
+	/** Points: how many are drawn. Lines: how many lines. Bars, rects: how many. */
+	n?: number;
+	/** Bars: [x, y0, y1], x a category or [x0, x1] for a bin. */
+	bars?: [string | [number, number], number, number][];
+	/** Lines: the number of points of each, in drawing order. */
+	lengths?: number[];
+	/** Rect cells: [x category, y category, value]. */
+	cells?: [string, string, number][];
+}
+
+export interface FigPanel {
+	/** Facet panels: the panel's title ("age = adult", "age=adult", or the value). */
+	title?: string;
+	marks: FigMark[];
+}
+
+export interface FigSpec {
+	library: 'matplotlib' | 'plotly' | 'vegalite';
+	title?: string;
+	x: FigAxis;
+	y: FigAxis;
+	panels: FigPanel[];
+	legend?: { title: string; entries: string[] };
+	colorbar?: { title: string };
+}
+
+export const FIGSPEC_PY = String.raw`
+def _fs_clean(v):
+    import math
+    import numpy as np
+    if isinstance(v, (np.floating, float)):
+        v = float(v)
+        return None if math.isnan(v) or math.isinf(v) else v
+    if isinstance(v, np.integer):
+        return int(v)
+    return v
+
+def _fs_label(v):
+    import numpy as np, pandas as pd
+    if isinstance(v, (float, np.floating)) and float(v).is_integer():
+        v = int(v)
+    if isinstance(v, (pd.Timestamp, np.datetime64)):
+        return str(pd.Timestamp(v).date())
+    return str(v)
+
+# ---- matplotlib ---------------------------------------------------------------------------------
+
+def _fs_mpl_axis(ax, which, fig):
+    import numpy as np
+    from matplotlib.ticker import FixedFormatter, FixedLocator, FuncFormatter
+    axis = ax.xaxis if which == "x" else ax.yaxis
+    conv = axis.get_converter() if hasattr(axis, "get_converter") else axis.converter
+    name = type(conv).__name__ if conv is not None else ""
+    label = axis.get_label().get_text()
+    lim = ax.get_xlim() if which == "x" else ax.get_ylim()
+    locs = list(axis.get_ticklocs())
+    texts = [t.get_text() for t in axis.get_majorticklabels()]
+    # Labelled fixed ticks (set_xticks(..., labels=...), imshow, sns.heatmap) are categories too.
+    fixed = isinstance(axis.get_major_locator(), FixedLocator) and isinstance(axis.get_major_formatter(), (FixedFormatter, FuncFormatter))
+    if "StrCategory" in name or fixed:
+        lo, hi = min(lim), max(lim)
+        pairs = [(l, t) for l, t in zip(locs, texts) if lo - 1e-9 <= l <= hi + 1e-9]
+        # Drawing order: x left to right, y top to bottom (display coordinates).
+        if which == "x":
+            disp = lambda l: ax.transData.transform((l, 0))[0]
+            pairs.sort(key=lambda p: disp(p[0]))
+        else:
+            disp = lambda l: -ax.transData.transform((0, l))[1]
+            pairs.sort(key=lambda p: disp(p[0]))
+        return {"label": label, "scale": "band", "categories": [t for _, t in pairs], "_locs": [l for l, _ in pairs]}
+    pos = ax.get_position()
+    inches = pos.width * fig.get_figwidth() if which == "x" else pos.height * fig.get_figheight()
+    if "Date" in name:
+        return {"label": label, "scale": "time", "domain": [lim[0] * 86400000.0, lim[1] * 86400000.0], "inches": inches}
+    scale = "log" if axis.get_scale() == "log" else "linear"
+    lo, hi = min(lim), max(lim)
+    eps = 1e-10 * (hi - lo)
+    ticks = [float(t) for t in locs if lo - eps <= t <= hi + eps]
+    out = {"label": label, "scale": scale, "domain": [float(lim[0]), float(lim[1])], "inches": inches}
+    if scale == "linear":
+        out["ticks"] = ticks
+    return out
+
+def _fs_nearest(locs, cats, v):
+    i = min(range(len(locs)), key=lambda k: abs(locs[k] - v))
+    return cats[i]
+
+def _fs_mpl_marks(ax, xa, ya):
+    import numpy as np
+    from matplotlib.collections import PathCollection, PolyCollection, QuadMesh
+    from matplotlib.patches import Rectangle
+    marks = {}
+    def band_or_span(a, lo, hi):
+        if a["scale"] == "band":
+            return _fs_nearest(a["_locs"], a["categories"], (lo + hi) / 2)
+        return [float(lo), float(hi)]
+    for c in ax.collections:
+        if isinstance(c, PathCollection):
+            off = np.ma.masked_invalid(np.ma.asarray(c.get_offsets()))
+            ok = ~np.ma.getmaskarray(off).any(axis=1) if off.size else np.zeros(0, bool)
+            # A log axis does not draw values at or below 0.
+            if off.size and ax.get_xscale() == "log":
+                ok &= np.ma.getdata(off)[:, 0] > 0
+            if off.size and ax.get_yscale() == "log":
+                ok &= np.ma.getdata(off)[:, 1] > 0
+            n = int(ok.sum())
+            m = marks.setdefault("point", {"kind": "point", "n": 0})
+            m["n"] += n
+        elif isinstance(c, QuadMesh):
+            arr = np.ma.masked_invalid(np.ma.asarray(c.get_array()))
+            coords = c.get_coordinates()
+            rows, cols = coords.shape[0] - 1, coords.shape[1] - 1
+            arr = arr.reshape(rows, cols)
+            cells = []
+            for i in range(rows):
+                for j in range(cols):
+                    if arr.mask is not np.ma.nomask and np.ma.getmaskarray(arr)[i, j]:
+                        continue
+                    cx = (coords[i, j, 0] + coords[i + 1, j + 1, 0]) / 2
+                    cy = (coords[i, j, 1] + coords[i + 1, j + 1, 1]) / 2
+                    cells.append([_fs_nearest(xa["_locs"], xa["categories"], cx), _fs_nearest(ya["_locs"], ya["categories"], cy), float(arr[i, j])])
+            m = marks.setdefault("rect", {"kind": "rect", "cells": []})
+            m["cells"] += cells
+        elif isinstance(c, PolyCollection):
+            paths = [p for p in c.get_paths() if len(p.vertices)]
+            if paths:
+                m = marks.setdefault("area", {"kind": "area", "n": 0})
+                m["n"] += len(paths)
+    for im in ax.images:
+        arr = np.ma.masked_invalid(np.ma.asarray(im.get_array()))
+        x0, x1, y0, y1 = im.get_extent()
+        rows, cols = arr.shape[:2]
+        cells = []
+        for i in range(rows):
+            for j in range(cols):
+                if np.ma.getmaskarray(arr)[i, j]:
+                    continue
+                cx = x0 + (j + 0.5) * (x1 - x0) / cols
+                # extent is (left, right, bottom, top); with origin "upper" row 0 is at the top.
+                cy = (y1 + (i + 0.5) * (y0 - y1) / rows) if im.origin == "upper" else (y0 + (i + 0.5) * (y1 - y0) / rows)
+                cells.append([_fs_nearest(xa["_locs"], xa["categories"], cx), _fs_nearest(ya["_locs"], ya["categories"], cy), float(arr[i, j])])
+        m = marks.setdefault("rect", {"kind": "rect", "cells": []})
+        m["cells"] += cells
+    lengths = []
+    for line in ax.lines:
+        x, y = (np.asarray(d, dtype=float) if np.asarray(d).dtype.kind in "fiu" else np.asarray(d) for d in line.get_data())
+        n = len(x)
+        if n >= 2:
+            lengths.append(n)
+    if lengths:
+        marks["line"] = {"kind": "line", "n": len(lengths), "lengths": lengths}
+    bars = []
+    for p in ax.patches:
+        if not isinstance(p, Rectangle):
+            continue
+        w, h = p.get_width(), p.get_height()
+        if not (np.isfinite(w) and np.isfinite(h)) or h == 0 or w == 0:
+            continue
+        x0, y0 = p.get_x(), p.get_y()
+        bars.append([band_or_span(xa, x0, x0 + w), float(min(y0, y0 + h)), float(max(y0, y0 + h))])
+    if bars:
+        marks["bar"] = {"kind": "bar", "n": len(bars), "bars": bars}
+    for m in marks.values():
+        if "cells" in m:
+            m["n"] = len(m["cells"])
+    return list(marks.values())
+
+def _fs_matplotlib(fig):
+    fig.canvas.draw()
+    colorbars = [ax for ax in fig.axes if getattr(ax, "_colorbar", None) is not None]
+    axes = [ax for ax in fig.axes if ax not in colorbars and ax.get_visible()]
+    out = {"library": "matplotlib", "panels": []}
+    xa = _fs_mpl_axis(axes[0], "x", fig)
+    ya = _fs_mpl_axis(axes[0], "y", fig)
+    # Facets label only the outer axes: take the first label any panel has.
+    for ax in axes:
+        xa["label"] = xa["label"] or ax.get_xlabel()
+        ya["label"] = ya["label"] or ax.get_ylabel()
+    for ax in axes:
+        axx = _fs_mpl_axis(ax, "x", fig)
+        axy = _fs_mpl_axis(ax, "y", fig)
+        panel = {"marks": _fs_mpl_marks(ax, axx, axy)}
+        if len(axes) > 1:
+            panel["title"] = ax.get_title()
+        out["panels"].append(panel)
+    for a in (xa, ya):
+        a.pop("_locs", None)
+    out["x"], out["y"] = xa, ya
+    sup = fig._suptitle.get_text() if fig._suptitle is not None else ""
+    title = sup or (axes[0].get_title() if len(axes) == 1 else "")
+    if title:
+        out["title"] = title
+    legend = next((ax.get_legend() for ax in axes if ax.get_legend() is not None), None) or (fig.legends[0] if fig.legends else None)
+    if legend is not None:
+        out["legend"] = {"title": legend.get_title().get_text(), "entries": [t.get_text() for t in legend.get_texts()]}
+    if colorbars:
+        cax = colorbars[0]
+        out["colorbar"] = {"title": cax.get_ylabel() or cax.get_xlabel()}
+    return out
+
+# ---- plotly ---------------------------------------------------------------------------------------
+
+def _fs_arr(v):
+    # plotly sends numeric arrays as {"dtype", "bdata"(, "shape")}: base64 of the raw values.
+    import base64, re
+    import numpy as np
+    if v is None:
+        return np.asarray([])
+    if isinstance(v, dict) and "bdata" in v:
+        arr = np.frombuffer(base64.b64decode(v["bdata"]), dtype=np.dtype(v["dtype"]))
+        shape = v.get("shape")
+        if shape:
+            arr = arr.reshape([int(n) for n in str(shape).split(",")])
+        return arr.astype(float)
+    arr = np.asarray(v)
+    if arr.dtype.kind == "O" or arr.dtype.kind == "U":
+        flat = [x for x in arr.ravel() if x is not None]
+        if flat and all(isinstance(x, (int, float)) for x in flat):
+            return np.asarray([np.nan if x is None else x for x in arr.ravel()], dtype=float).reshape(arr.shape)
+        if flat and all(isinstance(x, str) and re.match(r"\d{4}-\d{2}-\d{2}", x) for x in flat):
+            return arr.astype("datetime64[ns]")
+    return arr
+
+def _fs_plotly(fig):
+    import math
+    import numpy as np
+    d = fig.to_dict()
+    for tr in d.get("data", []):
+        for k in ("x", "y", "z"):
+            if k in tr:
+                tr[k] = _fs_arr(tr[k])
+    layout = d.get("layout", {})
+    traces = d.get("data", [])
+    def text(obj):
+        t = (obj or {}).get("title")
+        if isinstance(t, dict):
+            return t.get("text") or ""
+        return t or ""
+    def kind_of(values):
+        arr = np.asarray(values) if values is not None else np.asarray([])
+        if arr.dtype.kind == "M":
+            return "time"
+        if arr.dtype.kind in "fiub":
+            return "linear"
+        return "band"
+    def axis(name, values):
+        lay = layout.get(name, {})
+        t = lay.get("type")
+        scale = {"log": "log", "category": "band", "date": "time", "linear": "linear"}.get(t) or kind_of(values)
+        out = {"label": text(lay), "scale": scale}
+        if scale == "band":
+            cats = []
+            for tr in traces:
+                for v in tr.get("x" if name.startswith("x") else "y", []):
+                    s = _fs_label(v)
+                    if s not in cats:
+                        cats.append(s)
+            if lay.get("autorange") == "reversed" or name.startswith("y"):
+                # plotly draws the first y category at the bottom unless the axis is reversed (px.imshow).
+                cats = cats if lay.get("autorange") == "reversed" else cats[::-1]
+            out["categories"] = cats
+        return out
+    first = traces[0] if traces else {}
+    out = {"library": "plotly"}
+    xvals = first.get("x")
+    yvals = first.get("y")
+    out["x"] = axis("xaxis", xvals)
+    out["y"] = axis("yaxis", yvals)
+    if not out["y"]["label"] and first.get("type") == "histogram":
+        out["y"]["label"] = "count"
+    title = text(layout)
+    if title:
+        out["title"] = title
+    # Panels: one per x axis (facet_col), titled by the annotations in left-to-right order.
+    names = sorted({tr.get("xaxis", "x") for tr in traces}, key=lambda a: int(a[1:] or 1))
+    domains = {a: layout.get("xaxis" + a[1:], {}).get("domain", [0, 1])[0] for a in names}
+    names.sort(key=lambda a: domains[a])
+    notes = sorted([a for a in layout.get("annotations", []) if "=" in str(a.get("text", ""))], key=lambda a: a.get("x", 0))
+    barmode = layout.get("barmode")
+    panels = []
+    for i, a in enumerate(names):
+        marks = {}
+        stack = {}
+        for tr in [t for t in traces if t.get("xaxis", "x") == a]:
+            typ = tr.get("type", "scatter")
+            x = tr.get("x")
+            y = tr.get("y")
+            if typ in ("scatter", "scattergl"):
+                mode = tr.get("mode", "markers")
+                def valid(a):
+                    a = np.asarray(a)
+                    if a.dtype.kind == "f":
+                        return ~np.isnan(a)
+                    if a.dtype.kind == "M":
+                        return ~np.isnat(a)
+                    return np.asarray([v is not None for v in a])
+                ok = valid(x) & valid(y)
+                # A log axis does not draw values at or below 0.
+                for v, ax_name in ((x, "xaxis"), (y, "yaxis")):
+                    if layout.get(ax_name, {}).get("type") == "log":
+                        ok &= np.asarray(v, dtype=float) > 0
+                if "markers" in mode:
+                    m = marks.setdefault("point", {"kind": "point", "n": 0})
+                    m["n"] += int(sum(ok))
+                if "lines" in mode:
+                    m = marks.setdefault("line", {"kind": "line", "n": 0, "lengths": []})
+                    m["n"] += 1
+                    m["lengths"].append(int(sum(ok)))
+            elif typ == "bar":
+                m = marks.setdefault("bar", {"kind": "bar", "n": 0, "bars": []})
+                for xv, yv in zip(x, y):
+                    yv = _fs_clean(yv)
+                    if yv is None or yv == 0:
+                        continue
+                    k = _fs_label(xv)
+                    base = stack.get(k, 0) if barmode in ("relative", "stack") else 0
+                    m["bars"].append([k, float(base), float(base + yv)])
+                    if barmode in ("relative", "stack"):
+                        stack[k] = base + yv
+                m["n"] = len(m["bars"])
+            elif typ == "histogram":
+                xb = tr.get("xbins") or {}
+                start, end, size = xb.get("start"), xb.get("end"), xb.get("size")
+                m = marks.setdefault("bar", {"kind": "bar", "n": 0, "bars": []})
+                if None not in (start, end, size):
+                    vals = np.asarray(x, dtype=float)
+                    vals = vals[~np.isnan(vals)]
+                    nb = int(math.floor((end - start) / size + 1e-9))
+                    k = np.floor((vals - start) / size + 1e-9).astype(int)
+                    for b in range(nb):
+                        c = int(((k == b) & (vals >= start) & (vals < end + 1e-9)).sum())
+                        if c:
+                            m["bars"].append([[start + b * size, start + (b + 1) * size], 0.0, float(c)])
+                m["n"] = len(m["bars"])
+            elif typ == "heatmap":
+                z = np.asarray(tr.get("z"), dtype=float)
+                xs = [_fs_label(v) for v in tr.get("x")]
+                ys = [_fs_label(v) for v in tr.get("y")]
+                cells = [[xs[j], ys[i], float(z[i, j])] for i in range(z.shape[0]) for j in range(z.shape[1]) if not math.isnan(z[i, j])]
+                m = marks.setdefault("rect", {"kind": "rect", "cells": []})
+                m["cells"] += cells
+                m["n"] = len(m["cells"])
+        panel = {"marks": list(marks.values())}
+        if len(names) > 1 and i < len(notes):
+            panel["title"] = notes[i]["text"]
+        panels.append(panel)
+    out["panels"] = panels
+    if first.get("type") == "heatmap":
+        out["x"]["categories"] = [_fs_label(v) for v in first.get("x")]
+        ys = [_fs_label(v) for v in first.get("y")]
+        out["y"]["categories"] = ys if layout.get("yaxis", {}).get("autorange") == "reversed" else ys[::-1]
+    shown = [tr for tr in traces if tr.get("showlegend", True) and tr.get("name")]
+    legend_title = text(layout.get("legend"))
+    if shown and legend_title:
+        entries = []
+        for tr in shown:
+            if tr["name"] not in entries:
+                entries.append(tr["name"])
+        out["legend"] = {"title": legend_title, "entries": entries}
+    cb = layout.get("coloraxis", {}).get("colorbar")
+    if cb is not None:
+        out["colorbar"] = {"title": text(cb)}
+    return out
+
+# ---- Altair (Vega-Lite) ---------------------------------------------------------------------------
+
+def _fs_altair(chart):
+    spec = chart.to_dict()
+    mark = spec.get("mark")
+    mark = mark.get("type") if isinstance(mark, dict) else mark
+    enc = spec.get("encoding", {})
+    data = spec.get("datasets", {}).get(spec.get("data", {}).get("name"), [])
+    def values(field):
+        vals = [r.get(field) for r in data if r.get(field) is not None]
+        uniq = sorted(set(vals), key=lambda v: (isinstance(v, str), v))
+        return [_fs_label(v) for v in uniq]
+    def title(ch):
+        if "title" in ch:
+            return ch["title"]
+        f = ch.get("field", "")
+        agg = ch.get("aggregate")
+        if agg == "count":
+            return "Count of Records"
+        if agg:
+            return f"{agg.capitalize()} of {f}"
+        if ch.get("bin"):
+            return f"{f} (binned)"
+        return f
+    def axis(ch):
+        t = ch.get("type")
+        if ch.get("aggregate") == "count":
+            t = "quantitative"
+        if t in ("nominal", "ordinal"):
+            return {"label": title(ch), "scale": "band", "categories": values(ch["field"])}
+        if t == "temporal":
+            return {"label": title(ch), "scale": "time"}
+        return {"label": title(ch), "scale": "log" if ch.get("scale", {}).get("type") == "log" else "linear"}
+    out = {"library": "vegalite", "x": axis(enc.get("x", {})), "y": axis(enc.get("y", {}))}
+    kind = {"point": "point", "circle": "point", "square": "point", "line": "line", "bar": "bar", "rect": "rect", "area": "area"}.get(mark, mark)
+    col = enc.get("column")
+    if col:
+        out["panels"] = [{"title": v, "marks": [{"kind": kind}]} for v in values(col["field"])]
+    else:
+        out["panels"] = [{"marks": [{"kind": kind}]}]
+    t = spec.get("title")
+    if t:
+        out["title"] = t.get("text") if isinstance(t, dict) else t
+    color = enc.get("color")
+    if color:
+        if color.get("type") in ("nominal", "ordinal"):
+            out["legend"] = {"title": title(color), "entries": values(color["field"])}
+        else:
+            out["colorbar"] = {"title": title(color)}
+    return out
+
+def _lab_figspec(obj):
+    """The figspec of a matplotlib Figure, a plotly Figure or an Altair chart, as a dict."""
+    module = type(obj).__module__
+    if module.startswith("matplotlib."):
+        return _fs_matplotlib(obj)
+    if module.startswith("plotly."):
+        return _fs_plotly(obj)
+    if module.startswith("altair."):
+        return _fs_altair(obj)
+    raise TypeError(f"no figspec for {type(obj).__name__}")
+`;

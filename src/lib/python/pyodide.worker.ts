@@ -6,6 +6,7 @@
 import { datasetFiles } from '#lib/data/index.ts';
 import { LAB_PY, type CellResult, type CellRun } from './capture.ts';
 import { FIGURES_PY, SETUP_PY, type Figure } from './figures.ts';
+import { FIGSPEC_PY } from './figspec.ts';
 import { micropipFor, PYODIDE_URL } from './versions.ts';
 
 /** Where the dataset lives in Pyodide's file system; also the working directory. */
@@ -62,6 +63,7 @@ async function load(): Promise<Pyodide> {
 	await py.loadPackagesFromImports('import pandas, matplotlib');
 	await py.runPythonAsync(SETUP_PY);
 	await py.runPythonAsync(FIGURES_PY);
+	await py.runPythonAsync(FIGSPEC_PY);
 	await py.runPythonAsync(LAB_PY);
 	py.FS.mkdirTree(DATA_DIR);
 	py.FS.chdir(DATA_DIR);

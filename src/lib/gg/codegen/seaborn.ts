@@ -1,0 +1,88 @@
+// ChartSpec → seaborn. Columns go straight onto channels (x=, y=, hue=); a facet switches to the
+// figure-level function (relplot, displot), which returns a FacetGrid `g`. Where seaborn's default
+// differs from the spec (error bars on barplot, "Count" with a capital C, category order) the code
+// says so explicitly.
+import type { ChartSpec } from '../spec.ts';
+import {
+	aggregated,
+	binRange,
+	col,
+	dfName,
+	preamble,
+	py,
+	titles,
+	valueColumn,
+	type Generated
+} from './common.ts';
+
+export function seaborn(spec: ChartSpec): Generated {
+	const { mark, x, y, color, column } = spec;
+	const t = titles(spec);
+	const df = dfName(spec);
+	const code = preamble(spec, ['import seaborn as sns']);
+	const hue = color ? `, hue=${py(color.field!)}` : '';
+	// Figure-level functions order facets as the data does: sort them, as the other libraries do.
+	const col_ = column
+		? `, col=${py(column.field!)}, col_order=sorted(${col(mark === 'line' ? 'data' : df, column.field!)}.dropna().unique())`
+		: '';
+	/** Lines after the plot call that fix what seaborn labels differently. */
+	const fix: string[] = [];
+	const grid = !!column;
+	const setLabel = (axis: 'x' | 'y', text: string) =>
+		fix.push(grid ? `g.set_${axis}labels(${py(text)})` : `ax.set_${axis}label(${py(text)})`);
+	let call: string;
+
+	if (mark === 'point') {
+		call = grid
+			? `g = sns.relplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue}${col_})`
+			: `ax = sns.scatterplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue})`;
+	} else if (mark === 'line') {
+		code.push(aggregated(spec));
+		const v = y.aggregate ? valueColumn(spec) : y.field!;
+		call = grid
+			? `g = sns.relplot(data, x=${py(x.field!)}, y=${py(v)}${hue}${col_}, kind="line", errorbar=None)`
+			: `ax = sns.lineplot(data, x=${py(x.field!)}, y=${py(v)}${hue}, errorbar=None)`;
+		if (v !== t.y) setLabel('y', t.y);
+	} else if (mark === 'bar' && x.bin) {
+		const { start, end, step } = binRange(spec);
+		const args = `x=${py(x.field!)}, binwidth=${step}, binrange=(${start}, ${end})`;
+		call = grid ? `g = sns.displot(${df}, ${args}${col_})` : `ax = sns.histplot(${df}, ${args})`;
+		setLabel('y', t.y); // histplot says "Count"
+	} else if (mark === 'bar' && color) {
+		// Stacked: histplot counts (or sums with weights=) per category; it keeps the data's order.
+		const weights = y.aggregate === 'sum' ? `, weights=${py(y.field!)}` : '';
+		call = `ax = sns.histplot(${df}.sort_values(${py(x.field!)}), x=${py(x.field!)}${hue}${weights}, multiple="stack", shrink=0.8)`;
+		setLabel('y', t.y);
+	} else if (mark === 'bar') {
+		const order = `order=sorted(${col(df, x.field!)}.dropna().unique())`;
+		if (y.aggregate === 'count') call = `ax = sns.countplot(${df}, x=${py(x.field!)}, ${order})`;
+		else
+			call = `ax = sns.barplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}, estimator=${py(y.aggregate!)}, errorbar=None, ${order})`;
+	} else {
+		const c = spec.color!;
+		const table =
+			c.aggregate === 'count'
+				? `pd.crosstab(${col(df, y.field!)}, ${col(df, x.field!)})`
+				: `${df}.pivot_table(index=${py(y.field!)}, columns=${py(x.field!)}, values=${py(c.field!)}, aggfunc="mean")`;
+		code.push(`table = ${table}`);
+		call = `ax = sns.heatmap(table, cbar_kws={"label": ${py(t.color!)}})`;
+	}
+
+	code.push('', call, ...fix);
+	if (x.field && t.x !== x.field) setLabelAfter(code, grid, 'x', t.x);
+	if (mark !== 'line' && y.field && !y.aggregate && t.y !== y.field)
+		setLabelAfter(code, grid, 'y', t.y);
+	const target = grid ? 'g' : 'ax';
+	if (x.scale?.type === 'log') code.push(`${target}.set(xscale="log")`);
+	if (y.scale?.type === 'log') code.push(`${target}.set(yscale="log")`);
+	if (y.scale?.zero) code.push(grid ? 'g.set(ylim=(0, None))' : 'ax.set_ylim(bottom=0)');
+	if (spec.title)
+		code.push(
+			grid ? `g.figure.suptitle(${py(spec.title)}, y=1.03)` : `ax.set_title(${py(spec.title)})`
+		);
+	return { ok: true, code: code.join('\n') };
+}
+
+function setLabelAfter(code: string[], grid: boolean, axis: 'x' | 'y', text: string) {
+	code.push(grid ? `g.set_${axis}labels(${py(text)})` : `ax.set_${axis}label(${py(text)})`);
+}

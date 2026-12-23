@@ -1,0 +1,77 @@
+// Pieces every library's code shares: Python literals, reading the table, the filter, and the pandas
+// aggregation that matplotlib, seaborn and plotly need before drawing (Altair aggregates in the spec).
+import { binEdges, rowsOf } from '../render.ts';
+import { defaultTitle, temporalFields, type ChartSpec } from '../spec.ts';
+
+export type Library = 'matplotlib' | 'seaborn' | 'plotly' | 'altair';
+
+/** Code for one library, or why it isn't idiomatic there. */
+export type Generated = { ok: true; code: string } | { ok: false; reason: string };
+
+/** A Python literal for a string, number or list of them. */
+export function py(v: string | number | boolean | (string | number)[]): string {
+	if (Array.isArray(v)) return `[${v.map(py).join(', ')}]`;
+	if (typeof v === 'boolean') return v ? 'True' : 'False';
+	if (typeof v === 'number') return String(v);
+	return JSON.stringify(v);
+}
+
+/** `df["field"]`. */
+export const col = (df: string, field: string) => `${df}[${py(field)}]`;
+
+/** The DataFrame variable: the table's name (`captures = pd.read_csv("captures.csv")`). */
+export const dfName = (spec: ChartSpec) => spec.table;
+
+/** `import pandas as pd` + library imports, then read the table (dates parsed) and filter it. */
+export function preamble(spec: ChartSpec, imports: string[]): string[] {
+	const df = dfName(spec);
+	const dates = temporalFields(spec);
+	const parse = dates.length ? `, parse_dates=${py(dates)}` : '';
+	const lines = [
+		'import pandas as pd',
+		...imports,
+		'',
+		`${df} = pd.read_csv("${spec.table}.csv"${parse})`
+	];
+	if (spec.filter)
+		lines.push(`${df} = ${df}[${col(df, spec.filter.field)}.isin(${py(spec.filter.oneOf)})]`);
+	return lines;
+}
+
+/** The column holding an aggregated value: "count" for a count, else the field itself. */
+export const valueColumn = (spec: ChartSpec) =>
+	spec.y.aggregate === 'count' ? 'count' : spec.y.field!;
+
+/**
+ * `data = …`: one row per x (and colour, facet) with the aggregated y in `valueColumn(spec)`, sorted by
+ * the keys (groupby sorts). For an unaggregated line, the rows sorted by x (a line joins them in order).
+ */
+export function aggregated(spec: ChartSpec): string {
+	const df = dfName(spec);
+	const keys = [spec.column?.field, spec.x.field, spec.color?.field].filter(Boolean) as string[];
+	const by = keys.length === 1 ? py(keys[0]) : py(keys);
+	const agg = spec.y.aggregate;
+	if (!agg) return `data = ${df}.sort_values(${py(spec.x.field!)})`;
+	if (agg === 'count') return `data = ${df}.groupby(${by}).size().reset_index(name="count")`;
+	return `data = ${df}.groupby(${by}, as_index=False)[${py(spec.y.field!)}].${agg}()`;
+}
+
+/** Hard-coded bin edges of a histogram as start, stop (exclusive) and step. */
+export function binRange(spec: ChartSpec): { start: number; end: number; step: number } {
+	const values = rowsOf(spec)
+		.map((r) => r[spec.x.field!])
+		.filter((v): v is number => typeof v === 'number');
+	const edges = binEdges(spec.x.bin!, values);
+	return { start: edges[0], end: edges.at(-1)!, step: spec.x.bin!.step };
+}
+
+/** Is the field numeric in the data (plotly then draws a continuous axis unless told otherwise)? */
+export function numericField(spec: ChartSpec, field: string): boolean {
+	return rowsOf(spec).some((r) => typeof r[field] === 'number');
+}
+
+export const titles = (spec: ChartSpec) => ({
+	x: defaultTitle(spec.x),
+	y: defaultTitle(spec.y),
+	color: spec.color ? defaultTitle(spec.color) : undefined
+});

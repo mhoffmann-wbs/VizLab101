@@ -1,0 +1,124 @@
+// The grammar of graphics as data: one ChartSpec says which table, which mark, and which column goes on
+// which channel (with an optional stat: aggregate or bin). render.ts draws it with lib/viz; codegen/
+// writes it for matplotlib, seaborn, plotly and Altair; crosscheck.test.ts runs that code in .venv and
+// compares the figures' structure (figspec) with what render.ts drew.
+
+/** Measurement level of a field, as Vega-Lite names it. */
+export type FieldType = 'quantitative' | 'nominal' | 'ordinal' | 'temporal';
+export type Aggregate = 'count' | 'sum' | 'mean' | 'median';
+export type MarkType = 'point' | 'line' | 'bar' | 'rect';
+export type TableName = 'species' | 'nets' | 'captures' | 'effort' | 'weather' | 'recoveries';
+
+export interface Channel {
+	/** Column name; left out for `aggregate: 'count'`. */
+	field?: string;
+	type: FieldType;
+	/** Axis or legend title; default from `defaultTitle`. */
+	title?: string;
+}
+
+export interface PositionChannel extends Channel {
+	aggregate?: Aggregate;
+	/** Equal bins of width `step` starting at `start` (default: the multiple of `step` at or below the minimum). */
+	bin?: { step: number; start?: number };
+	scale?: { type?: 'linear' | 'log'; zero?: boolean };
+}
+
+export interface ColorChannel extends Channel {
+	/** Only for rect: the value each cell shows. */
+	aggregate?: Aggregate;
+}
+
+export interface ChartSpec {
+	table: TableName;
+	/** Keep only rows whose `field` is one of `oneOf` (`df[df[field].isin(oneOf)]`). */
+	filter?: { field: string; oneOf: (string | number)[] };
+	mark: MarkType;
+	x: PositionChannel;
+	y: PositionChannel;
+	color?: ColorChannel;
+	/** Small multiples: one panel per value, side by side. */
+	column?: Channel;
+	title?: string;
+}
+
+export const isDiscrete = (c: Channel) => c.type === 'nominal' || c.type === 'ordinal';
+
+/**
+ * The title an axis or legend shows unless the spec sets one: the field name, "count" for a count, the
+ * field name for any other aggregate (so `mean(mass_g)` reads "mass_g", as seaborn and plotly label it).
+ */
+export function defaultTitle(c: Channel & { aggregate?: Aggregate }): string {
+	if (c.title) return c.title;
+	if (c.aggregate === 'count') return 'count';
+	return c.field ?? '';
+}
+
+/**
+ * Why a spec can't be drawn (empty when it can). The engine covers what the libraries all draw the same
+ * way; anything else is refused here rather than drawn differently in each one.
+ */
+export function validate(spec: ChartSpec): string[] {
+	const errors: string[] = [];
+	const { mark, x, y, color, column } = spec;
+	const need = (c: Channel | undefined, name: string) => {
+		if (c && !c.field && !('aggregate' in c && c.aggregate === 'count'))
+			errors.push(`${name} needs a field`);
+	};
+	need(x, 'x');
+	need(y, 'y');
+	need(color, 'color');
+	need(column, 'column');
+	if (x.aggregate) errors.push('aggregate goes on y');
+	if (y.bin) errors.push('bin goes on x');
+	if (y.aggregate && !(mark === 'line' || mark === 'bar'))
+		errors.push(`${mark}: no aggregate on y`);
+	if (column && !isDiscrete(column)) errors.push('column must be nominal or ordinal');
+	if (color && mark !== 'rect' && !isDiscrete(color))
+		errors.push('color must be nominal or ordinal');
+	if (color?.aggregate && mark !== 'rect') errors.push('only rect aggregates its color');
+	for (const c of [x, y])
+		if (c.scale?.type === 'log' && c.type !== 'quantitative') errors.push('log needs quantitative');
+
+	switch (mark) {
+		case 'point':
+			if (isDiscrete(x) || x.bin || y.type !== 'quantitative')
+				errors.push('point: x and y continuous');
+			break;
+		case 'line':
+			if (isDiscrete(x) || x.bin) errors.push('line: x continuous or temporal');
+			if (y.type !== 'quantitative') errors.push('line: y quantitative');
+			break;
+		case 'bar':
+			if (x.bin) {
+				if (x.type !== 'quantitative' || y.aggregate !== 'count')
+					errors.push('histogram: binned quantitative x, count on y');
+				if (color) errors.push('histogram: no color');
+			} else {
+				if (!isDiscrete(x)) errors.push('bar: x nominal or ordinal (or binned)');
+				if (!y.aggregate) errors.push('bar: y needs an aggregate');
+				if (color && !(y.aggregate === 'count' || y.aggregate === 'sum'))
+					errors.push('bar: stacking needs count or sum');
+				if (column) errors.push('bar: no column facet');
+			}
+			break;
+		case 'rect':
+			if (!isDiscrete(x) || !isDiscrete(y)) errors.push('rect: x and y nominal or ordinal');
+			if (!color?.aggregate || !(color.aggregate === 'count' || color.aggregate === 'mean'))
+				errors.push('rect: color needs count or mean');
+			if (column) errors.push('rect: no column facet');
+			break;
+	}
+	return errors;
+}
+
+/** The columns a spec reads. */
+export function fieldsOf(spec: ChartSpec): string[] {
+	const fs = [spec.x, spec.y, spec.color, spec.column].map((c) => c?.field);
+	return [...new Set(fs.filter((f): f is string => !!f))];
+}
+
+/** Temporal fields: read with `parse_dates` in pandas, as Date in the page. */
+export function temporalFields(spec: ChartSpec): string[] {
+	return [spec.x, spec.y].filter((c) => c.type === 'temporal' && c.field).map((c) => c.field!);
+}

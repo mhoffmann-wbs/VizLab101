@@ -58,5 +58,15 @@ export default {
 	'placeholder.soon': 'Dieser Teil ist noch im Bau. Zuerst kommen die Kapitel.',
 	'python.figureInteractive': 'Diagramm {n}, interaktiv ({lib})',
 	'python.figureFailed':
-		'Das {lib}-Diagramm ließ sich nicht zeichnen. Prüfe deine Verbindung und starte erneut.'
+		'Das {lib}-Diagramm ließ sich nicht zeichnen. Prüfe deine Verbindung und starte erneut.',
+	'gg.alt': '{mark} von {y} gegen {x}',
+	'gg.alt.color': ', eingefärbt nach {color}',
+	'gg.alt.facet': ', ein Feld je {column}',
+	'gg.alt.panel': '{label}: {column} = {value}',
+	'gg.mark.point': 'Streudiagramm',
+	'gg.mark.line': 'Liniendiagramm',
+	'gg.mark.bar': 'Balkendiagramm',
+	'gg.mark.histogram': 'Histogramm',
+	'gg.mark.rect': 'Heatmap',
+	'gg.colorbar': '{title}: {min} bis {max}'
 } satisfies Record<keyof typeof en, string>;

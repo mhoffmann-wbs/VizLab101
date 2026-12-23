@@ -1,0 +1,130 @@
+// Specs the crosscheck runs through all four libraries: every mark, stat, channel and scale option the
+// engine supports, on Skerryholm tables. Add a spec here when the engine learns something new.
+import type { ChartSpec } from './spec.ts';
+
+const WARBLERS = ['BLACA', 'CHIFF', 'WILWA'];
+
+export const corpus: Record<string, ChartSpec> = {
+	scatter: {
+		table: 'captures',
+		mark: 'point',
+		x: { field: 'wing_mm', type: 'quantitative' },
+		y: { field: 'mass_g', type: 'quantitative' }
+	},
+	scatterColour: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: WARBLERS },
+		mark: 'point',
+		x: { field: 'wing_mm', type: 'quantitative', scale: { zero: false } },
+		y: { field: 'mass_g', type: 'quantitative', scale: { zero: false } },
+		color: { field: 'species', type: 'nominal' },
+		title: 'Wing and mass of three warblers'
+	},
+	scatterLogMass: {
+		table: 'captures',
+		mark: 'point',
+		x: { field: 'wing_mm', type: 'quantitative' },
+		y: { field: 'mass_g', type: 'quantitative', scale: { type: 'log' } }
+	},
+	// One recovery is 0 km from the station: matplotlib and plotly leave that point out, Altair draws
+	// no point at all (Vega-Lite keeps the 0 in the log domain).
+	scatterLog: {
+		table: 'recoveries',
+		mark: 'point',
+		x: { field: 'distance_km', type: 'quantitative', scale: { type: 'log' } },
+		y: { field: 'days', type: 'quantitative' }
+	},
+	scatterFacet: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: ['ROBIN', 'GOLDC'] },
+		mark: 'point',
+		x: { field: 'fat', type: 'quantitative' },
+		y: { field: 'mass_g', type: 'quantitative', title: 'mass (g)' },
+		color: { field: 'species', type: 'nominal' },
+		column: { field: 'age', type: 'nominal' }
+	},
+	lineTemporal: {
+		table: 'weather',
+		mark: 'line',
+		x: { field: 'date', type: 'temporal' },
+		y: { field: 'temp_c', type: 'quantitative' }
+	},
+	lineSum: {
+		table: 'effort',
+		mark: 'line',
+		x: { field: 'date', type: 'temporal' },
+		y: { field: 'net_hours', type: 'quantitative', aggregate: 'sum', title: 'net-hours per day' }
+	},
+	lineColour: {
+		table: 'effort',
+		filter: { field: 'net_id', oneOf: ['N01', 'N08'] },
+		mark: 'line',
+		x: { field: 'date', type: 'temporal' },
+		y: { field: 'net_hours', type: 'quantitative', aggregate: 'sum' },
+		color: { field: 'net_id', type: 'nominal' }
+	},
+	barCount: {
+		table: 'captures',
+		mark: 'bar',
+		x: { field: 'net_id', type: 'nominal' },
+		y: { aggregate: 'count', type: 'quantitative' },
+		title: 'Captures per net'
+	},
+	barMean: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: WARBLERS },
+		mark: 'bar',
+		x: { field: 'species', type: 'nominal' },
+		y: { field: 'wing_mm', type: 'quantitative', aggregate: 'mean' }
+	},
+	barMedianOrdinal: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: ['ROBIN'] },
+		mark: 'bar',
+		x: { field: 'fat', type: 'ordinal' },
+		y: { field: 'mass_g', type: 'quantitative', aggregate: 'median' }
+	},
+	barSum: {
+		table: 'effort',
+		mark: 'bar',
+		x: { field: 'net_id', type: 'nominal' },
+		y: { field: 'net_hours', type: 'quantitative', aggregate: 'sum' }
+	},
+	barStacked: {
+		table: 'captures',
+		mark: 'bar',
+		x: { field: 'ringer', type: 'nominal' },
+		y: { aggregate: 'count', type: 'quantitative' },
+		color: { field: 'age', type: 'nominal' }
+	},
+	histogram: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: WARBLERS },
+		mark: 'bar',
+		x: { field: 'wing_mm', type: 'quantitative', bin: { step: 2 } },
+		y: { aggregate: 'count', type: 'quantitative' }
+	},
+	histogramFacet: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: ['ROBIN'] },
+		mark: 'bar',
+		x: { field: 'wing_mm', type: 'quantitative', bin: { step: 1 } },
+		y: { aggregate: 'count', type: 'quantitative' },
+		column: { field: 'age', type: 'nominal' }
+	},
+	heatmapCount: {
+		table: 'captures',
+		mark: 'rect',
+		x: { field: 'net_id', type: 'nominal' },
+		y: { field: 'ringer', type: 'nominal' },
+		color: { aggregate: 'count', type: 'quantitative' }
+	},
+	heatmapMean: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: WARBLERS },
+		mark: 'rect',
+		x: { field: 'age', type: 'nominal' },
+		y: { field: 'species', type: 'nominal' },
+		color: { field: 'fat', type: 'quantitative', aggregate: 'mean' }
+	}
+};

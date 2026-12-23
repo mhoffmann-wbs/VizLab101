@@ -1,0 +1,376 @@
+// ChartSpec → what to draw, in data space: the stat (aggregate, bin) applied, one panel per facet value,
+// and axes laid out the way one library would (`style`): Altair's (zero, nice domain, ceil(px/40)
+// ticks) or matplotlib's (5 % margins, sticky 0 for bars, AutoLocator). GGChart.svelte draws it;
+// crosscheck.test.ts compares it with the real figures.
+import { skerryholm, type Cell } from '#lib/data/index.ts';
+import { mplLimits, mplTicks, vegaTickCount } from '#lib/viz/ticks.ts';
+import { scaleLinear, scaleLog } from 'd3';
+import {
+	defaultTitle,
+	isDiscrete,
+	validate,
+	type Aggregate,
+	type ChartSpec,
+	type PositionChannel
+} from './spec.ts';
+
+export type Row = Record<string, Cell | Date>;
+export type Style = 'altair' | 'matplotlib';
+
+export interface Point {
+	x: number;
+	y: number;
+	group?: string;
+}
+export interface Series {
+	group?: string;
+	points: { x: number; y: number }[];
+}
+export interface BarRect {
+	/** A category (bar chart) or a bin [x0, x1] (histogram). */
+	x: string | [number, number];
+	y0: number;
+	y1: number;
+	group?: string;
+}
+export interface Cell2 {
+	x: string;
+	y: string;
+	value: number;
+}
+
+export interface Panel {
+	/** The facet value; undefined without facets. */
+	value?: string;
+	points: Point[];
+	series: Series[];
+	bars: BarRect[];
+	cells: Cell2[];
+}
+
+export interface AxisLayout {
+	title: string;
+	kind: 'linear' | 'log' | 'time' | 'band';
+	/** Continuous: [lo, hi] (time in ms). Band: the categories in drawing order (x left→right, y top→bottom). */
+	domain: [number, number] | string[];
+	/** Tick positions for linear axes (others: empty, the drawing component picks them). */
+	ticks: number[];
+}
+
+export interface Rendered {
+	spec: ChartSpec;
+	style: Style;
+	title?: string;
+	panels: Panel[];
+	x: AxisLayout;
+	y: AxisLayout;
+	/** Discrete colour: legend title and entries, sorted. */
+	legend?: { title: string; entries: string[] };
+	/** Rect colour: what the cells show and their range. */
+	colorbar?: { title: string; domain: [number, number] };
+}
+
+export interface RenderOptions {
+	style?: Style;
+	/** Altair's view size in px (its defaults: 300 × 300 for continuous axes). */
+	width?: number;
+	height?: number;
+	/** matplotlib's AutoLocator bins per axis (9 on a default figure; see mplNbins). */
+	nbins?: { x: number; y: number };
+}
+
+// ---- data -------------------------------------------------------------------------------------------
+
+/** The table's rows as objects, filtered as the spec says; temporal fields as Date (UTC). */
+export function rowsOf(spec: ChartSpec): Row[] {
+	const t = skerryholm.find((d) => d.name === spec.table);
+	if (!t) throw new Error(`no table ${spec.table}`);
+	const temporal = new Set(
+		[spec.x, spec.y].filter((c) => c.type === 'temporal').map((c) => c.field)
+	);
+	let rows: Row[] = t.rows.map((r) =>
+		Object.fromEntries(
+			t.columns.map((c, i) => {
+				const v = r[i];
+				return [c.name, temporal.has(c.name) && typeof v === 'string' ? parseUtc(v) : v];
+			})
+		)
+	);
+	const f = spec.filter;
+	if (f) rows = rows.filter((r) => f.oneOf.includes(r[f.field] as string | number));
+	return rows;
+}
+
+const parseUtc = (s: string) =>
+	new Date(s.replace(' ', 'T') + (s.length > 10 ? 'Z' : 'T00:00:00Z'));
+const num = (v: Cell | Date | undefined): number | null =>
+	v instanceof Date ? v.getTime() : typeof v === 'number' && Number.isFinite(v) ? v : null;
+const key = (v: Cell | Date | undefined): string | null =>
+	v === null || v === undefined ? null : v instanceof Date ? v.toISOString() : String(v);
+/** Sorted distinct values, numbers numerically (as pandas' groupby and Vega-Lite's nominal sort). */
+export const sortedKeys = (vals: Iterable<Cell | Date | undefined>): string[] => {
+	const raw = [...vals].filter((v) => v !== null && v !== undefined) as (
+		string | number | boolean
+	)[];
+	const uniq = [...new Set(raw)];
+	uniq.sort((a, b) =>
+		typeof a === 'number' && typeof b === 'number'
+			? a - b
+			: String(a) < String(b)
+				? -1
+				: String(a) > String(b)
+					? 1
+					: 0
+	);
+	return uniq.map(String);
+};
+
+export function aggregate(kind: Aggregate, values: (number | null)[]): number {
+	if (kind === 'count') return values.length;
+	const xs = values.filter((v): v is number => v !== null);
+	if (kind === 'sum') return xs.reduce((s, v) => s + v, 0);
+	if (kind === 'mean') return xs.reduce((s, v) => s + v, 0) / xs.length;
+	const s = [...xs].sort((a, b) => a - b);
+	const m = (s.length - 1) / 2;
+	return (s[Math.floor(m)] + s[Math.ceil(m)]) / 2;
+}
+
+function groupBy<T>(items: T[], by: (t: T) => string | null): Map<string, T[]> {
+	const out = new Map<string, T[]>();
+	for (const it of items) {
+		const k = by(it);
+		if (k === null) continue; // pandas' groupby drops missing keys
+		out.set(k, [...(out.get(k) ?? []), it]);
+	}
+	return out;
+}
+
+/** Bin edges for `x.bin`: start, start + step, … up to the first edge above the maximum. */
+export function binEdges(bin: NonNullable<PositionChannel['bin']>, values: number[]): number[] {
+	const { step } = bin;
+	const min = Math.min(...values);
+	const max = Math.max(...values);
+	const start = bin.start ?? Math.floor(min / step) * step;
+	const n = Math.floor((max - start) / step) + 1;
+	return Array.from({ length: n + 1 }, (_, i) => start + i * step);
+}
+
+/** Does a log axis get a value ≤ 0? (Altair then draws no points at all.) */
+export function logBlank(spec: ChartSpec, rows: Row[]): boolean {
+	return [spec.x, spec.y].some(
+		(c) =>
+			c.scale?.type === 'log' &&
+			rows.some((r) => {
+				const v = num(r[c.field!]);
+				return v !== null && v <= 0;
+			})
+	);
+}
+
+// ---- panels -----------------------------------------------------------------------------------------
+
+function panelOf(
+	spec: ChartSpec,
+	rows: Row[],
+	value: string | undefined,
+	edges: number[],
+	style: Style
+): Panel {
+	const { mark, x, y, color } = spec;
+	const panel: Panel = { value, points: [], series: [], bars: [], cells: [] };
+	const group = (r: Row) =>
+		color && mark !== 'rect' ? (key(r[color.field!]) ?? undefined) : undefined;
+	const hasGroup = (r: Row) => !color || mark === 'rect' || key(r[color.field!]) !== null;
+
+	if (mark === 'point') {
+		for (const r of rows) {
+			const px = num(r[x.field!]);
+			const py = num(r[y.field!]);
+			// A log axis can't show 0 or less: those points are not drawn (in any library).
+			const drawable =
+				px !== null &&
+				py !== null &&
+				(x.scale?.type !== 'log' || px > 0) &&
+				(y.scale?.type !== 'log' || py > 0);
+			if (drawable && hasGroup(r)) panel.points.push({ x: px, y: py, group: group(r) });
+		}
+		// Vega-Lite keeps a 0 in a log domain ([0, …]): every position is then NaN and the chart is empty.
+		if (style === 'altair' && logBlank(spec, rows)) panel.points = [];
+	} else if (mark === 'line') {
+		const byGroup = groupBy(rows.filter(hasGroup), (r) => group(r) ?? '');
+		for (const g of [...byGroup.keys()].sort()) {
+			const rs = byGroup.get(g)!;
+			let pts: { x: number; y: number }[];
+			if (y.aggregate) {
+				const byX = groupBy(rs, (r) => key(r[x.field!]));
+				pts = [...byX.values()].map((xs) => ({
+					x: num(xs[0][x.field!])!,
+					y: aggregate(
+						y.aggregate!,
+						xs.map((r) => (y.field ? num(r[y.field]) : null))
+					)
+				}));
+			} else
+				pts = rs
+					.map((r) => ({ x: num(r[x.field!]), y: num(r[y.field!]) }))
+					.filter((p): p is { x: number; y: number } => p.x !== null && p.y !== null);
+			pts.sort((a, b) => a.x - b.x);
+			panel.series.push({ group: color ? g : undefined, points: pts });
+		}
+	} else if (mark === 'bar' && x.bin) {
+		const xs = rows.map((r) => num(r[x.field!])).filter((v): v is number => v !== null);
+		const counts = new Array(edges.length - 1).fill(0);
+		const step = edges[1] - edges[0];
+		for (const v of xs) counts[Math.min(edges.length - 2, Math.floor((v - edges[0]) / step))]++;
+		panel.bars = counts.map((c, i) => ({ x: [edges[i], edges[i + 1]], y0: 0, y1: c }));
+	} else if (mark === 'bar') {
+		const cats = sortedKeys(rows.map((r) => r[x.field!]));
+		// Stacking order: matplotlib, seaborn and plotly put the first category at the bottom; Vega-Lite
+		// puts it on top, so the stack reads top to bottom like its legend.
+		const sortedGroups = color ? sortedKeys(rows.map((r) => r[color.field!])) : [undefined];
+		const groups = style === 'altair' ? [...sortedGroups].reverse() : sortedGroups;
+		for (const c of cats) {
+			let base = 0;
+			for (const g of groups) {
+				const rs = rows.filter(
+					(r) => key(r[x.field!]) === c && (g === undefined || key(r[color!.field!]) === g)
+				);
+				if (!rs.length) continue;
+				const v = aggregate(
+					y.aggregate!,
+					rs.map((r) => (y.field ? num(r[y.field]) : null))
+				);
+				panel.bars.push({ x: c, y0: base, y1: base + v, group: g });
+				base += v;
+			}
+		}
+	} else if (mark === 'rect') {
+		const agg = color!.aggregate!;
+		const byCell = groupBy(rows, (r) => {
+			const a = key(r[x.field!]);
+			const b = key(r[y.field!]);
+			return a === null || b === null ? null : `${a}\u0000${b}`;
+		});
+		for (const [k, rs] of byCell) {
+			const [cx, cy] = k.split('\u0000');
+			const value = aggregate(
+				agg,
+				rs.map((r) => (color!.field ? num(r[color!.field]) : null))
+			);
+			if (Number.isFinite(value)) panel.cells.push({ x: cx, y: cy, value });
+		}
+	}
+	return panel;
+}
+
+// ---- axes -------------------------------------------------------------------------------------------
+
+function continuousAxis(
+	c: PositionChannel,
+	values: number[],
+	style: Style,
+	px: number,
+	nbins: number,
+	sticky: number[],
+	binned: boolean,
+	blank = false
+): AxisLayout {
+	const kind = c.type === 'temporal' ? 'time' : c.scale?.type === 'log' ? 'log' : 'linear';
+	let lo = Math.min(...values);
+	let hi = Math.max(...values);
+	const title = defaultTitle(c);
+	if (style === 'altair') {
+		// Vega-Lite: zero for quantitative x/y unless binned, log or `zero: false`; then a nice domain.
+		const zero = kind === 'linear' && !binned && (c.scale?.zero ?? true);
+		if (zero) [lo, hi] = [Math.min(0, lo), Math.max(0, hi)];
+		// A time axis and a binned one keep their extent: Vega-Lite "nices" neither.
+		if (kind === 'time' || binned) return { title, kind, domain: [lo, hi], ticks: [] };
+		if (kind === 'log' && blank)
+			return { title, kind, domain: [0, 10 ** Math.ceil(Math.log10(hi))], ticks: [] };
+		const s = (kind === 'log' ? scaleLog() : scaleLinear()).domain([lo, hi]).nice();
+		const d = s.domain() as [number, number];
+		return { title, kind, domain: d, ticks: kind === 'linear' ? s.ticks(vegaTickCount(px)) : [] };
+	}
+	if (kind === 'log') {
+		// Margins are added on the log scale.
+		const [a, b] = mplLimits(Math.log10(lo), Math.log10(hi));
+		return { title, kind, domain: [10 ** a, 10 ** b], ticks: [] };
+	}
+	let domain = mplLimits(lo, hi, { sticky });
+	// zero: true is `set_ylim(bottom=0)` after plotting: the other end keeps its margin.
+	if (c.scale?.zero && lo >= 0) domain = [0, domain[1]];
+	return { title, kind, domain, ticks: kind === 'linear' ? mplTicks(...domain, { nbins }) : [] };
+}
+
+/** Draws nothing yet: the stat applied and the axes laid out. Throws on an invalid spec. */
+export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
+	const errors = validate(spec);
+	if (errors.length) throw new Error(errors.join('; '));
+	const { style = 'altair', width = 300, height = 300, nbins = { x: 9, y: 9 } } = opts;
+	const rows = rowsOf(spec);
+	const { x, y, color, column, mark } = spec;
+
+	const edges = x.bin
+		? binEdges(
+				x.bin,
+				rows.map((r) => num(r[x.field!])).filter((v): v is number => v !== null)
+			)
+		: [];
+	const panels = column
+		? sortedKeys(rows.map((r) => r[column.field!])).map((v) =>
+				panelOf(
+					spec,
+					rows.filter((r) => key(r[column.field!]) === v),
+					v,
+					edges,
+					style
+				)
+			)
+		: [panelOf(spec, rows, undefined, edges, style)];
+
+	const all = {
+		x: panels.flatMap((p) => [
+			...p.points.map((d) => d.x),
+			...p.series.flatMap((s) => s.points.map((d) => d.x)),
+			...p.bars.flatMap((b) => (Array.isArray(b.x) ? b.x : []))
+		]),
+		y: panels.flatMap((p) => [
+			...p.points.map((d) => d.y),
+			...p.series.flatMap((s) => s.points.map((d) => d.y)),
+			...p.bars.flatMap((b) => [b.y0, b.y1])
+		])
+	};
+	// A blank Altair log chart still takes its domains from the data.
+	const blank = style === 'altair' && logBlank(spec, rows);
+	if (blank)
+		for (const a of ['x', 'y'] as const)
+			all[a] = rows.map((r) => num(r[spec[a].field!])).filter((v): v is number => v !== null);
+	const isBar = mark === 'bar';
+	const band = (field: string): AxisLayout => ({
+		title: defaultTitle(field === x.field ? x : y),
+		kind: 'band',
+		domain: sortedKeys(rows.map((r) => r[field])),
+		ticks: []
+	});
+
+	const xAxis = isDiscrete(x)
+		? band(x.field!)
+		: continuousAxis(x, all.x, style, width, nbins.x, [], !!x.bin, blank);
+	// Vega-Lite ticks a binned axis at every bin edge (and hides labels that would overlap).
+	if (x.bin && style === 'altair') xAxis.ticks = edges;
+	const yAxis = isDiscrete(y)
+		? band(y.field!)
+		: continuousAxis(y, all.y, style, height, nbins.y, isBar ? [0] : [], false, blank);
+
+	const out: Rendered = { spec, style, title: spec.title, panels, x: xAxis, y: yAxis };
+	if (color && mark !== 'rect')
+		out.legend = {
+			title: defaultTitle(color),
+			entries: sortedKeys(rows.map((r) => r[color.field!]))
+		};
+	if (mark === 'rect') {
+		const vals = panels.flatMap((p) => p.cells.map((c) => c.value));
+		out.colorbar = { title: defaultTitle(color!), domain: [Math.min(...vals), Math.max(...vals)] };
+	}
+	return out;
+}

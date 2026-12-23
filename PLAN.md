@@ -187,7 +187,25 @@ course in PracticeHub.
       29 bins, 21 of them empty, because seaborn passes floats to NumPy (→ `discrete=True`, chapter 6); seaborn's
       default palette is matplotlib's tab10 until `sns.set_theme()` switches to "deep"; `cmap(1)` with an int
       indexes entry 1, not the top of the map
-- [ ] `ChartSpec`, `render.ts`, codegen for the four libraries, `figspec.py`; `crosscheck.test.ts`
+- [x] `gg/spec.ts` (`ChartSpec`: table + `isin` filter, mark point/line/bar/rect, x/y/color/column,
+      aggregate count/sum/mean/median, bin step, log/zero; `validate` refuses what the libraries don't all
+      draw alike), `render.ts` (stat in data space, facet panels, axes in `altair` or `matplotlib` style),
+      `GGChart.svelte` (draws it with lib/viz; `describe.ts` = EN/DE text alternative), `codegen/` for
+      matplotlib (OO API, pandas prepares), seaborn (axes- or figure-level), plotly express, Altair;
+      `python/figspec.ts` (`_lab_figspec`: marks with bars/points/line lengths/cells, axes with label, scale,
+      categories, limits, ticks; legend, colourbar, panels, title), now on every figure `_lab_figures`
+      returns; `gg/vega.ts` (an Altair chart's numbers by rendering its Vega-Lite spec headless).
+      `gg/crosscheck.test.ts`: 17 corpus specs × 4 libraries in .venv, figspec = render (marks and numbers,
+      labels, categories, legend, panels; matplotlib limits/ticks from the figure, Altair's from Vega).
+      Corpus drawn in both styles in `/dev/viz`. Library facts the crosscheck pinned (lesson material):
+      Vega-Lite stacks the first colour on top, the others at the bottom; Vega-Lite doesn't "nice" time or
+      binned axes and ticks a binned axis at every edge; Vega parses dates and draws time axes in the
+      viewer's time zone (the test pins TZ=UTC); a 0 on a log axis blanks the whole Altair chart (the
+      domain becomes [0, …]) while matplotlib and plotly drop just that point (`scatterLog`: the recovery
+      0 km from the station); seaborn's figure-level functions order facets as the data does
+      (`col_order=`); `lineplot`/`barplot` draw error bars unless `errorbar=None`; `histplot` labels
+      "Count"; plotly 7 sends numeric arrays base64-encoded (`{dtype, bdata}`); matplotlib 3.10's
+      `set_xticks(labels=)` uses a FuncFormatter
 - [ ] First module `perception/encoding-ranking` as the module to copy (hand-built chart, four-library panel,
       TryThis answers pinned); then turn `it.todo('finds at least one module')` back into a test and
       drop `handleUnseenRoutes` from `vite.config.ts`; check that plotly.js / vega-embed aren't preloaded
@@ -206,7 +224,9 @@ course in PracticeHub.
 
 ## Additional examples (backlog)
 
-(empty: add ideas here when a module ships with its first example)
+- gg engine: horizontal bars (matplotlib `barh` and plotly put the first category at the bottom, Vega-Lite
+  and seaborn at the top), size and shape channels, `timeUnit` (captures per month), area and box-plot
+  marks, facets for aggregated bars and heatmaps, row facets
 
 ## Open questions
 

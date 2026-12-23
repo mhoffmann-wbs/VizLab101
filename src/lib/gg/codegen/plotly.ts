@@ -1,0 +1,88 @@
+// ChartSpec → plotly express. Columns go onto channels (x=, y=, color=, facet_col=); pandas aggregates
+// first (px.bar draws the numbers it gets). Facet panels follow the data's order, so the code sorts
+// them; a numeric category would get a continuous axis, so the code asks for a category axis.
+import type { ChartSpec } from '../spec.ts';
+import {
+	aggregated,
+	binRange,
+	col,
+	dfName,
+	numericField,
+	preamble,
+	py,
+	titles,
+	valueColumn,
+	type Generated
+} from './common.ts';
+
+export function plotly(spec: ChartSpec): Generated {
+	const { mark, x, y, color, column } = spec;
+	const t = titles(spec);
+	const df = dfName(spec);
+	const code = preamble(spec, ['import plotly.express as px']);
+	const args: string[] = [];
+	const after: string[] = [];
+	let fn: string;
+	let source: string = df;
+	const labels: Record<string, string> = {};
+
+	if (mark === 'rect') {
+		const c = spec.color!;
+		const table =
+			c.aggregate === 'count'
+				? `pd.crosstab(${col(df, y.field!)}, ${col(df, x.field!)})`
+				: `${df}.pivot_table(index=${py(y.field!)}, columns=${py(x.field!)}, values=${py(c.field!)}, aggfunc="mean")`;
+		code.push(`table = ${table}`, '');
+		const title = spec.title ? `, title=${py(spec.title)}` : '';
+		code.push(
+			`fig = px.imshow(table, aspect="auto", labels={"x": ${py(t.x)}, "y": ${py(t.y)}, "color": ${py(t.color!)}}${title})`,
+			'fig.show()'
+		);
+		return { ok: true, code: code.join('\n') };
+	}
+
+	if (mark === 'point') fn = 'scatter';
+	else if (mark === 'line') {
+		fn = 'line';
+		code.push(aggregated(spec));
+		source = 'data';
+	} else if (x.bin) fn = 'histogram';
+	else {
+		fn = 'bar';
+		code.push(aggregated(spec));
+		source = 'data';
+	}
+	args.push(`x=${py(x.field!)}`);
+	if (fn !== 'histogram') {
+		const v = y.aggregate ? valueColumn(spec) : y.field!;
+		args.push(`y=${py(v)}`);
+		if (v !== t.y) labels[v] = t.y;
+	}
+	if (color) args.push(`color=${py(color.field!)}`);
+	if (column) {
+		args.push(`facet_col=${py(column.field!)}`);
+		args.push(
+			`category_orders={${py(column.field!)}: sorted(${col(source, column.field!)}.dropna().unique())}`
+		);
+	}
+	if (x.scale?.type === 'log') args.push('log_x=True');
+	if (y.scale?.type === 'log') args.push('log_y=True');
+	if (x.field && t.x !== x.field) labels[x.field] = t.x;
+	if (Object.keys(labels).length)
+		args.push(
+			`labels={${Object.entries(labels)
+				.map(([k, v]) => `${py(k)}: ${py(v)}`)
+				.join(', ')}}`
+		);
+	if (spec.title) args.push(`title=${py(spec.title)}`);
+
+	if (fn === 'histogram') {
+		const { start, end, step } = binRange(spec);
+		after.push(`fig.update_traces(xbins=dict(start=${start}, end=${end}, size=${step}))`);
+	}
+	if (fn === 'bar' && numericField(spec, x.field!)) after.push('fig.update_xaxes(type="category")');
+	if (y.scale?.zero) after.push('fig.update_yaxes(rangemode="tozero")');
+
+	code.push('', `fig = px.${fn}(${source}, ${args.join(', ')})`, ...after, 'fig.show()');
+	return { ok: true, code: code.join('\n') };
+}

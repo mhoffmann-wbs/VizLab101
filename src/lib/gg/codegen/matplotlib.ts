@@ -1,0 +1,126 @@
+// ChartSpec → matplotlib (object-oriented API). matplotlib knows no columns or aggregates: pandas
+// prepares the numbers, a loop over groups gives one artist per colour, labels are set by hand.
+import type { ChartSpec } from '../spec.ts';
+import {
+	aggregated,
+	binRange,
+	col,
+	dfName,
+	numericField,
+	preamble,
+	py,
+	titles,
+	valueColumn,
+	type Generated
+} from './common.ts';
+
+/** The drawing calls for one Axes `ax` from the DataFrame `df`. */
+function draw(spec: ChartSpec, df: string): string[] {
+	const { mark, x, y, color } = spec;
+	const t = titles(spec);
+	const lines: string[] = [];
+	if (mark === 'point') {
+		if (color)
+			lines.push(
+				`for name, group in ${df}.groupby(${py(color.field!)}):`,
+				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}, label=name)`
+			);
+		else lines.push(`ax.scatter(${col(df, x.field!)}, ${col(df, y.field!)})`);
+	} else if (mark === 'line') {
+		const v = y.aggregate ? valueColumn(spec) : y.field!;
+		if (color)
+			lines.push(
+				`for name, group in ${df}.groupby(${py(color.field!)}):`,
+				`    ax.plot(${col('group', x.field!)}, ${col('group', v)}, label=name)`
+			);
+		else lines.push(`ax.plot(${col(df, x.field!)}, ${col(df, v)})`);
+	} else if (mark === 'bar' && x.bin) {
+		const { start, end, step } = binRange(spec);
+		const ints = [start, end, step].every(Number.isInteger);
+		const bins = ints
+			? `range(${start}, ${end + step}, ${step})`
+			: `np.arange(${start}, ${end + step / 2}, ${step})`;
+		lines.push(`ax.hist(${col(df, x.field!)}, bins=${bins})`);
+	}
+	lines.push(`ax.set_xlabel(${py(t.x)})`);
+	return lines;
+}
+
+export function matplotlib(spec: ChartSpec): Generated {
+	const { mark, x, y, color, column } = spec;
+	const t = titles(spec);
+	const df = dfName(spec);
+	const imports = ['import matplotlib.pyplot as plt'];
+	if (x.bin && ![binRange(spec).start, binRange(spec).step].every(Number.isInteger))
+		imports.push('import numpy as np');
+	const code = preamble(spec, imports);
+	const needsData = mark === 'line';
+	if (needsData) code.push(aggregated(spec));
+	const source = needsData ? 'data' : df;
+	code.push('');
+
+	if (mark === 'bar' && !x.bin) {
+		const agg = y.aggregate!;
+		// Numbers as categories: as strings, or matplotlib draws a numeric axis.
+		const asText = numericField(spec, x.field!) ? '.astype(str)' : '';
+		const value = agg === 'count' ? '.size()' : `[${py(y.field!)}].${agg}()`;
+		code.push('fig, ax = plt.subplots()');
+		if (color) {
+			code.push(
+				`table = ${df}.groupby([${py(x.field!)}, ${py(color.field!)}])${value}.unstack(fill_value=0)`,
+				'bottom = 0',
+				'for name in table.columns:',
+				`    ax.bar(table.index${asText}, table[name], bottom=bottom, label=name)`,
+				'    bottom = bottom + table[name]',
+				`ax.legend(title=${py(t.color!)})`
+			);
+		} else {
+			code.push(
+				`values = ${df}.groupby(${py(x.field!)})${value}`,
+				`ax.bar(values.index${asText}, values.values)`
+			);
+		}
+		code.push(`ax.set_xlabel(${py(t.x)})`, `ax.set_ylabel(${py(t.y)})`);
+	} else if (mark === 'rect') {
+		const c = spec.color!;
+		const table =
+			c.aggregate === 'count'
+				? `pd.crosstab(${col(df, y.field!)}, ${col(df, x.field!)})`
+				: `${df}.pivot_table(index=${py(y.field!)}, columns=${py(x.field!)}, values=${py(c.field!)}, aggfunc="mean")`;
+		code.push(
+			`table = ${table}`,
+			'fig, ax = plt.subplots()',
+			'image = ax.imshow(table, aspect="auto")',
+			'ax.set_xticks(range(len(table.columns)), labels=table.columns)',
+			'ax.set_yticks(range(len(table.index)), labels=table.index)',
+			`ax.set_xlabel(${py(t.x)})`,
+			`ax.set_ylabel(${py(t.y)})`,
+			`fig.colorbar(image, ax=ax, label=${py(t.color!)})`
+		);
+	} else if (column) {
+		// One Axes per facet value, sharing the y axis; groupby gives the values in sorted order.
+		code.push(
+			`panels = ${source}.groupby(${py(column.field!)})`,
+			'fig, axes = plt.subplots(1, panels.ngroups, sharex=True, sharey=True, figsize=(4 * panels.ngroups, 4))',
+			'for ax, (value, panel) in zip(axes, panels):',
+			...draw(spec, 'panel').map((l) => `    ${l}`),
+			`    ax.set_title(f"${column.field} = {value}")`
+		);
+		if (x.scale?.type === 'log') code.push('    ax.set_xscale("log")');
+		code.push(`axes[0].set_ylabel(${py(t.y)})`);
+		if (color) code.push(`axes[-1].legend(title=${py(t.color!)})`);
+	} else {
+		code.push('fig, ax = plt.subplots()', ...draw(spec, source), `ax.set_ylabel(${py(t.y)})`);
+		if (color) code.push(`ax.legend(title=${py(t.color!)})`);
+	}
+
+	if (!column) {
+		if (x.scale?.type === 'log') code.push('ax.set_xscale("log")');
+		if (y.scale?.type === 'log') code.push('ax.set_yscale("log")');
+		if (y.scale?.zero) code.push('ax.set_ylim(bottom=0)');
+	}
+	if (spec.title)
+		code.push(column ? `fig.suptitle(${py(spec.title)})` : `ax.set_title(${py(spec.title)})`);
+	code.push('plt.show()');
+	return { ok: true, code: code.join('\n') };
+}

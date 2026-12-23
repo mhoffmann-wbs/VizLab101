@@ -11,11 +11,12 @@ import { join, resolve } from 'node:path';
 import { datasetFiles } from '#lib/data/index.ts';
 import { LAB_PY, type CellRun } from './capture.ts';
 import { FIGURES_PY, SETUP_PY, type Figure } from './figures.ts';
+import { FIGSPEC_PY } from './figspec.ts';
 
 const PYTHON = resolve('.venv/bin/python');
 const ENV = { ...process.env, MPLBACKEND: 'Agg' };
 /** What the worker runs before any snippet (figures.ts, capture.ts). */
-const PRELUDE = `${SETUP_PY}\n${FIGURES_PY}\n${LAB_PY}\n`;
+const PRELUDE = `${SETUP_PY}\n${FIGURES_PY}\n${FIGSPEC_PY}\n${LAB_PY}\n`;
 
 /** True when .venv exists with the libraries (set up as in CLAUDE.md); tests skip otherwise. */
 export function hasVenvPython(): boolean {
@@ -44,7 +45,13 @@ function inDatasetDir<T>(prefix: string, run: (cwd: string) => T): T {
  */
 export function runSnippet(code: string): string {
 	return inDatasetDir('snippet', (cwd) =>
-		execFileSync(PYTHON, ['-c', code], { cwd, env: ENV, encoding: 'utf8', timeout: 60_000 })
+		execFileSync(PYTHON, ['-c', code], {
+			cwd,
+			env: ENV,
+			encoding: 'utf8',
+			timeout: 120_000,
+			maxBuffer: 256 * 1024 * 1024
+		})
 	);
 }
 

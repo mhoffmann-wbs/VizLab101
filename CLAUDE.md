@@ -125,10 +125,15 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   (`_lab_run`) runs code as a notebook cell in a named scope and returns the last value and the variables as data
   (for missions and the scratchpad). Tests run the same Python in `.venv` via `runSnippet` / `runFigures` /
   `runCells` (`python/testing.ts`), guarded by `describe.skipIf(!hasVenvPython())`.
-- **`src/lib/gg/`** _(planned)_: the grammar engine (the counterpart to PandasLab101's `frame/`). One `ChartSpec` → an SVG chart
-  via `lib/viz/` and code for all four libraries. A library-neutral **figspec** (marks, channel mappings, facets,
-  labels), extracted in Python from a matplotlib Figure, plotly dict or Altair spec, lets the crosscheck, missions
-  and the Chart Doctor compare charts by structure, never by pixels. Details in PLAN.md → Architecture.
+- **`src/lib/gg/`**: the grammar engine (the counterpart to PandasLab101's `frame/`). One `ChartSpec` (`spec.ts`)
+  → `render.ts` (stat applied, facet panels, axes as Altair or matplotlib would draw them) → `GGChart.svelte`
+  (lib/viz), and → `codegen/` (matplotlib, seaborn, plotly, Altair). A library-neutral **figspec**
+  (`python/figspec.ts`, `_lab_figspec`; on every figure the panel gets) summarises a real figure: marks with
+  their numbers, axes, legend, panels, title. Altair's numbers come from rendering its spec headless
+  (`gg/vega.ts`). `crosscheck.test.ts` runs every corpus spec (`corpus.ts`) in all four libraries in .venv and
+  compares figspec with render. Missions and the Chart Doctor compare charts by figspec, never by pixels. Add
+  a corpus spec whenever the engine learns something; where libraries really differ (stack order, log of 0),
+  `render.ts` follows the target style and says so in a comment.
 - **`src/lib/data/`**: `skerryholm.ts` generates the dataset (one source → visuals, CSVs for Pyodide, test
   fixtures), with `data.test.ts` checking that pandas reads every CSV with the expected shape.
 - **Theme**: CSS tokens in `src/app.css` (light/dark), including the categorical `--series-1…8` palette and their

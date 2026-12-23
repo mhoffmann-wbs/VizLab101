@@ -1,0 +1,143 @@
+// The numbers of an Altair chart. Altair only writes a Vega-Lite spec; Vega bins, aggregates, stacks and
+// picks ticks in JavaScript. So this renders the spec headless (no DOM) with the vega runtime the panels
+// load and reads the marks and axes off the scene graph, in the shape of a figspec (python/figspec.ts).
+import * as vega from 'vega';
+import { compile, type TopLevelSpec } from 'vega-lite';
+import type { FigMark } from '#lib/python/figspec.ts';
+
+export interface VegaAxis {
+	/** Continuous: [lo, hi] (time in ms). Band: the categories in order. */
+	domain: [number, number] | string[];
+	/** The tick values Vega labels (continuous axes). */
+	ticks: number[];
+}
+
+export interface VegaFigure {
+	x: VegaAxis;
+	y: VegaAxis;
+	panels: { value?: string; marks: FigMark[] }[];
+}
+
+type Node = {
+	marktype?: string;
+	role?: string;
+	name?: string;
+	items?: Item[];
+};
+type Item = Node & {
+	datum?: Record<string, unknown>;
+	x?: number;
+	y?: number;
+	width?: number;
+	height?: number;
+	defined?: boolean;
+};
+
+interface Enc {
+	field?: string;
+	type?: string;
+	aggregate?: string;
+	bin?: unknown;
+}
+
+const str = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
+
+export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
+	const view = new vega.View(vega.parse(compile(vl).spec), { renderer: 'none' });
+	await view.runAsync();
+	const spec = vl as unknown as {
+		mark: string | { type: string };
+		encoding: Record<string, Enc | undefined>;
+	};
+	const mark = typeof spec.mark === 'string' ? spec.mark : spec.mark.type;
+	const enc = spec.encoding;
+	const xEnc = enc.x ?? {};
+	const colorEnc = enc.color;
+	const column = enc.column?.field;
+
+	const ticks: Record<'x' | 'y', number[] | undefined> = { x: undefined, y: undefined };
+	const yScale = view.scale('y') as { invert?: (p: number) => number };
+	const panels: VegaFigure['panels'] = [];
+
+	/** The datum key holding a bin's start, e.g. `bin_step_2_wing_mm`. */
+	const binKey = (d: Record<string, unknown>) =>
+		Object.keys(d).find((k) => k.startsWith('bin_') && k.endsWith(`_${xEnc.field}`));
+	const colorKey =
+		colorEnc?.aggregate === 'count' ? '__count' : `${colorEnc?.aggregate}_${colorEnc?.field}`;
+
+	function collect(node: Node, marks: Map<string, FigMark>) {
+		if (node.role === 'axis') {
+			const item = node.items?.[0] as Item & { datum?: { scale?: string; labels?: boolean } };
+			const which = item?.datum?.scale as 'x' | 'y' | undefined;
+			if (which && item.datum?.labels && !ticks[which]) {
+				const labels = item.items?.find((n) => n.role === 'axis-label');
+				if (labels) ticks[which] = (labels.items ?? []).map((i) => Number(i.datum?.value));
+			}
+			return;
+		}
+		if (node.role === 'mark' && node.marktype && node.marktype !== 'group') {
+			// Items Vega can't place (log of 0) get a non-finite position and are not drawn.
+			const items = (node.items ?? []).filter(
+				(i) => i.defined !== false && Number.isFinite(i.x ?? 0) && Number.isFinite(i.y ?? 0)
+			);
+			if (node.marktype === 'symbol') {
+				const m = marks.get('point') ?? { kind: 'point', n: 0 };
+				m.n! += items.length;
+				marks.set('point', m);
+			} else if (node.marktype === 'line' && items.length) {
+				const m = marks.get('line') ?? { kind: 'line', n: 0, lengths: [] };
+				m.n! += 1;
+				m.lengths!.push(items.length);
+				marks.set('line', m);
+			} else if (node.marktype === 'rect' && mark === 'rect') {
+				const m = marks.get('rect') ?? { kind: 'rect', n: 0, cells: [] };
+				for (const i of items)
+					m.cells!.push([
+						str(i.datum![enc.x!.field!]),
+						str(i.datum![enc.y!.field!]),
+						Number(i.datum![colorKey])
+					]);
+				m.n = m.cells!.length;
+				marks.set('rect', m);
+			} else if (node.marktype === 'rect') {
+				const m = marks.get('bar') ?? { kind: 'bar', n: 0, bars: [] };
+				for (const i of items) {
+					const top = yScale.invert!(i.y!);
+					const bottom = yScale.invert!(i.y! + i.height!);
+					const bk = xEnc.bin ? binKey(i.datum!) : undefined;
+					const x: string | [number, number] = bk
+						? [Number(i.datum![bk]), Number(i.datum![`${bk}_end`])]
+						: str(i.datum![xEnc.field!]);
+					m.bars!.push([x, Math.min(top, bottom), Math.max(top, bottom)]);
+				}
+				m.n = m.bars!.length;
+				marks.set('bar', m);
+			}
+			return;
+		}
+		for (const item of node.items ?? []) {
+			// Facet cells: every item of the "cell" group is one panel.
+			if (node.name === 'cell' && column) {
+				const own = new Map<string, FigMark>();
+				for (const child of item.items ?? []) collect(child, own);
+				panels.push({ value: str(item.datum?.[column]), marks: [...own.values()] });
+			} else for (const child of item.items ?? []) collect(child, marks);
+		}
+	}
+
+	const root = (view.scenegraph() as unknown as { root: Node }).root;
+	const single = new Map<string, FigMark>();
+	collect(root, single);
+	if (!column) panels.push({ marks: [...single.values()] });
+
+	const axis = (which: 'x' | 'y'): VegaAxis => {
+		const s = view.scale(which) as { domain(): unknown[]; bandwidth?: () => number };
+		const d = s.domain();
+		if (s.bandwidth) return { domain: d.map(str), ticks: [] };
+		return {
+			domain: d.map((v) => (v instanceof Date ? v.getTime() : Number(v))) as [number, number],
+			ticks: ticks[which] ?? []
+		};
+	};
+	return { x: axis('x'), y: axis('y'), panels };
+}

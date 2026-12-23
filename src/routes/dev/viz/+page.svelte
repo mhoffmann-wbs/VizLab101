@@ -19,6 +19,9 @@
 	import { VIRIDIS, sampleColormap } from '#lib/viz/palettes.ts';
 	import { band, categorical, linear, mplAxis, vegaAxis } from '#lib/viz/scales.ts';
 	import { boxStats } from '#lib/viz/stats.ts';
+	import GGChart from '#lib/gg/GGChart.svelte';
+	import { corpus } from '#lib/gg/corpus.ts';
+	import { render } from '#lib/gg/render.ts';
 
 	// Histogram + KDE of wing length, matplotlib-style axes, seaborn's 'auto' bins.
 	const wing = numbers('captures', 'wing_mm').filter((w) => w > 30);
@@ -191,6 +194,15 @@
 			<AxisX scale={x} {innerHeight} tickValues={ax.ticks} label="day of year" />
 		{/snippet}
 	</Chart>
+
+	<h1 id="gg">lib/gg corpus (Altair style | matplotlib style)</h1>
+	{#each Object.entries(corpus) as [name, spec] (name)}
+		<h2>{name}</h2>
+		<div class="pair">
+			<GGChart rendered={render(spec, { style: 'altair' })} lang="en" height={260} />
+			<GGChart rendered={render(spec, { style: 'matplotlib' })} lang="en" height={260} />
+		</div>
+	{/each}
 </main>
 
 <style>
@@ -198,6 +210,14 @@
 		max-width: 860px;
 		margin: 2rem auto;
 		padding: 0 1rem;
+	}
+	.pair {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 1.5rem;
+	}
+	main:has(.pair) {
+		max-width: 1300px;
 	}
 	h2 {
 		font-size: 1rem;
