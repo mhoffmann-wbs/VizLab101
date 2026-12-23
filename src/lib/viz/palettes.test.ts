@@ -1,0 +1,75 @@
+// Every palette in palettes.ts against the library that defines it (.venv for matplotlib / seaborn /
+// plotly, the vega runtime the Altair panels load for tableau10).
+import { describe, expect, it } from 'vitest';
+import * as vega from 'vega';
+import { compile } from 'vega-lite';
+import { hasVenvPython, runSnippet } from '#lib/python/testing.ts';
+import {
+	JET,
+	PLOTLY,
+	SEABORN_DEEP,
+	TAB10,
+	TABLEAU10,
+	VIRIDIS,
+	sampleColormap
+} from './palettes.ts';
+
+const TS = [0, 0.001, 0.25, 0.5, 0.5019, 0.75, 0.999, 1, -0.2, 1.3];
+
+describe.skipIf(!hasVenvPython())('palettes against the Python libraries', () => {
+	const py = JSON.parse(
+		runSnippet(String.raw`
+import json, numpy as np, matplotlib as mpl, seaborn as sns, plotly.colors as pc, plotly.io as pio
+from matplotlib.colors import to_hex
+grid = np.linspace(0, 1, 256)
+out = {
+    "viridis": [to_hex(c) for c in mpl.colormaps["viridis"](grid)],
+    "jet": [to_hex(c) for c in mpl.colormaps["jet"](grid)],
+    "viridis_at": [to_hex(mpl.colormaps["viridis"](float(t))) for t in ${JSON.stringify(TS)}],
+    "cycle": mpl.rcParams["axes.prop_cycle"].by_key()["color"],
+    "deep": sns.color_palette("deep").as_hex(),
+    "sns_default": sns.color_palette().as_hex(),
+    "plotly": [c.lower() for c in pc.qualitative.Plotly],
+    "template": [c.lower() for c in pio.templates[pio.templates.default].layout.colorway],
+}
+sns.set_theme()
+out["sns_themed"] = sns.color_palette().as_hex()
+print(json.dumps(out))`)
+	);
+
+	it('viridis and jet: all 256 entries', () => {
+		expect(VIRIDIS).toEqual(py.viridis);
+		expect(JET).toEqual(py.jet);
+	});
+
+	it('sampleColormap picks the entry cmap(t) picks, clamped at both ends', () => {
+		expect(TS.map((t) => sampleColormap(VIRIDIS, t))).toEqual(py.viridis_at);
+	});
+
+	it('default categorical colours of matplotlib, seaborn and plotly', () => {
+		expect(TAB10).toEqual(py.cycle);
+		expect(SEABORN_DEEP).toEqual(py.deep);
+		// seaborn's default palette is matplotlib's cycle until sns.set_theme() switches it to "deep".
+		expect(py.sns_default).toEqual(TAB10);
+		expect(py.sns_themed).toEqual(SEABORN_DEEP);
+		expect(PLOTLY).toEqual(py.plotly);
+		expect(PLOTLY).toEqual(py.template);
+	});
+});
+
+it("tableau10 is Vega's scheme and what a nominal colour gets in Vega-Lite", async () => {
+	expect(TABLEAU10).toEqual(vega.scheme('tableau10'));
+	const spec = compile({
+		data: { values: ['dune', 'reed', 'garden'].map((habitat, i) => ({ habitat, n: i })) },
+		mark: 'point',
+		encoding: {
+			x: { field: 'n', type: 'quantitative' },
+			color: { field: 'habitat', type: 'nominal' }
+		}
+	}).spec;
+	const view = new vega.View(vega.parse(spec), { renderer: 'none' });
+	await view.runAsync();
+	// Vega sorts a nominal domain alphabetically.
+	expect(view.scale('color').domain()).toEqual(['dune', 'garden', 'reed']);
+	expect(view.scale('color').range()).toEqual(TABLEAU10);
+});

@@ -107,11 +107,15 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   `content.{en,de}.md`, `examples.ts` (every Python snippet as `String.raw`), `Lesson.svelte` (the hand-built chart;
   owns its state, local `{en,de}` strings), optional `Art.svelte`, and `<slug>.test.ts` (`registry.test.ts` requires
   it and checks that every library call in a snippet has a `meta.docs` entry).
-- **`src/lib/viz/`** (from StatLab101/MLLab101; today only PandasLab101's `Chart`, axes, `Legend`, `Tooltip`): hand-written Svelte SVG primitives (`Chart`, `AxisX/Y`, `Line`,
-  `Histogram`, `BoxPlot`, `Violin`, `DensityCurve`, `Legend`, `Tooltip`, `HoverLayer`, `bins.ts`), not a chart
-  library. In this app they are the subject, not just the illustration. Anything they compute that a library also
-  computes (bin edges, KDE, quantiles, scale ticks) is checked against matplotlib/seaborn/numpy in a test, so the
-  hand-built chart and the Python chart agree.
+- **`src/lib/viz/`** (from StatLab101/MLLab101, on d3): hand-written Svelte SVG primitives, not a chart library:
+  `Chart`, `AxisX/Y`, `AxisBand`, marks (`Points`, `Bars`, `Rects`, `Line`, `Area`, `Histogram`, `BoxPlot`,
+  `Violin`, `DensityCurve`, `Labels`, `RuleX/Y`), `Legend`, `Tooltip`, `HoverLayer`. In this app they are the
+  subject, not just the illustration. The numbers they draw come from modules that compute them the way a library
+  does: `stats.ts` (NumPy quantiles, matplotlib box stats), `bins.ts` (NumPy bin rules and counts; d3 bins as in
+  Vega-Lite), `kde.ts` (seaborn), `ticks.ts` (matplotlib limits and `MaxNLocator`), `scales.ts` (`vegaAxis` /
+  `mplAxis`: an axis as Altair or matplotlib would draw it), `palettes.ts`. `crosscheck.test.ts` pins them
+  against .venv; `scales.test.ts` and `palettes.test.ts` render Vega-Lite specs headless with the vega runtime.
+  `/dev/viz/` is a dev-only gallery of every mark.
 - **`src/lib/python/`** (from PandasLab101): `PythonPanel` + one shared Pyodide worker (`pyodide.worker.ts`,
   created on the first Run). Before a run it installs the micropip packages the code imports, writes the dataset
   files into the working directory and calls `_lab_prepare`. `figures.ts` holds the Python both sides run: matplotlib

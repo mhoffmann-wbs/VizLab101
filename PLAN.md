@@ -172,7 +172,21 @@ course in PracticeHub.
 
 ### Phase 2 – `lib/viz` + `lib/gg` core
 
-- [ ] viz primitives copied and extended (scales, marks); crosscheck of bins/KDE/quantiles/ticks
+- [x] viz primitives copied from StatLab101 (`Line`, `Area`, `Histogram`, `DensityCurve`, `BoxPlot`, `Violin`,
+      `HoverLayer`, `RuleX/Y`; d3 7.9.2 back in, as in the siblings) and extended: marks `Points` (shapes as a
+      second signal), `Bars`, `Rects` (heatmap / 2D bins on band or continuous scales), `Labels`, `AxisBand`;
+      `scales.ts` (`vegaAxis` = Vega-Lite's zero + nice + `ceil(px/40)` ticks, `mplAxis` = matplotlib's 5 %
+      margins + sticky edges + AutoLocator, `band`, `categorical` on `--series-*`, `pos`/`span`);
+      `stats.ts` (NumPy quantiles, `cbook.boxplot_stats`), `bins.ts` (`np.histogram_bin_edges` with every rule
+      but stone/doane, `np.histogram` counts), `kde.ts` (seaborn's KDE: Scott, `bw_adjust`, `cut`, `gridsize`),
+      `ticks.ts` (`MaxNLocator` port, `mplLimits`, `mplNbins`), `palettes.ts` (tab10, seaborn deep, plotly,
+      tableau10, viridis + jet at 256). `crosscheck.test.ts` pins them on eight Skerryholm columns + edge cases
+      in .venv (edges and counts exact, KDE to 1e-9); `scales.test.ts` / `palettes.test.ts` render Vega-Lite
+      specs headless with the panels' vega runtime (ticks, domains, band padding, bins, colour range).
+      `/dev/viz` gallery (dev only). Findings for the lessons: `sns.histplot` on an integer column (`fat`) draws
+      29 bins, 21 of them empty, because seaborn passes floats to NumPy (→ `discrete=True`, chapter 6); seaborn's
+      default palette is matplotlib's tab10 until `sns.set_theme()` switches to "deep"; `cmap(1)` with an int
+      indexes entry 1, not the top of the map
 - [ ] `ChartSpec`, `render.ts`, codegen for the four libraries, `figspec.py`; `crosscheck.test.ts`
 - [ ] First module `perception/encoding-ranking` as the module to copy (hand-built chart, four-library panel,
       TryThis answers pinned); then turn `it.todo('finds at least one module')` back into a test and
