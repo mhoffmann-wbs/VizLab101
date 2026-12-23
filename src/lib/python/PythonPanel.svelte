@@ -1,0 +1,346 @@
+<script lang="ts">
+	import { onMount, untrack, type Snippet } from 'svelte';
+	import hljs from 'highlight.js/lib/core';
+	import python from 'highlight.js/lib/languages/python';
+	import { currentLang, t } from '#lib/i18n/index.ts';
+	import type { PythonEditor } from '#lib/editor/codemirror.ts';
+	import { runPython, type RunResult } from './runner.ts';
+	import type { Figure } from './figures.ts';
+	import FigureView from './FigureView.svelte';
+
+	hljs.registerLanguage('python', python);
+
+	/**
+	 * Real Python in the browser (Pyodide): pandas, matplotlib, seaborn, plotly and Altair. The dataset
+	 * files are in the working directory, so `pd.read_csv("captures.csv")` works as it does locally.
+	 * Charts come back as figures (figures.ts) and render in FigureView. The code is editable
+	 * (CodeMirror, loaded on mount; the highlighted `<pre>` is the prerendered fallback until then).
+	 * `code`: the example; "Reset code" brings it back. `open`: start expanded.
+	 *
+	 * With `scope` (missions, builder scratchpad) the code runs as a notebook cell in its own namespace: the
+	 * last expression's value is printed and comes back as data in `onran` (python/capture.ts).
+	 * `status` renders below the output; `resetScope()` empties the namespace before the next run.
+	 */
+	interface Props {
+		code: string;
+		open?: boolean;
+		scope?: string;
+		/** Accessible name and visible label of the panel (default: "Show Python"). */
+		label?: string;
+		onran?: (event: { code: string; result: RunResult }) => void;
+		status?: Snippet;
+	}
+	let { code: example, open = true, scope, label, onran, status }: Props = $props();
+	let freshScope = true;
+	const lang = $derived(currentLang());
+	const html = $derived(hljs.highlight(example, { language: 'python' }).value);
+	let copied = $state(false);
+
+	let host: HTMLDivElement;
+	let editor = $state<PythonEditor | null>(null);
+	let code = $state(untrack(() => example));
+	const edited = $derived(code !== example);
+
+	onMount(() => {
+		let destroyed = false;
+		import('#lib/editor/codemirror.ts').then(({ createPythonEditor }) => {
+			if (destroyed) return;
+			editor = createPythonEditor({
+				parent: host,
+				text: code,
+				label: t(lang, 'python.editorLabel'),
+				onRun: execute,
+				onChange: (text) => (code = text)
+			});
+		});
+		return () => {
+			destroyed = true;
+			editor?.destroy();
+		};
+	});
+
+	function reset() {
+		setCode(example);
+	}
+
+	/** Puts `text` in the editor (e.g. a mission's solution). */
+	export function setCode(text: string) {
+		code = text;
+		editor?.setText(text);
+		editor?.view.focus();
+	}
+
+	/** The next run starts in an empty namespace (only with `scope`). */
+	export function resetScope() {
+		freshScope = true;
+	}
+
+	type RunState =
+		| { kind: 'idle' }
+		| { kind: 'busy'; status: 'loading' | 'packages' | 'running' }
+		| { kind: 'done'; stdout: string; figures: Figure[] }
+		| { kind: 'error'; message: string; stdout: string };
+	let run = $state<RunState>({ kind: 'idle' });
+	const busy = $derived(run.kind === 'busy');
+
+	// Seconds since the run started, so a long first download doesn't look frozen.
+	let elapsed = $state(0);
+	$effect(() => {
+		if (!busy) return;
+		elapsed = 0;
+		const timer = setInterval(() => elapsed++, 1000);
+		return () => clearInterval(timer);
+	});
+
+	function execute() {
+		if (busy) return;
+		run = { kind: 'busy', status: 'running' };
+		const ran = code;
+		const options = scope === undefined ? {} : { scope, fresh: freshScope, display: true };
+		freshScope = false;
+		runPython(
+			ran,
+			(message) => {
+				if (message.type === 'status') {
+					run = { kind: 'busy', status: message.status };
+					return;
+				}
+				if (message.type === 'result')
+					run = { kind: 'done', stdout: message.stdout, figures: message.figures };
+				else run = { kind: 'error', message: message.message, stdout: message.stdout };
+				onran?.({ code: ran, result: message });
+			},
+			options
+		);
+	}
+
+	async function copy() {
+		await navigator.clipboard.writeText(code);
+		copied = true;
+		setTimeout(() => (copied = false), 1500);
+	}
+</script>
+
+<details class="python" {open}>
+	<summary>
+		<span class="badge">py</span>
+		{label ?? t(lang, 'python.show')}
+	</summary>
+	<div class="body">
+		<div class="bar">
+			<small>{t(lang, 'python.note')}</small>
+			<div class="actions">
+				<button type="button" onclick={reset} disabled={!edited}>
+					{t(lang, 'python.reset')}
+				</button>
+				<button type="button" onclick={copy}>
+					{copied ? t(lang, 'python.copied') : t(lang, 'python.copy')}
+				</button>
+				<button type="button" class="run" onclick={execute} disabled={busy}>
+					▶ {run.kind === 'idle' ? t(lang, 'python.run') : t(lang, 'python.runAgain')}
+					<small>{t(lang, 'python.shortcut')}</small>
+				</button>
+			</div>
+		</div>
+		<div class="editor">
+			{#if !editor}
+				<!-- Scrollable code must be keyboard-reachable (WCAG 2.1.1), hence the tabindex. -->
+				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+				<!-- The highlighted HTML comes from highlight.js over the module's own example. -->
+				<!-- eslint-disable svelte/no-at-html-tags -->
+				<pre tabindex="0"><code class="hljs">{@html html}</code></pre>
+				<!-- eslint-enable svelte/no-at-html-tags -->
+			{/if}
+			<div bind:this={host}></div>
+		</div>
+		{#if run.kind !== 'idle'}
+			<div class="output" aria-live="polite">
+				<h4>{t(lang, 'python.output')}</h4>
+				{#if run.kind === 'busy'}
+					<p class="status">
+						<span class="spinner" aria-hidden="true"></span>{t(lang, `python.${run.status}`)}
+						{#if elapsed > 2}<span class="elapsed">{elapsed} s</span>{/if}
+					</p>
+				{:else}
+					{#if run.kind === 'error'}
+						<p class="error">⚠ {t(lang, 'python.error')}</p>
+					{/if}
+					{#if run.stdout.trim()}
+						<!-- Scrollable code must be keyboard-reachable (WCAG 2.1.1), hence the tabindex. -->
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+						<pre class="stdout" tabindex="0">{run.stdout.trimEnd()}</pre>
+					{:else if run.kind === 'done' && !run.figures.length}
+						<p class="status">{t(lang, 'python.noOutput')}</p>
+					{/if}
+					{#if run.kind === 'error'}
+						<!-- Scrollable code must be keyboard-reachable (WCAG 2.1.1), hence the tabindex. -->
+						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+						<pre class="stdout error-text" tabindex="0">{run.message
+								.trim()
+								.split('\n')
+								.slice(-6)
+								.join('\n')}</pre>
+					{:else}
+						{#each run.figures as figure, i (i)}
+							<FigureView {figure} n={i + 1} />
+						{/each}
+					{/if}
+				{/if}
+			</div>
+		{/if}
+		{@render status?.()}
+	</div>
+</details>
+
+<style>
+	.python {
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		background: var(--surface);
+		margin: 1rem 0;
+	}
+	summary {
+		cursor: pointer;
+		padding: 0.6rem 1rem;
+		font-weight: 600;
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.badge {
+		font-family: var(--mono);
+		font-size: 0.75rem;
+		background: var(--series-4);
+		color: #0b0b0b;
+		border-radius: 4px;
+		padding: 0 0.35rem;
+	}
+	.body {
+		border-top: 1px solid var(--border);
+	}
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: center;
+		gap: 0.5rem 1rem;
+		padding: 0.4rem 1rem;
+		color: var(--muted);
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+	}
+	.actions button {
+		white-space: nowrap;
+	}
+	.bar button.run {
+		background: var(--accent-fill);
+		border-color: var(--accent-fill);
+		color: var(--accent-ink);
+		font-weight: 600;
+	}
+	.bar button.run small {
+		font-weight: 400;
+		margin-left: 0.25rem;
+	}
+	.editor {
+		border-top: 1px solid var(--border);
+	}
+	.bar button:disabled {
+		opacity: 0.6;
+		cursor: default;
+	}
+	.output {
+		border-top: 1px solid var(--border);
+		padding: 0.75rem 1rem 1rem;
+	}
+	.output h4 {
+		margin: 0 0 0.4rem;
+		font-size: 0.85rem;
+		color: var(--ink-2);
+	}
+	.stdout {
+		margin: 0 0 0.75rem;
+		padding: 0.6rem 0.8rem;
+		background: var(--surface-2);
+		border-radius: 6px;
+		font-size: 0.82rem;
+		/* DataFrame reprs are tables: scroll sideways rather than wrap. */
+		white-space: pre;
+	}
+	.error,
+	.error-text {
+		color: var(--critical);
+	}
+	.error {
+		font-weight: 600;
+		margin: 0 0 0.4rem;
+	}
+	.status {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		color: var(--ink-2);
+		margin: 0;
+	}
+	.elapsed {
+		font-variant-numeric: tabular-nums;
+		color: var(--muted);
+	}
+	.spinner {
+		width: 14px;
+		height: 14px;
+		border: 2px solid var(--border);
+		border-top-color: var(--accent);
+		border-radius: 50%;
+		animation: spin 0.8s linear infinite;
+	}
+	@keyframes spin {
+		to {
+			transform: rotate(360deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.spinner {
+			animation: none;
+		}
+	}
+	.bar button {
+		border: 1px solid var(--border);
+		background: var(--surface-2);
+		color: var(--ink);
+		border-radius: 6px;
+		padding: 0.15rem 0.6rem;
+		cursor: pointer;
+		font-size: 0.85rem;
+	}
+	pre {
+		margin: 0;
+		padding: 0.75rem 1rem 1rem;
+		overflow-x: auto;
+		font-size: 0.85rem;
+		line-height: 1.5;
+	}
+	/* Syntax colours from the chart palette so both themes stay readable. */
+	pre :global(.hljs-keyword),
+	pre :global(.hljs-built_in) {
+		color: var(--code-keyword);
+	}
+	pre :global(.hljs-string) {
+		color: var(--code-string);
+	}
+	pre :global(.hljs-number),
+	pre :global(.hljs-literal) {
+		color: var(--code-number);
+	}
+	pre :global(.hljs-comment) {
+		color: var(--muted);
+		font-style: italic;
+	}
+	pre :global(.hljs-title),
+	pre :global(.hljs-params) {
+		color: var(--code-title);
+	}
+</style>

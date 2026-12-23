@@ -1,0 +1,42 @@
+// matplotlib docs. API names as in the URL after `matplotlib.` (`pyplot.subplots`,
+// `axes.Axes.scatter`, `figure.Figure.savefig`); guides as the path after `/stable/` without `.html`.
+
+import { lastName, type LibDocs } from './libs.ts';
+
+const BASE = 'https://matplotlib.org/stable/';
+
+const apis = [
+	'pyplot.subplots',
+	'pyplot.figure',
+	'axes.Axes.plot',
+	'axes.Axes.scatter',
+	'axes.Axes.bar',
+	'axes.Axes.barh',
+	'axes.Axes.hist',
+	'axes.Axes.boxplot',
+	'axes.Axes.set_title',
+	'axes.Axes.set_xlabel',
+	'axes.Axes.set_ylabel',
+	'axes.Axes.legend',
+	'axes.Axes.annotate',
+	'figure.Figure.savefig'
+] as const;
+
+const guides = {
+	'users/explain/quick_start': { title: 'Quick start guide' },
+	'users/explain/colors/colormaps': { title: 'Choosing Colormaps in Matplotlib' }
+} as const;
+
+export type MatplotlibApi = (typeof apis)[number];
+export type MatplotlibGuide = keyof typeof guides;
+
+export const matplotlibDocs: LibDocs<MatplotlibApi, MatplotlibGuide> = {
+	name: 'Matplotlib',
+	apis,
+	guides,
+	apiUrl: (api) => `${BASE}api/_as_gen/matplotlib.${api}.html`,
+	guideUrl: (guide) => `${BASE}${guide}.html`,
+	// `pyplot.subplots` → `plt.subplots`; `axes.Axes.scatter` → `Axes.scatter`.
+	label: (api) => api.replace(/^pyplot\./, 'plt.').replace(/^[a-z_]+\.(?=[A-Z])/, ''),
+	members: (api) => [lastName(api)]
+};

@@ -1,0 +1,9 @@
+# Same versions as the browser (src/lib/python/versions.ts): pandas, numpy, matplotlib and altair as in the
+# Pyodide build, seaborn and plotly as the worker installs them with micropip. versions.test.ts checks this.
+# No scipy: the browser doesn't load it for seaborn, which then uses its bundled KDE, so the tests don't either.
+pandas==3.0.2
+numpy==2.4.6
+matplotlib==3.10.8
+seaborn==0.13.2
+plotly==7.3.0
+altair==6.0.0

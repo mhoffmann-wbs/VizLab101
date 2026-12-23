@@ -1,0 +1,39 @@
+// Altair docs. API names are `<section>/<name>` as in the URL under user_guide/generated/
+// (`toplevel/Chart`, `channels/X`, `core/Scale`, `api/selection_interval`). Chart methods such as
+// `mark_bar` and `encode` have no API page: they are documented in the user guide, whose entries say so
+// in `covers`.
+
+import { lastName, type LibDocs } from './libs.ts';
+
+const BASE = 'https://altair-viz.github.io/user_guide/';
+
+const apis = [
+	'toplevel/Chart',
+	'channels/X',
+	'channels/Y',
+	'channels/Color',
+	'core/Scale',
+	'api/selection_interval'
+] as const;
+
+const guides = {
+	'encodings/index': { title: 'Encodings', covers: ['encode'] },
+	'marks/index': { title: 'Marks', covers: ['mark_point', 'mark_bar', 'mark_line', 'mark_area'] },
+	'marks/bar': { title: 'Bar', covers: ['mark_bar'] },
+	'marks/point': { title: 'Point', covers: ['mark_point'] },
+	'marks/line': { title: 'Line', covers: ['mark_line'] },
+	'interactions/index': { title: 'Interactive Charts', covers: ['add_params'] }
+} as const;
+
+export type AltairApi = (typeof apis)[number];
+export type AltairGuide = keyof typeof guides;
+
+export const altairDocs: LibDocs<AltairApi, AltairGuide> = {
+	name: 'Vega-Altair',
+	apis,
+	guides,
+	apiUrl: (api) => `${BASE}generated/${api.replace('/', '/altair.')}.html`,
+	guideUrl: (guide) => `${BASE}${guide}.html`,
+	label: (api) => `alt.${lastName(api)}`,
+	members: (api) => [lastName(api)]
+};

@@ -1,0 +1,145 @@
+// Node-only: runs a Python snippet the way the Python panel does (the dataset files in the working
+// directory, matplotlib off-screen, figures collected as in figures.ts), in the project's .venv.
+// Never import this from app code.
+//
+//   describe.skipIf(!hasVenvPython())('python', () => { … runSnippet(code) … })
+
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { datasetFiles } from '#lib/data/index.ts';
+import { LAB_PY, type CellRun } from './capture.ts';
+import { FIGURES_PY, SETUP_PY, type Figure } from './figures.ts';
+
+const PYTHON = resolve('.venv/bin/python');
+const ENV = { ...process.env, MPLBACKEND: 'Agg' };
+/** What the worker runs before any snippet (figures.ts, capture.ts). */
+const PRELUDE = `${SETUP_PY}\n${FIGURES_PY}\n${LAB_PY}\n`;
+
+/** True when .venv exists with the libraries (set up as in CLAUDE.md); tests skip otherwise. */
+export function hasVenvPython(): boolean {
+	if (!existsSync(PYTHON)) return false;
+	try {
+		execFileSync(PYTHON, ['-c', 'import pandas, seaborn, plotly, altair'], { env: ENV });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+function inDatasetDir<T>(prefix: string, run: (cwd: string) => T): T {
+	const cwd = mkdtempSync(resolve(tmpdir(), `vizlab-${prefix}-`));
+	try {
+		for (const [name, data] of Object.entries(datasetFiles())) writeFileSync(join(cwd, name), data);
+		return run(cwd);
+	} finally {
+		rmSync(cwd, { recursive: true, force: true });
+	}
+}
+
+/**
+ * stdout of `code`, run in a fresh temporary directory that holds the dataset files (as in the
+ * browser), so a snippet that writes a file leaves the repo clean.
+ */
+export function runSnippet(code: string): string {
+	return inDatasetDir('snippet', (cwd) =>
+		execFileSync(PYTHON, ['-c', code], { cwd, env: ENV, encoding: 'utf8', timeout: 60_000 })
+	);
+}
+
+const FIGURE_DRIVER = String.raw`
+import ast, json, sys
+code = sys.stdin.read()
+_lab_prepare(code)
+tree = ast.parse(code)
+last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+ns = {"__name__": "__main__"}
+exec(compile(tree, "<cell>", "exec"), ns)
+if last is not None:
+    _lab_last_value = eval(compile(ast.Expression(last.value), "<cell>", "eval"), ns)
+print("\n" + _lab_figures())
+`;
+
+/**
+ * The figures a snippet produces, as the browser panel gets them (figures.ts), and its stdout.
+ * plotly/Vega-Lite specs come back parsed.
+ */
+export function runFigures(code: string): {
+	stdout: string;
+	figures: (
+		Figure | { kind: 'plotly' | 'vegalite'; spec: string; parsed: Record<string, unknown> }
+	)[];
+} {
+	const out = inDatasetDir('figures', (cwd) =>
+		execFileSync(PYTHON, ['-c', PRELUDE + FIGURE_DRIVER], {
+			cwd,
+			env: ENV,
+			input: code,
+			encoding: 'utf8',
+			timeout: 120_000,
+			maxBuffer: 64 * 1024 * 1024
+		})
+	);
+	const cut = out.lastIndexOf('\n[');
+	const figures: Figure[] = JSON.parse(out.slice(cut + 1));
+	return {
+		stdout: out.slice(0, cut),
+		figures: figures.map((f) => (f.kind === 'png' ? f : { ...f, parsed: JSON.parse(f.spec) }))
+	};
+}
+
+export interface CellJob {
+	code: string;
+	/** Namespace to run in; jobs with the same scope share variables, as runs in the browser do. */
+	scope?: string;
+	/** Start the scope empty. */
+	fresh?: boolean;
+	/** Print the last expression's repr, as the mission and sandbox panels do. */
+	display?: boolean;
+}
+
+export type CellOutcome =
+	| ({ ok: true; stdout: string } & CellRun)
+	| { ok: false; stdout: string; error: string; errorType: string };
+
+const DRIVER = String.raw`
+import contextlib, io, json, sys
+jobs = json.loads(sys.stdin.read())
+outcomes = []
+for job in jobs:
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            ns = _lab_namespace(job.get("scope", "default"), job.get("fresh", False))
+            result = json.loads(_lab_run(job["code"], ns, job.get("display", False)))
+        outcomes.append({"ok": "error" not in result, "stdout": buf.getvalue(), **result})
+    except Exception as e:
+        outcomes.append({"ok": False, "stdout": buf.getvalue(), "error": f"{type(e).__name__}: {e}", "errorType": type(e).__name__})
+print(json.dumps(outcomes))
+`;
+
+/**
+ * Runs cells in one `.venv` Python process, the way the browser's mission and sandbox panels do
+ * (`_lab_run` from capture.ts, the dataset CSVs in the working directory, a fresh copy per run).
+ */
+export function runCells(jobs: CellJob[]): CellOutcome[] {
+	return inDatasetDir('cells', (cwd) => {
+		const files = datasetFiles();
+		// Every run starts from the original files, as in the browser.
+		const b64 = Object.fromEntries(
+			Object.entries(files).map(([name, data]) => [name, Buffer.from(data).toString('base64')])
+		);
+		const rewrite = `import base64\ndef _lab_rewrite():\n    for name, data in ${JSON.stringify(b64)}.items():\n        open(name, "wb").write(base64.b64decode(data))\n`;
+		const code = `${PRELUDE}\n${rewrite}\n${DRIVER.replace('buf = io.StringIO()', 'buf = io.StringIO()\n    _lab_rewrite()')}`;
+		const out = execFileSync(PYTHON, ['-c', code], {
+			cwd,
+			env: ENV,
+			input: JSON.stringify(jobs),
+			encoding: 'utf8',
+			timeout: 120_000,
+			maxBuffer: 64 * 1024 * 1024
+		});
+		return JSON.parse(out);
+	});
+}

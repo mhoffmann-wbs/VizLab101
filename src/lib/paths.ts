@@ -1,0 +1,53 @@
+import { resolve } from '$app/paths';
+import type { Lang } from '#lib/i18n/langs.ts';
+
+// All internal links go through these helpers so the GitHub Pages base path and
+// the trailing slash (trailingSlash = 'always') are applied consistently.
+
+export function homeHref(lang: Lang): string {
+	return resolve('/[lang=lang]', { lang }) + '/';
+}
+
+export function chapterHref(lang: Lang, chapter: string): string {
+	return resolve('/[lang=lang]/[chapter]', { lang, chapter }) + '/';
+}
+
+export function moduleHref(lang: Lang, chapter: string, module: string): string {
+	return resolve('/[lang=lang]/[chapter]/[module]', { lang, chapter, module }) + '/';
+}
+
+export function missionsHref(lang: Lang): string {
+	return resolve('/[lang=lang]/missions', { lang }) + '/';
+}
+
+/** The chart builder (grammar-of-graphics playground + Python scratchpad). */
+export function builderHref(lang: Lang): string {
+	return resolve('/[lang=lang]/builder', { lang }) + '/';
+}
+
+/** The Chart Doctor: broken charts to diagnose and fix. */
+export function doctorHref(lang: Lang): string {
+	return resolve('/[lang=lang]/doctor', { lang }) + '/';
+}
+
+export function glossaryHref(lang: Lang): string {
+	return resolve('/[lang=lang]/glossary', { lang }) + '/';
+}
+
+/**
+ * The same page in another language, built from the route id and params. (Slicing the pathname
+ * doesn't work: during prerendering resolve() yields relative paths like `../../`.)
+ */
+export function switchLangHref(
+	route: string | null,
+	params: { chapter?: string; module?: string },
+	lang: Lang
+): string {
+	if (route === '/[lang=lang]/builder') return builderHref(lang);
+	if (route === '/[lang=lang]/doctor') return doctorHref(lang);
+	if (route === '/[lang=lang]/missions') return missionsHref(lang);
+	if (route === '/[lang=lang]/glossary') return glossaryHref(lang);
+	if (params.chapter && params.module) return moduleHref(lang, params.chapter, params.module);
+	if (params.chapter) return chapterHref(lang, params.chapter);
+	return homeHref(lang);
+}

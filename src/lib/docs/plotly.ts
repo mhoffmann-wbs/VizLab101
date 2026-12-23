@@ -1,0 +1,47 @@
+// plotly docs. API names as in the API reference after `plotly.` (`express.histogram`,
+// `graph_objects.Figure`); a method without a page of its own is an anchor on its class page:
+// `graph_objects.Figure#update_layout`. Guides are the tutorials at plotly.com/python/<slug>/.
+
+import { lastName, type LibDocs } from './libs.ts';
+
+const API = 'https://plotly.com/python-api-reference/generated/';
+
+const apis = [
+	'express.histogram',
+	'express.scatter',
+	'express.line',
+	'express.bar',
+	'express.box',
+	'graph_objects.Figure',
+	'graph_objects.Figure#update_layout',
+	'graph_objects.Figure#update_traces',
+	'graph_objects.Figure#add_annotation'
+] as const;
+
+const guides = {
+	'plotly-express': { title: 'Plotly Express in Python' },
+	'figure-structure': { title: 'The Figure Data Structure in Python' },
+	'hover-text-and-formatting': { title: 'Hover Text and Formatting in Python' },
+	'facet-plots': { title: 'Facet and Trellis Plots in Python' },
+	'discrete-color': { title: 'Discrete Colors in Python' }
+} as const;
+
+export type PlotlyApi = (typeof apis)[number];
+export type PlotlyGuide = keyof typeof guides;
+
+export const plotlyDocs: LibDocs<PlotlyApi, PlotlyGuide> = {
+	name: 'Plotly',
+	apis,
+	guides,
+	apiUrl: (api) => {
+		const [page, anchor] = api.split('#');
+		return `${API}plotly.${page}.html` + (anchor ? `#plotly.${page}.${anchor}` : '');
+	},
+	guideUrl: (guide) => `https://plotly.com/python/${guide}/`,
+	// `express.histogram` → `px.histogram`; `graph_objects.Figure` → `go.Figure`; methods → `Figure.update_layout`.
+	label: (api) =>
+		api.includes('#')
+			? api.replace(/^graph_objects\./, '').replace('#', '.')
+			: api.replace(/^express\./, 'px.').replace(/^graph_objects\./, 'go.'),
+	members: (api) => [lastName(api)]
+};

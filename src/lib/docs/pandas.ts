@@ -1,0 +1,39 @@
+// pandas docs (for `df.plot`, `read_csv` and the data handling around a chart). Names as in the URL
+// after `pandas.`; add one when a module teaches it, then run `node scripts/check_doc_links.mjs`.
+
+import { lastName, type LibDocs } from './libs.ts';
+
+const BASE = 'https://pandas.pydata.org/docs/';
+
+const apis = [
+	'read_csv',
+	'DataFrame',
+	'DataFrame.head',
+	'DataFrame.describe',
+	'DataFrame.groupby',
+	'DataFrame.plot',
+	'DataFrame.hist',
+	'DataFrame.boxplot',
+	'DataFrame.corr',
+	'Series.plot',
+	'Series.value_counts',
+	'to_datetime'
+] as const;
+
+const guides = {
+	visualization: { title: 'Chart visualization' },
+	'10min': { title: '10 minutes to pandas' }
+} as const;
+
+export type PandasApi = (typeof apis)[number];
+export type PandasGuide = keyof typeof guides;
+
+export const pandasDocs: LibDocs<PandasApi, PandasGuide> = {
+	name: 'pandas',
+	apis,
+	guides,
+	apiUrl: (api) => `${BASE}reference/api/pandas.${api}.html`,
+	guideUrl: (guide) => `${BASE}user_guide/${guide}.html`,
+	label: (api) => (/^[a-z_]/.test(api) ? `pd.${api}` : api),
+	members: (api) => [lastName(api)]
+};
