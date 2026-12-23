@@ -37,7 +37,7 @@ scale or palette). Then the same chart comes out of real Python in the browser (
   EDA patterns listed at the top of the file). Keep every example, mission and Chart Doctor case in this storyline.
 - Four libraries run in the panels: matplotlib and seaborn (PNG), plotly (figure JSON → plotly.js) and Altair
   (Vega-Lite → vega-embed). The two JS runtimes are loaded only on demand. Altair raises `MaxRowsError` above
-  5,000 rows (PLAN.md → Open questions).
+  5,000 rows, so every table stays at or below `MAX_ROWS` (5,000), checked in `data.test.ts`.
 
 Content rules (shared by all siblings): the text addresses the reader as "you"/"du" and never names a target
 audience (no "students", "bootcamp" etc.). Python and pandas basics are assumed (link PandasLab101 for them). Every
@@ -125,7 +125,7 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   via `lib/viz/` and code for all four libraries. A library-neutral **figspec** (marks, channel mappings, facets,
   labels), extracted in Python from a matplotlib Figure, plotly dict or Altair spec, lets the crosscheck, missions
   and the Chart Doctor compare charts by structure, never by pixels. Details in PLAN.md → Architecture.
-- **`src/lib/data/`** _(a stub until Phase 1)_: the dataset as data (one source → visuals, CSVs for Pyodide, test
+- **`src/lib/data/`**: `skerryholm.ts` generates the dataset (one source → visuals, CSVs for Pyodide, test
   fixtures), with `data.test.ts` checking that pandas reads every CSV with the expected shape.
 - **Theme**: CSS tokens in `src/app.css` (light/dark), including the categorical `--series-1…8` palette and their
   `-ink` variants. Never use raw hex in components (exception: the white card behind library figures in

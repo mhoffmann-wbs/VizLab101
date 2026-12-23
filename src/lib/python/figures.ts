@@ -45,6 +45,24 @@ def _lab_chart_kind(value):
 def _lab_is_chart(value):
     return _lab_chart_kind(value) is not None
 
+def _lab_no_nan(value):
+    # Altair 6 with pandas 3 leaves a missing value in a string column as float NaN in the
+    # inline data, and NaN is not JSON: turn every NaN/inf into null, as Altair does for numbers.
+    import math
+    if isinstance(value, float):
+        return None if math.isnan(value) or math.isinf(value) else value
+    if isinstance(value, dict):
+        return {k: _lab_no_nan(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_lab_no_nan(v) for v in value]
+    return value
+
+def _lab_spec(chart):
+    import json
+    if _lab_chart_kind(chart) == "vegalite":
+        return json.dumps(_lab_no_nan(chart.to_dict()), allow_nan=False)
+    return chart.to_json()
+
 def _lab_figures():
     import base64, io, json, sys, warnings
     out = []
@@ -62,7 +80,7 @@ def _lab_figures():
     if _lab_is_chart(_lab_last_value) and not any(c is _lab_last_value for c in charts):
         charts.append(_lab_last_value)
     for chart in charts:
-        out.append({"kind": _lab_chart_kind(chart), "spec": chart.to_json()})
+        out.append({"kind": _lab_chart_kind(chart), "spec": _lab_spec(chart)})
     _lab_shown.clear()
     return json.dumps(out)
 `;

@@ -54,6 +54,18 @@ describe.skipIf(!hasVenvPython())('figures from each library', () => {
 		expect(f.parsed.datasets).toBeTruthy();
 	});
 
+	it('Altair: a missing value is null in the spec, also in a string column', () => {
+		// Altair 6 with pandas 3 writes NaN for a missing string by itself, which isn't JSON.
+		const { figures } = runFigures(
+			`import pandas as pd, altair as alt\nc = pd.read_csv("captures.csv")\nalt.Chart(c).mark_point().encode(x="wing_mm", y="mass_g")`
+		);
+		const f = figures[0] as { kind: string; spec: string; parsed: Record<string, unknown> };
+		expect(f.spec).not.toContain('NaN');
+		const rows = Object.values(f.parsed.datasets as Record<string, Record<string, unknown>[]>)[0];
+		expect(rows.length).toBeGreaterThan(4000);
+		expect(rows.some((r) => r.sex === null)).toBe(true);
+	});
+
 	it('nothing for code that draws nothing', () => {
 		expect(runFigures(`${DATA}print(len(birds))`)).toEqual({ stdout: '6\n', figures: [] });
 	});

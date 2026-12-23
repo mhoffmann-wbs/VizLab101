@@ -17,6 +17,7 @@ and conventions). The reason for the app is in `../ProjectX/ideas.md` §2.1.
 | Chapters  | Concepts first, then a guided EDA, then the story and honesty chapters (see below)                                                                                                                                                                                                                                                               |
 | Extras    | **Chart Doctor** (diagnose and fix broken charts), **Missions** (checked through the figure's structure, never its pixels), **Chart builder sandbox** (+ free Python scratchpad), **Glossary** (as in PandasLab101)                                                                                                                              |
 | Story     | **Skerryholm Bird Observatory**, a ringing station on a fictional North Sea island (see Dataset). Keep every example, mission and Doctor case in this storyline                                                                                                                                                                                  |
+| Rows      | Every table stays at or below **5,000 rows**, the most Altair takes without `MaxRowsError` (decided 2026-12-23), so every table goes into `alt.Chart(df)` as it is. `MAX_ROWS` in the generator; `data.test.ts` checks the limit in TS and in `.venv` Altair                                                                                     |
 | Truth     | Every claim about library output (defaults, bins, KDE bandwidth, colours, tick positions) is pinned in a test against the real libraries in `.venv`, at the versions the Pyodide build loads. Every module links the official docs of each API it uses (`lib/docs/`, `DocLink`, `meta.docs`, `check_doc_links.mjs`)                              |
 
 ## Dataset: Skerryholm Bird Observatory
@@ -25,22 +26,22 @@ Working name; the island and station are fictional. One year (2026) of ringing d
 generator in `src/lib/data/` (pattern: PandasLab101's `readingsWeek.ts`). It is the single source for the
 visuals, the CSVs in the Pyodide working directory and the test fixtures.
 
-| Table        | Rows (approx.) | Columns (draft)                                                                                                                                                                 |
-| ------------ | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `species`    | 25             | `code`, `name`, `scientific`, `family`, `strategy` (long-distance / short-distance / resident), `wing_min`, `wing_max`                                                          |
-| `nets`       | 12             | `net_id`, `habitat` (dune, reed, garden, scrub), `length_m`, `x_km`, `y_km`, `lat`, `lon`                                                                                       |
-| `captures`   | ~6,000         | `capture_id`, `ring`, `species`, `caught_at` (timestamp), `net_id`, `age` (first-year / adult), `sex` (mostly unknown), `wing_mm`, `mass_g`, `fat` (0–8), `ringer`, `recapture` |
-| `effort`     | ~250           | `date`, `net_id`, `net_hours`: so captures can be normalised per 100 net-hours                                                                                                  |
-| `weather`    | 365            | `date`, `wind_dir`, `wind_kn`, `temp_c`, `rain_mm`, `visibility_km`                                                                                                             |
-| `recoveries` | ~60            | `ring`, `found_on`, `lat`, `lon`, `distance_km`, `days`, `how`                                                                                                                  |
+| Table        | Rows (approx.)   | Columns (draft)                                                                                                                                                                 |
+| ------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `species`    | 25               | `code`, `name`, `scientific`, `family`, `strategy` (long-distance / short-distance / resident), `wing_min`, `wing_max`                                                          |
+| `nets`       | 12               | `net_id`, `habitat` (dune, reed, garden, scrub), `length_m`, `x_km`, `y_km`, `lat`, `lon`                                                                                       |
+| `captures`   | ~4,500 (≤ 5,000) | `capture_id`, `ring`, `species`, `caught_at` (timestamp), `net_id`, `age` (first-year / adult), `sex` (mostly unknown), `wing_mm`, `mass_g`, `fat` (0–8), `ringer`, `recapture` |
+| `effort`     | ~2,650           | `date`, `net_id`, `net_hours`, one row per net and day it was open: so captures can be normalised per 100 net-hours                                                             |
+| `weather`    | 365              | `date`, `wind_dir`, `wind_kn`, `temp_c`, `rain_mm`, `visibility_km`                                                                                                             |
+| `recoveries` | ~60              | `ring`, `found_on`, `lat`, `lon`, `distance_km`, `days`, `how`                                                                                                                  |
 
 Patterns to plant for the EDA chapter (each one listed at the top of the generator file and checked in
 `data.test.ts`):
 
 - Spring and autumn migration peaks that differ by `strategy`; a "fall" of migrants after two days of easterly wind
   in October (an outlier day that is real, not an error).
-- `wing_mm` bimodal across species, unimodal within; `mass_g` rising with `fat`, and falling slightly over the
-  morning.
+- `wing_mm` bimodal across species, unimodal within; `mass_g` rising with `fat`, and rising over the day (birds
+  feed after the night; was "falling over the morning" in the draft).
 - One ringer rounds wing lengths to 0 or 5 (heaping, visible only in a fine histogram).
 - A few decimal slips (a 175 g warbler that should be 17.5 g) and one swapped wing/mass pair.
 - Raw capture counts that rise with net effort, so the "busiest net" changes once you normalise per net-hour
@@ -155,9 +156,19 @@ course in PracticeHub.
 
 ### Phase 1 – Dataset
 
-- [ ] Seeded generator for all six tables with the planted patterns; `data.test.ts` (keys, FKs, shapes in pandas,
-      each pattern actually visible: peak months, heaping share, decimal slips, effort reversal)
-- [ ] CSVs in the worker's working directory; island outline and coastline data
+- [x] Seeded generator for all six tables with the planted patterns (`data/skerryholm.ts`, patterns listed at the
+      top; one PRNG stream per table): 25 species, 12 nets, 4,499 captures, 2,655 effort rows, 365 weather days,
+      60 recoveries. `data.test.ts`: keys, FKs, ≤ `MAX_ROWS`, each pattern visible (peak months by strategy, the
+      fall on 2026-10-14 after two easterly days, wing bimodality, mass ~ fat and hour, heaping ringer `RS`, four
+      decimal slips + one swapped pair and nothing else implausible, N01 most captures vs. N08 most per 100
+      net-hours, recoveries Norway → Gulf of Guinea with a long tail); in `.venv`: shapes and dtypes in pandas,
+      every table through `alt.Chart`, the effort reversal in pandas
+- [x] CSVs in the worker's working directory (`datasetFiles()`); island outline (`ISLAND_OUTLINE`, km grid,
+      `toLatLon`). `/dev/python` now runs on `captures.csv`: all four libraries draw the 4,499 rows
+- [x] Fix found on the way: Altair 6 + pandas 3 leave a missing value in a string column as `NaN` in the inline
+      data, which isn't JSON (vega-embed failed). `_lab_figures` now writes Vega-Lite specs with NaN → null;
+      pinned in `figures.test.ts`
+- [ ] Coastline data for the recovery map: waits for the maps question (Open questions)
 
 ### Phase 2 – `lib/viz` + `lib/gg` core
 
@@ -185,9 +196,9 @@ course in PracticeHub.
 
 ## Open questions
 
-- Altair refuses DataFrames over 5,000 rows (`MaxRowsError`), and `captures` has ~6,000. Options: aggregate or
-  filter first (a teaching point in itself), `alt.data_transformers.disable_max_rows()` in the snippet, or keep
-  `captures` under 5,000. Decide before Phase 1 fixes the table sizes.
+- plotly express draws a scatter with more than 1,000 points as WebGL (`scattergl`, `render_mode="auto"`);
+  without WebGL (headless Chrome, some locked-down browsers) the chart is just a notice. `/dev/python` passes
+  `render_mode="svg"`. Do the same in module snippets on `captures`, or teach the switch (chapter 7)?
 - First-run cost: Pyodide + pandas + matplotlib ≈ 10 s, plus seaborn/plotly from PyPI. Worth a "warm up Python"
   hint or a preload when a module page with panels opens?
 - Maps: plotly's geo charts fetch topojson from a CDN by default; bundle it in `static/` or draw recoveries over
