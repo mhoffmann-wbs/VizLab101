@@ -1,6 +1,6 @@
 // Pieces every library's code shares: Python literals, reading the table, the filter, and the pandas
 // aggregation that matplotlib, seaborn and plotly need before drawing (Altair aggregates in the spec).
-import { binEdges, rowsOf, shapeMap } from '../render.ts';
+import { binEdges, paletteMap, rowsOf, shapeMap } from '../render.ts';
 import {
 	barChannels,
 	defaultTitle,
@@ -139,6 +139,12 @@ export const titles = (spec: ChartSpec) => ({
 /** A shape channel as a Python dict, category → the library's name for its shape. */
 export function shapeDict(spec: ChartSpec, names: Record<ShapeName, string>): string {
 	const entries = [...shapeMap(spec)].map(([c, sh]) => `${py(c)}: ${py(names[sh])}`);
+	return `{${entries.join(', ')}}`;
+}
+
+/** A colour palette as a Python dict, category → hex colour (sorted categories). */
+export function paletteDict(spec: ChartSpec): string {
+	const entries = [...paletteMap(spec)].map(([c, hex]) => `${py(c)}: ${py(hex)}`);
 	return `{${entries.join(', ')}}`;
 }
 

@@ -19,6 +19,8 @@ export interface VegaFigure {
 	panels: { value?: string; marks: FigMark[] }[];
 	/** A continuous colour scale: its colours at 0, ¼, ½, ¾ and 1 of the domain (hex), as figspec's. */
 	colorbar?: { colors: string[] };
+	/** A discrete colour scale: its domain (the legend's entries) and their colours (hex). */
+	legend?: { entries: string[]; colors: string[] };
 }
 
 type Node = {
@@ -187,7 +189,11 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 		};
 	};
 	const out: VegaFigure = { x: axis('x'), y: axis('y'), panels };
-	if (colorEnc && (colorEnc.type === 'quantitative' || colorEnc.aggregate === 'count')) {
+	if (colorEnc && (colorEnc.type === 'nominal' || colorEnc.type === 'ordinal')) {
+		const s = view.scale('color') as ((v: string) => string) & { domain(): unknown[] };
+		const entries = s.domain().map(str);
+		out.legend = { entries, colors: entries.map((e) => rgb(s(e)).formatHex()) };
+	} else if (colorEnc && (colorEnc.type === 'quantitative' || colorEnc.aggregate === 'count')) {
 		const s = view.scale('color') as ((v: number) => string) & { domain(): number[] };
 		const [lo, hi] = s.domain();
 		out.colorbar = {

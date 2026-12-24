@@ -10,7 +10,7 @@ import {
 	type PositionChannel
 } from '../spec.ts';
 import { kde } from '#lib/viz/kde.ts';
-import { rowsOf } from '../render.ts';
+import { paletteMap, rowsOf } from '../render.ts';
 import {
 	binRange,
 	dfName,
@@ -110,10 +110,15 @@ export function altair(spec: ChartSpec): Generated {
 	const yExtra = y.stack === 'normalize' ? ['stack="normalize"'] : [];
 	enc.push(`y=${channel('Y', y, t.y, [...yExtra, ...sortBy(y, 'x')])}`);
 	// A heatmap states its colormap: viridis, as GGChart draws it (Vega-Lite's own is "yellowgreenblue").
-	if (color)
-		enc.push(
-			`color=${channel('Color', color, t.color!, mark === 'rect' ? ['scale=alt.Scale(scheme="viridis")'] : [])}`
-		);
+	// A stated palette: the sorted categories (domain) and their colours (range).
+	const palette = color?.palette ? paletteMap(spec) : undefined;
+	const colorScale =
+		mark === 'rect'
+			? ['scale=alt.Scale(scheme="viridis")']
+			: palette
+				? [`scale=alt.Scale(domain=${py([...palette.keys()])}, range=${py([...palette.values()])})`]
+				: [];
+	if (color) enc.push(`color=${channel('Color', color, t.color!, colorScale)}`);
 	// The shapes in the order of the sorted categories (Altair's own order starts circle, square).
 	if (spec.shape)
 		enc.push(

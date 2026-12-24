@@ -3,6 +3,8 @@
 import type { ChartSpec } from './spec.ts';
 
 const WARBLERS = ['BLACA', 'CHIFF', 'WILWA'];
+/** The first three colours of seaborn's "colorblind" palette. */
+const CB3 = ['#0173b2', '#de8f05', '#029e73'];
 
 export const corpus: Record<string, ChartSpec> = {
 	scatter: {
@@ -213,6 +215,25 @@ export const corpus: Record<string, ChartSpec> = {
 		y: { aggregate: 'count', type: 'quantitative', stack: 'normalize' },
 		color: { field: 'strategy', type: 'nominal' },
 		title: 'Captures per month by strategy'
+	},
+	// Stated colours (seaborn's "colorblind"), not each library's default cycle.
+	barStackedPalette: {
+		table: 'captures',
+		lookup: { table: 'species', on: 'species', key: 'code', field: 'strategy' },
+		derive: { as: 'month', month: 'caught_at' },
+		mark: 'bar',
+		x: { field: 'month', type: 'ordinal' },
+		y: { aggregate: 'count', type: 'quantitative' },
+		color: { field: 'strategy', type: 'nominal', palette: CB3 }
+	},
+	scatterShapesPalette: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: WARBLERS },
+		mark: 'point',
+		x: { field: 'wing_mm', type: 'quantitative', scale: { zero: false } },
+		y: { field: 'mass_g', type: 'quantitative', scale: { zero: false } },
+		color: { field: 'species', type: 'nominal', palette: CB3 },
+		shape: { field: 'species', type: 'nominal' }
 	},
 	histogram: {
 		table: 'captures',

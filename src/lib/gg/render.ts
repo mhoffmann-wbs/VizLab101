@@ -91,8 +91,8 @@ export interface Rendered {
 	panels: Panel[];
 	x: AxisLayout;
 	y: AxisLayout;
-	/** Discrete colour: legend title and entries, sorted. */
-	legend?: { title: string; entries: string[] };
+	/** Discrete colour: legend title and entries, sorted (and their colours when the spec states a palette). */
+	legend?: { title: string; entries: string[]; colors?: string[] };
 	/** Rect colour: what the cells show and their range. */
 	colorbar?: { title: string; domain: [number, number] };
 }
@@ -251,6 +251,15 @@ export function shapeMap(spec: ChartSpec, rows: Row[] = rowsOf(spec)): Map<strin
 	return new Map(cats.map((c, i) => [c, SHAPES[i]]));
 }
 
+/** A palette's colours by category (sorted); throws when there are more categories than colours. */
+export function paletteMap(spec: ChartSpec, rows: Row[] = rowsOf(spec)): Map<string, string> {
+	const palette = spec.color!.palette!;
+	const cats = sortedKeys(rows.map((r) => r[spec.color!.field!]));
+	if (cats.length > palette.length)
+		throw new Error(`palette: ${cats.length} categories, ${palette.length} colours`);
+	return new Map(cats.map((c, i) => [c, palette[i].toLowerCase()]));
+}
+
 // ---- panels -----------------------------------------------------------------------------------------
 
 function panelOf(
@@ -387,15 +396,17 @@ function continuousAxis(
 	nbins: number,
 	sticky: number[],
 	binned: boolean,
-	blank = false
+	blank = false,
+	zeroByDefault = true
 ): AxisLayout {
 	const kind = c.type === 'temporal' ? 'time' : c.scale?.type === 'log' ? 'log' : 'linear';
 	let lo = Math.min(...values);
 	let hi = Math.max(...values);
 	const title = defaultTitle(c);
 	if (style === 'altair') {
-		// Vega-Lite: zero for quantitative x/y unless binned, log or `zero: false`; then a nice domain.
-		const zero = kind === 'linear' && !binned && (c.scale?.zero ?? true);
+		// Vega-Lite: zero for quantitative x/y unless binned, log or `zero: false`, and not along a
+		// line (its x), whose extent is the data's; then a nice domain.
+		const zero = kind === 'linear' && !binned && (c.scale?.zero ?? zeroByDefault);
 		if (zero) [lo, hi] = [Math.min(0, lo), Math.max(0, hi)];
 		// A time axis and a binned one keep their extent: Vega-Lite "nices" neither.
 		if (kind === 'time' || binned) return { title, kind, domain: [lo, hi], ticks: [] };
@@ -492,7 +503,7 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 	const ySticky = isBar || mark === 'density' ? [0] : mark === 'ecdf' ? [0, 1] : [];
 	const xAxis = isDiscrete(x)
 		? band(x)
-		: continuousAxis(x, all.x, style, width, nbins.x, xSticky, !!x.bin, blank);
+		: continuousAxis(x, all.x, style, width, nbins.x, xSticky, !!x.bin, blank, mark !== 'line');
 	// Vega-Lite ticks a binned axis at every bin edge (and hides labels that would overlap).
 	if (x.bin && style === 'altair') xAxis.ticks = edges;
 	const yAxis = isDiscrete(y)
@@ -514,11 +525,14 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 		x: xAxis,
 		y: yAxis
 	};
-	if (color && mark !== 'rect')
-		out.legend = {
-			title: defaultTitle(color),
-			entries: sortedKeys(rows.map((r) => r[color.field!]))
-		};
+	if (color && mark !== 'rect') {
+		const entries = sortedKeys(rows.map((r) => r[color.field!]));
+		out.legend = { title: defaultTitle(color), entries };
+		if (color.palette) {
+			const colors = paletteMap(spec, rows);
+			out.legend.colors = entries.map((e) => colors.get(e)!);
+		}
+	}
 	if (mark === 'rect') {
 		const vals = panels.flatMap((p) => p.cells.map((c) => c.value));
 		out.colorbar = { title: defaultTitle(color!), domain: [Math.min(...vals), Math.max(...vals)] };

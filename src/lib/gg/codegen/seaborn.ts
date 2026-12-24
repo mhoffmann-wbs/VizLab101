@@ -12,6 +12,7 @@ import {
 	dfName,
 	MPL_MARKERS,
 	numericField,
+	paletteDict,
 	preamble,
 	py,
 	shapeDict,
@@ -31,6 +32,7 @@ export function seaborn(spec: ChartSpec): Generated {
 	const code = preamble(spec, ['import seaborn as sns']);
 	const hue =
 		(color ? `, hue=${py(color.field!)}` : '') +
+		(color?.palette ? `, palette=${paletteDict(spec)}` : '') +
 		(spec.shape ? `, style=${py(spec.shape.field!)}, markers=${shapeDict(spec, MPL_MARKERS)}` : '');
 	// Figure-level functions order facets as the data does: sort them, as the other libraries do.
 	const col_ = column

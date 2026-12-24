@@ -52,6 +52,12 @@ export interface PositionChannel extends Channel {
 export interface ColorChannel extends Channel {
 	/** Only for rect: the value each cell shows. */
 	aggregate?: Aggregate;
+	/**
+	 * Discrete colour: the colours (hex) of the categories in sorted order, stated in every library's
+	 * code. Without it each library uses its own default cycle (matplotlib tab10, plotly's, Vega's
+	 * tableau10), which GGChart doesn't imitate.
+	 */
+	palette?: string[];
 }
 
 /**
@@ -207,6 +213,8 @@ export function validate(spec: ChartSpec): string[] {
 	if (color && mark !== 'rect' && !isDiscrete(color))
 		errors.push('color must be nominal or ordinal');
 	if (color?.aggregate && mark !== 'rect') errors.push('only rect aggregates its color');
+	if (color?.palette && (mark === 'rect' || !isDiscrete(color)))
+		errors.push('palette: only on a nominal or ordinal color (not rect)');
 	for (const c of [x, y])
 		if (c.scale?.type === 'log' && c.type !== 'quantitative') errors.push('log needs quantitative');
 

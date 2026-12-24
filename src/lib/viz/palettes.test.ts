@@ -8,6 +8,7 @@ import {
 	JET,
 	PLOTLY,
 	RDBU,
+	SEABORN_COLORBLIND,
 	SEABORN_DEEP,
 	TAB10,
 	TABLEAU10,
@@ -32,6 +33,7 @@ out = {
     "viridis_at": [to_hex(mpl.colormaps["viridis"](float(t))) for t in ${JSON.stringify(TS)}],
     "cycle": mpl.rcParams["axes.prop_cycle"].by_key()["color"],
     "deep": sns.color_palette("deep").as_hex(),
+    "colorblind": sns.color_palette("colorblind").as_hex(),
     "sns_default": sns.color_palette().as_hex(),
     "plotly": [c.lower() for c in pc.qualitative.Plotly],
     "template": [c.lower() for c in pio.templates[pio.templates.default].layout.colorway],
@@ -57,6 +59,7 @@ print(json.dumps(out))`)
 	it('default categorical colours of matplotlib, seaborn and plotly', () => {
 		expect(TAB10).toEqual(py.cycle);
 		expect(SEABORN_DEEP).toEqual(py.deep);
+		expect(SEABORN_COLORBLIND).toEqual(py.colorblind);
 		// seaborn's default palette is matplotlib's cycle until sns.set_theme() switches it to "deep".
 		expect(py.sns_default).toEqual(TAB10);
 		expect(py.sns_themed).toEqual(SEABORN_DEEP);

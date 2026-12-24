@@ -437,7 +437,30 @@ One item per module, each with one example first (more go to the backlog below).
       (pinned); Vega has no jet ("rainbow" rises and falls too); `pyplot.colormaps` has no API page
       (the colormaps guide covers it); matplotlib's `cmap(..., bytes=True)` truncates where hex colours
       round; `L*` in markdown prose must be written `L\*`
-- [ ] `colour/colour-vision-deficiency`, `grey-plus-one`, `contrast-and-labels`
+- [x] `colour/colour-vision-deficiency`: captures per day by strategy (7-day means from change-over-time's
+      `days.ts`) as three lines in the first three colours of matplotlib (tab10), seaborn "deep", plotly,
+      Altair (tableau10) or seaborn "colorblind" (`SEABORN_COLORBLIND`, pinned), seen with normal
+      vision, protanopia or deuteranopia (`lib/viz/cvd.ts`: Machado, Oliveira & Fernandes 2009 at
+      severity 1 in linear sRGB, the matrices checked against colorspacious; CIELAB and CIEDE2000,
+      pinned against 11 pairs of Sharma, Wu & Dalal's test data). Each pair of colours gets its ΔE,
+      and a table holds the closest pair for every palette and vision (click a cell to view it; ⚠ below
+      10, the lesson's rule of thumb). With protanopia tab10's orange and green become the same olive
+      (`#a59100` / `#a39119`, both L* 60, ΔE 1.4); "deep" 4.8 / 9.6; "colorblind" ≥ 16.3 everywhere;
+      plotly's default happens to hold (24.0 / 18.5). A switch puts labels at the lines instead of the
+      legend. Python: `simulate()` in NumPy on the three lines in three matplotlib Axes, the printed
+      colours pinned against the lesson; TryThis (the colorblind list → `#aa9500` / `#9a9271`, ΔE 16.3;
+      `annotate` at each line's peak) pinned. Then captures per month by strategy in all four
+      libraries in the colorblind colours. The engine learned `color.palette` (colours of the sorted
+      categories): matplotlib a `colors` dict + `color=colors[name]`, seaborn `palette={…}`, plotly
+      `color_discrete_map`, Altair `alt.Scale(domain=, range=)`; GGChart draws them; figspec gives
+      the legend its colours (matplotlib's handles, plotly's traces, the Altair spec's scale, Vega's
+      colour scale in `vega.ts`), the crosscheck compares them; corpus specs `barStackedPalette`,
+      `scatterShapesPalette`. Found on the way: Vega-Lite doesn't put 0 into a line's x domain (its
+      `zero` rule leaves the axis a line runs along alone; render.ts now follows it, first seen with a
+      quantitative month on x); seaborn hands out a named palette in order of first appearance, and
+      March has no long-distance migrant, so `palette="colorblind"` turns the residents blue (TryThis,
+      pinned); `ax.text` can't take a Timestamp, `ax.annotate` can
+- [ ] `colour/grey-plus-one`, `contrast-and-labels`
 
 ### Phase 4 – Chapters 4–7 (grammar, matplotlib, seaborn, interactive)
 
@@ -501,6 +524,10 @@ One item per module, each with one example first (more go to the backlog below).
 - `colour/perceptual-uniformity`: turbo and cividis as more maps in the lesson; ΔE between
   neighbouring degrees (how big a 1 °C step looks along each map); the same calendar as 12 monthly
   lines for comparison; jet on a diverging quantity (the 29-day temperature anomaly)
+- `colour/colour-vision-deficiency`: a severity slider (Machado's matrices at 0.1–1.0: most of the
+  8 % have anomalous trichromacy, not dichromacy); tritanopia (Brettel et al. 1997, where Machado's
+  model is weak); a sequential map (jet vs. viridis) under each deficiency; line styles as the
+  redundant encoding (an engine channel for lines)
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer (matplotlib `np.polyfit`, seaborn `regplot`/`lmplot`, plotly

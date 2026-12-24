@@ -113,7 +113,8 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   subject, not just the illustration. The numbers they draw come from modules that compute them the way a library
   does: `stats.ts` (NumPy quantiles, matplotlib box stats), `bins.ts` (NumPy bin rules and counts; d3 bins as in
   Vega-Lite), `kde.ts` (seaborn), `ticks.ts` (matplotlib limits and `MaxNLocator`), `scales.ts` (`vegaAxis` /
-  `mplAxis`: an axis as Altair or matplotlib would draw it), `palettes.ts`. `crosscheck.test.ts` pins them
+  `mplAxis`: an axis as Altair or matplotlib would draw it), `palettes.ts`, `cvd.ts` (colour vision
+  deficiency simulated, CIELAB, CIEDE2000). `crosscheck.test.ts` pins them
   against .venv; `scales.test.ts` and `palettes.test.ts` render Vega-Lite specs headless with the vega runtime.
   `/dev/viz/` is a dev-only gallery of every mark.
 - **`src/lib/python/`** (from PandasLab101): `PythonPanel` + one shared Pyodide worker (`pyodide.worker.ts`,

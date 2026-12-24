@@ -64,7 +64,8 @@ export interface FigSpec {
 	x: FigAxis;
 	y: FigAxis;
 	panels: FigPanel[];
-	legend?: { title: string; entries: string[] };
+	/** A discrete colour legend: its title, entries in the legend's order and their colours (hex). */
+	legend?: { title: string; entries: string[]; colors?: string[] };
 	/**
 	 * A continuous colour scale: its title and the colours at 0, ¼, ½, ¾ and 1 of its range, lowest
 	 * value first (hex). matplotlib's come from the colormap, plotly's are interpolated between the
@@ -377,6 +378,15 @@ def _fs_colorscale_at(stops, t):
             return "#" + "".join(f"{round(a + f * (b - a)):02x}" for a, b in zip(c0, c1))
     return "#" + "".join(f"{round(v):02x}" for v in stops[-1][1])
 
+def _fs_handle_color(h):
+    """The colour a legend handle shows: a line's colour, a patch's or a marker's fill."""
+    from matplotlib.colors import to_hex
+    from matplotlib.lines import Line2D
+    if isinstance(h, Line2D):
+        return to_hex(h.get_color() if h.get_linestyle() not in ("None", "") else h.get_markerfacecolor())
+    fc = h.get_facecolor()
+    return to_hex(fc[0] if getattr(fc, "ndim", 1) == 2 else fc)
+
 def _fs_matplotlib(fig):
     fig.canvas.draw()
     colorbars = [ax for ax in fig.axes if getattr(ax, "_colorbar", None) is not None]
@@ -404,7 +414,8 @@ def _fs_matplotlib(fig):
         out["title"] = title
     legend = next((ax.get_legend() for ax in axes if ax.get_legend() is not None), None) or (fig.legends[0] if fig.legends else None)
     if legend is not None:
-        out["legend"] = {"title": legend.get_title().get_text(), "entries": [t.get_text() for t in legend.get_texts()]}
+        out["legend"] = {"title": legend.get_title().get_text(), "entries": [t.get_text() for t in legend.get_texts()],
+                         "colors": [_fs_handle_color(h) for h in legend.legend_handles]}
     if colorbars:
         cax = colorbars[0]
         cmap = cax._colorbar.cmap
@@ -614,11 +625,14 @@ def _fs_plotly(fig):
     shown = [tr for tr in traces if tr.get("showlegend", True) and tr.get("name")]
     legend_title = text(layout.get("legend"))
     if shown and legend_title:
-        entries = []
+        entries, colors = [], []
         for tr in shown:
             if tr["name"] not in entries:
                 entries.append(tr["name"])
-        out["legend"] = {"title": legend_title, "entries": entries}
+                c = (tr.get("line") or {}).get("color") if "lines" in (tr.get("mode") or "") else None
+                c = c or (tr.get("marker") or {}).get("color")
+                colors.append("#" + "".join(f"{round(v):02x}" for v in _fs_rgb(c)) if isinstance(c, str) else None)
+        out["legend"] = {"title": legend_title, "entries": entries, "colors": colors}
     cb = layout.get("coloraxis", {}).get("colorbar")
     if cb is not None:
         out["colorbar"] = {"title": text(cb)}
@@ -704,6 +718,10 @@ def _fs_altair(chart):
     if color:
         if color.get("type") in ("nominal", "ordinal"):
             out["legend"] = {"title": title(color), "entries": values(color["field"])}
+            scale = color.get("scale") or {}
+            if isinstance(scale.get("range"), list) and isinstance(scale.get("domain"), list):
+                by = dict(zip(scale["domain"], scale["range"]))
+                out["legend"]["colors"] = [by.get(e, "").lower() or None for e in out["legend"]["entries"]]
         else:
             out["colorbar"] = {"title": title(color)}
     return out

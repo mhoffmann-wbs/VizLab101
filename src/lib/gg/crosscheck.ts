@@ -233,6 +233,17 @@ const VIRIDIS_TOLERANCE = 3;
 /** "age = adult", "age=adult" or "adult" → "adult". */
 const facetValue = (t: string | undefined) => (t ?? '').split('=').at(-1)!.trim();
 
+/** A stated palette: each entry has its colour, whatever order the legend lists the entries in. */
+function expectLegendColors(
+	actual: { entries: string[]; colors?: (string | null)[] },
+	expected: { entries: string[]; colors?: string[] },
+	what: string
+) {
+	const got = Object.fromEntries(actual.entries.map((e, i) => [e, actual.colors?.[i]]));
+	const want = Object.fromEntries(expected.entries.map((e, i) => [e, expected.colors![i]]));
+	expect(got, what).toEqual(want);
+}
+
 function compareStructure(fs: FigSpec, r: Rendered, lib: Library) {
 	expect(fs.title, 'title').toBe(r.title);
 	expect(fs.x.label, 'x label').toBe(r.x.title);
@@ -246,6 +257,7 @@ function compareStructure(fs: FigSpec, r: Rendered, lib: Library) {
 		expect([...(fs.legend?.entries ?? [])].sort(), `${lib} legend entries`).toEqual(
 			r.legend.entries
 		);
+		if (r.legend.colors) expectLegendColors(fs.legend!, r.legend, `${lib} legend colours`);
 	} else expect(fs.legend, 'no legend').toBeUndefined();
 	if (r.colorbar) {
 		expect(fs.colorbar?.title, 'colorbar').toBe(r.colorbar.title);
@@ -298,6 +310,7 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, r.spec.mark)
 						);
 						if (r.colorbar) expectViridis(vf.colorbar?.colors, lib);
+						if (r.legend?.colors) expectLegendColors(vf.legend!, r.legend, 'vega legend colours');
 						for (const a of ['x', 'y'] as const) {
 							if (r[a].kind === 'band') expect(vf[a].domain, `${a} domain`).toEqual(r[a].domain);
 							else expectClose(vf[a].domain as number[], r[a].domain as number[], `${a} domain`);

@@ -35,6 +35,8 @@ const apis = [
 	'figure.Figure.colorbar',
 	'colors.CenteredNorm',
 	'colors.ListedColormap',
+	'colors.to_rgb',
+	'colors.to_hex',
 	'figure.Figure.tight_layout',
 	'figure.Figure.set_size_inches'
 ] as const;
@@ -45,7 +47,8 @@ const guides = {
 		title: 'Choosing Colormaps in Matplotlib',
 		covers: ['colormaps']
 	},
-	'gallery/lines_bars_and_markers/marker_reference': { title: 'Marker reference' }
+	'gallery/lines_bars_and_markers/marker_reference': { title: 'Marker reference' },
+	'users/explain/colors/colors': { title: 'Specifying colors' }
 } as const;
 
 export type MatplotlibApi = (typeof apis)[number];

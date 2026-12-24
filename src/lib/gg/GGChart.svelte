@@ -28,7 +28,12 @@
 
 	const r = $derived(rendered);
 	const entries = $derived(r.legend?.entries ?? []);
-	const colorOf = $derived(categorical(entries));
+	// A palette the spec states (content, e.g. one the lesson teaches); otherwise the theme's series colours.
+	const colorOf = $derived.by(() => {
+		const colors = r.legend?.colors;
+		if (!colors) return categorical(entries);
+		return (g: string) => colors[Math.max(0, entries.indexOf(g))];
+	});
 	const shapeOf = (g: string | undefined): Shape =>
 		SHAPES[Math.max(0, entries.indexOf(g ?? '')) % SHAPES.length];
 	const label = $derived(describe(r, lang));

@@ -9,6 +9,7 @@ import {
 	col,
 	dfName,
 	numericField,
+	paletteDict,
 	preamble,
 	py,
 	shapeDict,
@@ -102,6 +103,7 @@ export function plotly(spec: ChartSpec): Generated {
 		}
 	}
 	if (color) args.push(`color=${py(color.field!)}`);
+	if (color?.palette) args.push(`color_discrete_map=${paletteDict(spec)}`);
 	if (spec.shape)
 		args.push(`symbol=${py(spec.shape.field!)}`, `symbol_map=${shapeDict(spec, SYMBOLS)}`);
 	// Stacked bars: plotly orders the colours (bottom to top) and the bars as they first appear in the

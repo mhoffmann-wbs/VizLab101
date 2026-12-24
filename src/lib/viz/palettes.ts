@@ -60,6 +60,23 @@ export const TABLEAU10 = [
 	'#bab0ac'
 ];
 
+/**
+ * seaborn's `"colorblind"` palette (`sns.color_palette("colorblind")`): ten colours chosen to stay apart
+ * for red–green colour vision deficiency, close to Okabe & Ito's (blue, orange, bluish green, vermilion, …).
+ */
+export const SEABORN_COLORBLIND = [
+	'#0173b2',
+	'#de8f05',
+	'#029e73',
+	'#d55e00',
+	'#cc78bc',
+	'#ca9161',
+	'#fbafe4',
+	'#949494',
+	'#ece133',
+	'#56b4e9'
+];
+
 function unpack(hex: string): string[] {
 	return Array.from({ length: hex.length / 6 }, (_, i) => '#' + hex.slice(6 * i, 6 * i + 6));
 }

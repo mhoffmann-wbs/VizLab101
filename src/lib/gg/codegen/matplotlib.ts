@@ -9,6 +9,7 @@ import {
 	dfName,
 	MPL_MARKERS,
 	numericField,
+	paletteDict,
 	preamble,
 	py,
 	shapeDict,
@@ -24,17 +25,19 @@ function draw(spec: ChartSpec, df: string): string[] {
 	const t = titles(spec);
 	const lines: string[] = [];
 	const alpha = spec.opacity !== undefined ? `, alpha=${spec.opacity}` : '';
+	// A stated palette: `colors` (written before the Axes) gives each group its colour.
+	const c = color?.palette ? ', color=colors[name]' : '';
 	if (mark === 'point') {
 		if (spec.shape)
 			lines.push(
 				`markers = ${shapeDict(spec, MPL_MARKERS)}`,
 				`for name, group in ${df}.groupby(${py(color!.field!)}):`,
-				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}, marker=markers[name], label=name${alpha})`
+				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}, marker=markers[name]${c}, label=name${alpha})`
 			);
 		else if (color)
 			lines.push(
 				`for name, group in ${df}.groupby(${py(color.field!)}):`,
-				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}, label=name${alpha})`
+				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}${c}, label=name${alpha})`
 			);
 		else lines.push(`ax.scatter(${col(df, x.field!)}, ${col(df, y.field!)}${alpha})`);
 	} else if (mark === 'line') {
@@ -42,7 +45,7 @@ function draw(spec: ChartSpec, df: string): string[] {
 		if (color)
 			lines.push(
 				`for name, group in ${df}.groupby(${py(color.field!)}):`,
-				`    ax.plot(${col('group', x.field!)}, ${col('group', v)}, label=name)`
+				`    ax.plot(${col('group', x.field!)}, ${col('group', v)}${c}, label=name)`
 			);
 		else lines.push(`ax.plot(${col(df, x.field!)}, ${col(df, v)})`);
 	} else if (mark === 'bar' && x.bin) {
@@ -91,6 +94,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 	if (needsData) code.push(aggregated(spec));
 	const source = needsData ? 'data' : df;
 	code.push('');
+	if (color?.palette) code.push(`colors = ${paletteDict(spec)}`);
 
 	if (mark === 'bar' && !x.bin) {
 		const { cat, val } = barChannels(spec);
@@ -108,7 +112,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 				'fig, ax = plt.subplots()',
 				'bottom = 0',
 				'for name in table.columns:',
-				`    ax.bar(table.index${asText}, table[name], bottom=bottom, label=name)`,
+				`    ax.bar(table.index${asText}, table[name], bottom=bottom${color.palette ? ', color=colors[name]' : ''}, label=name)`,
 				'    bottom = bottom + table[name]',
 				`ax.legend(title=${py(t.color!)})`
 			);
