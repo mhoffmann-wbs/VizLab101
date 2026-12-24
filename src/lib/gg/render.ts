@@ -6,8 +6,10 @@ import { skerryholm, type Cell } from '#lib/data/index.ts';
 import { mplLimits, mplTicks, vegaTickCount } from '#lib/viz/ticks.ts';
 import { scaleLinear, scaleLog } from 'd3';
 import {
+	barChannels,
 	defaultTitle,
 	isDiscrete,
+	isHorizontal,
 	validate,
 	type Aggregate,
 	type ChartSpec,
@@ -26,6 +28,10 @@ export interface Series {
 	group?: string;
 	points: { x: number; y: number }[];
 }
+/**
+ * One bar along its own axes: `x` is the category (or bin), `y0`–`y1` the value span. For horizontal bars
+ * (`Rendered.horizontal`) the chart turns that around: the category sits on the y axis, the value on x.
+ */
 export interface BarRect {
 	/** A category (bar chart) or a bin [x0, x1] (histogram). */
 	x: string | [number, number];
@@ -60,6 +66,8 @@ export interface AxisLayout {
 export interface Rendered {
 	spec: ChartSpec;
 	style: Style;
+	/** Bars along x, categories on y (`isHorizontal`). */
+	horizontal: boolean;
 	title?: string;
 	panels: Panel[];
 	x: AxisLayout;
@@ -167,6 +175,32 @@ export function logBlank(spec: ChartSpec, rows: Row[]): boolean {
 	);
 }
 
+/**
+ * A bar chart's categories in drawing order (x left to right, y top to bottom): sorted by name, or by
+ * the aggregated value with `sort` (ties by name, as Vega-Lite and Python's stable sort keep them; pandas'
+ * default `sort_values` is a quicksort that promises no order for ties, so the corpus has none).
+ */
+export function barOrder(spec: ChartSpec, rows: Row[]): string[] {
+	const { cat, val } = barChannels(spec);
+	const names = sortedKeys(rows.map((r) => r[cat.field!]));
+	if (!cat.sort) return names;
+	const byCat = groupBy(rows, (r) => key(r[cat.field!]));
+	const value = new Map(
+		names.map((n) => [
+			n,
+			aggregate(
+				val.aggregate!,
+				byCat.get(n)!.map((r) => (val.field ? num(r[val.field]) : null))
+			)
+		])
+	);
+	const dir = cat.sort === 'descending' ? -1 : 1;
+	return names
+		.map((n, i) => ({ n, i }))
+		.sort((a, b) => dir * (value.get(a.n)! - value.get(b.n)!) || a.i - b.i)
+		.map((d) => d.n);
+}
+
 // ---- panels -----------------------------------------------------------------------------------------
 
 function panelOf(
@@ -224,7 +258,8 @@ function panelOf(
 		for (const v of xs) counts[Math.min(edges.length - 2, Math.floor((v - edges[0]) / step))]++;
 		panel.bars = counts.map((c, i) => ({ x: [edges[i], edges[i + 1]], y0: 0, y1: c }));
 	} else if (mark === 'bar') {
-		const cats = sortedKeys(rows.map((r) => r[x.field!]));
+		const { cat, val } = barChannels(spec);
+		const cats = barOrder(spec, rows);
 		// Stacking order: matplotlib, seaborn and plotly put the first category at the bottom; Vega-Lite
 		// puts it on top, so the stack reads top to bottom like its legend.
 		const sortedGroups = color ? sortedKeys(rows.map((r) => r[color.field!])) : [undefined];
@@ -233,12 +268,12 @@ function panelOf(
 			let base = 0;
 			for (const g of groups) {
 				const rs = rows.filter(
-					(r) => key(r[x.field!]) === c && (g === undefined || key(r[color!.field!]) === g)
+					(r) => key(r[cat.field!]) === c && (g === undefined || key(r[color!.field!]) === g)
 				);
 				if (!rs.length) continue;
 				const v = aggregate(
-					y.aggregate!,
-					rs.map((r) => (y.field ? num(r[y.field]) : null))
+					val.aggregate!,
+					rs.map((r) => (val.field ? num(r[val.field]) : null))
 				);
 				panel.bars.push({ x: c, y0: base, y1: base + v, group: g });
 				base += v;
@@ -346,23 +381,34 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 		for (const a of ['x', 'y'] as const)
 			all[a] = rows.map((r) => num(r[spec[a].field!])).filter((v): v is number => v !== null);
 	const isBar = mark === 'bar';
-	const band = (field: string): AxisLayout => ({
-		title: defaultTitle(field === x.field ? x : y),
+	const horizontal = isHorizontal(spec);
+	// Horizontal bars hold their values in y0/y1 (BarRect): they go on the x axis.
+	if (horizontal) [all.x, all.y] = [all.y, []];
+	const band = (c: PositionChannel): AxisLayout => ({
+		title: defaultTitle(c),
 		kind: 'band',
-		domain: sortedKeys(rows.map((r) => r[field])),
+		domain: isBar && !x.bin ? barOrder(spec, rows) : sortedKeys(rows.map((r) => r[c.field!])),
 		ticks: []
 	});
 
 	const xAxis = isDiscrete(x)
-		? band(x.field!)
-		: continuousAxis(x, all.x, style, width, nbins.x, [], !!x.bin, blank);
+		? band(x)
+		: continuousAxis(x, all.x, style, width, nbins.x, horizontal ? [0] : [], !!x.bin, blank);
 	// Vega-Lite ticks a binned axis at every bin edge (and hides labels that would overlap).
 	if (x.bin && style === 'altair') xAxis.ticks = edges;
 	const yAxis = isDiscrete(y)
-		? band(y.field!)
+		? band(y)
 		: continuousAxis(y, all.y, style, height, nbins.y, isBar ? [0] : [], false, blank);
 
-	const out: Rendered = { spec, style, title: spec.title, panels, x: xAxis, y: yAxis };
+	const out: Rendered = {
+		spec,
+		style,
+		horizontal,
+		title: spec.title,
+		panels,
+		x: xAxis,
+		y: yAxis
+	};
 	if (color && mark !== 'rect')
 		out.legend = {
 			title: defaultTitle(color),

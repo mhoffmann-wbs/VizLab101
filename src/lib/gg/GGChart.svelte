@@ -160,6 +160,13 @@
 								band={x.s}
 								scale={y.s}
 							/>
+						{:else if r.horizontal && x.kind === 'cont' && yBand.kind === 'band'}
+							<Bars
+								data={p.bars.map((b) => ({ key: b.x as string, base: b.y0, value: b.y1 }))}
+								band={yBand.s}
+								scale={x.s}
+								horizontal
+							/>
 						{:else if r.spec.mark === 'bar' && x.kind === 'cont' && y.kind === 'cont'}
 							<Rects
 								data={p.bars.map((b) => {

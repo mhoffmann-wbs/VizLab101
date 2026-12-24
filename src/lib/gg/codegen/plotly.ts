@@ -1,7 +1,7 @@
 // ChartSpec → plotly express. Columns go onto channels (x=, y=, color=, facet_col=); pandas aggregates
 // first (px.bar draws the numbers it gets). Facet panels follow the data's order, so the code sorts
 // them; a numeric category would get a continuous axis, so the code asks for a category axis.
-import type { ChartSpec } from '../spec.ts';
+import { barChannels, isHorizontal, type ChartSpec } from '../spec.ts';
 import {
 	aggregated,
 	binRange,
@@ -52,11 +52,19 @@ export function plotly(spec: ChartSpec): Generated {
 		code.push(aggregated(spec));
 		source = 'data';
 	}
-	args.push(`x=${py(x.field!)}`);
-	if (fn !== 'histogram') {
-		const v = y.aggregate ? valueColumn(spec) : y.field!;
-		args.push(`y=${py(v)}`);
-		if (v !== t.y) labels[v] = t.y;
+	const horizontal = isHorizontal(spec);
+	if (horizontal) {
+		// The value on x, the categories on y.
+		const v = valueColumn(spec);
+		args.push(`x=${py(v)}`, `y=${py(y.field!)}`, 'orientation="h"');
+		if (v !== t.x) labels[v] = t.x;
+	} else {
+		args.push(`x=${py(x.field!)}`);
+		if (fn !== 'histogram') {
+			const v = y.aggregate ? valueColumn(spec) : y.field!;
+			args.push(`y=${py(v)}`);
+			if (v !== t.y) labels[v] = t.y;
+		}
 	}
 	if (color) args.push(`color=${py(color.field!)}`);
 	if (column) {
@@ -67,7 +75,8 @@ export function plotly(spec: ChartSpec): Generated {
 	}
 	if (x.scale?.type === 'log') args.push('log_x=True');
 	if (y.scale?.type === 'log') args.push('log_y=True');
-	if (x.field && t.x !== x.field) labels[x.field] = t.x;
+	if (!horizontal && x.field && t.x !== x.field) labels[x.field] = t.x;
+	if (horizontal && t.y !== y.field) labels[y.field!] = t.y;
 	if (Object.keys(labels).length)
 		args.push(
 			`labels={${Object.entries(labels)
@@ -80,7 +89,14 @@ export function plotly(spec: ChartSpec): Generated {
 		const { start, end, step } = binRange(spec);
 		after.push(`fig.update_traces(xbins=dict(start=${start}, end=${end}, size=${step}))`);
 	}
-	if (fn === 'bar' && numericField(spec, x.field!)) after.push('fig.update_xaxes(type="category")');
+	const cat = barChannels(spec).cat;
+	if (fn === 'bar' && numericField(spec, cat.field!))
+		after.push(`fig.update_${horizontal ? 'y' : 'x'}axes(type="category")`);
+	if (horizontal)
+		after.push(
+			'# plotly draws the first category at the bottom: reverse the axis to put it on top',
+			'fig.update_yaxes(autorange="reversed")'
+		);
 	if (y.scale?.zero) after.push('fig.update_yaxes(rangemode="tozero")');
 
 	code.push('', `fig = px.${fn}(${source}, ${args.join(', ')})`, ...after, 'fig.show()');

@@ -90,6 +90,35 @@ export const corpus: Record<string, ChartSpec> = {
 		x: { field: 'net_id', type: 'nominal' },
 		y: { field: 'net_hours', type: 'quantitative', aggregate: 'sum' }
 	},
+	// Sorted by value: Altair sort="-y", pandas sort_values for the others.
+	barSorted: {
+		table: 'captures',
+		mark: 'bar',
+		x: { field: 'species', type: 'nominal', sort: 'descending' },
+		y: { aggregate: 'count', type: 'quantitative' }
+	},
+	barSortedAscending: {
+		table: 'effort',
+		mark: 'bar',
+		x: { field: 'net_id', type: 'nominal', sort: 'ascending' },
+		y: { field: 'net_hours', type: 'quantitative', aggregate: 'sum' }
+	},
+	// Horizontal bars put the first category on top in seaborn and Altair, at the bottom in matplotlib
+	// and plotly (the code reverses their y axis).
+	barHorizontalSorted: {
+		table: 'captures',
+		mark: 'bar',
+		x: { aggregate: 'count', type: 'quantitative' },
+		y: { field: 'species', type: 'nominal', sort: 'descending' },
+		title: 'Captures per species'
+	},
+	barHorizontalMean: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: WARBLERS },
+		mark: 'bar',
+		x: { field: 'mass_g', type: 'quantitative', aggregate: 'mean', title: 'mean mass (g)' },
+		y: { field: 'species', type: 'nominal' }
+	},
 	barStacked: {
 		table: 'captures',
 		mark: 'bar',

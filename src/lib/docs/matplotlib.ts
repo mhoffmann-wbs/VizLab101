@@ -13,6 +13,7 @@ const apis = [
 	'axes.Axes.scatter',
 	'axes.Axes.bar',
 	'axes.Axes.barh',
+	'axes.Axes.invert_yaxis',
 	'axes.Axes.hist',
 	'axes.Axes.pie',
 	'axes.Axes.boxplot',

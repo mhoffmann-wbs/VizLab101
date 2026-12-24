@@ -18,6 +18,7 @@ const apis = [
 
 const guides = {
 	'encodings/index': { title: 'Encodings', covers: ['encode'] },
+	'encodings/channel_options': { title: 'Channel Options' },
 	'marks/index': { title: 'Marks', covers: ['mark_point', 'mark_bar', 'mark_line', 'mark_area'] },
 	'marks/bar': { title: 'Bar', covers: ['mark_bar'] },
 	'marks/point': { title: 'Point', covers: ['mark_point'] },

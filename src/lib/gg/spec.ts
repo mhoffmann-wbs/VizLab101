@@ -22,6 +22,11 @@ export interface PositionChannel extends Channel {
 	/** Equal bins of width `step` starting at `start` (default: the multiple of `step` at or below the minimum). */
 	bin?: { step: number; start?: number };
 	scale?: { type?: 'linear' | 'log'; zero?: boolean };
+	/**
+	 * Bar charts, on the category channel: order the bars by their value instead of by name
+	 * (descending: the largest first, i.e. left, or at the top of horizontal bars).
+	 */
+	sort?: 'ascending' | 'descending';
 }
 
 export interface ColorChannel extends Channel {
@@ -43,6 +48,14 @@ export interface ChartSpec {
 }
 
 export const isDiscrete = (c: Channel) => c.type === 'nominal' || c.type === 'ordinal';
+
+/** Horizontal bars: the aggregate on x, the categories on y. */
+export const isHorizontal = (spec: ChartSpec) => spec.mark === 'bar' && !!spec.x.aggregate;
+
+/** A bar chart's two channels: the categories (or bins) and the aggregated value. */
+export function barChannels(spec: ChartSpec): { cat: PositionChannel; val: PositionChannel } {
+	return isHorizontal(spec) ? { cat: spec.y, val: spec.x } : { cat: spec.x, val: spec.y };
+}
 
 /**
  * The title an axis or legend shows unless the spec sets one: the field name, "count" for a count, the
@@ -69,10 +82,18 @@ export function validate(spec: ChartSpec): string[] {
 	need(y, 'y');
 	need(color, 'color');
 	need(column, 'column');
-	if (x.aggregate) errors.push('aggregate goes on y');
+	if (x.aggregate && y.aggregate) errors.push('aggregate on one axis only');
+	if (x.aggregate && mark !== 'bar')
+		errors.push('aggregate goes on y (x only for horizontal bars)');
 	if (y.bin) errors.push('bin goes on x');
 	if (y.aggregate && !(mark === 'line' || mark === 'bar'))
 		errors.push(`${mark}: no aggregate on y`);
+	for (const [c, other] of [
+		[x, y],
+		[y, x]
+	] as const)
+		if (c.sort && !(mark === 'bar' && isDiscrete(c) && other.aggregate && !color))
+			errors.push('sort: only on the categories of a bar chart without colour');
 	if (column && !isDiscrete(column)) errors.push('column must be nominal or ordinal');
 	if (color && mark !== 'rect' && !isDiscrete(color))
 		errors.push('color must be nominal or ordinal');
@@ -90,7 +111,12 @@ export function validate(spec: ChartSpec): string[] {
 			if (y.type !== 'quantitative') errors.push('line: y quantitative');
 			break;
 		case 'bar':
-			if (x.bin) {
+			if (x.aggregate) {
+				if (!isDiscrete(y)) errors.push('horizontal bar: y nominal or ordinal');
+				if (x.bin) errors.push('horizontal bar: no bin');
+				if (color) errors.push('horizontal bar: no color');
+				if (column) errors.push('bar: no column facet');
+			} else if (x.bin) {
 				if (x.type !== 'quantitative' || y.aggregate !== 'count')
 					errors.push('histogram: binned quantitative x, count on y');
 				if (color) errors.push('histogram: no color');

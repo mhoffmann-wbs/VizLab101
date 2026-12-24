@@ -57,6 +57,8 @@ export default {
 	'python.figureFailed': 'The {lib} chart could not be drawn. Check your connection and run again.',
 	'gg.alt': '{mark} of {y} against {x}',
 	'gg.alt.color': ', coloured by {color}',
+	'gg.alt.sort.descending': ', sorted from largest to smallest',
+	'gg.alt.sort.ascending': ', sorted from smallest to largest',
 	'gg.alt.facet': ', one panel per {column}',
 	'gg.alt.panel': '{label}: {column} = {value}',
 	'gg.mark.point': 'Scatter plot',

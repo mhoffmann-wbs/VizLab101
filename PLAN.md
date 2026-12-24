@@ -245,8 +245,19 @@ One item per module, each with one example first (more go to the backlog below).
       in all four libraries = codegen of `answerSpec`, pinned and run (240 days each, Altair via Vega).
       Chose the line over the wing/mass scatter because plotly would draw 4,499 points as WebGL (open
       question)
-- [ ] `choosing/comparison`, `distribution`, `relationship`, `composition`, `change-over-time`,
-      `chart-chooser`
+- [x] `choosing/comparison`: captures of 25 species as bars in three orders (the species table's
+      taxonomic order, A–Z, by count), standing or lying; the task asks for a place, you click the bar,
+      and a table keeps your time per order (`species.ts`: counts from the engine's render). Python:
+      sorted horizontal bars in all four libraries = codegen of `spec`, pinned and run; the TryThis
+      tasks (drop `invert_yaxis` / `update_yaxes`, Altair `sort="x"` / no sort) are pinned in .venv.
+      The engine learned it for this: `sort` (ascending/descending by value) on a bar chart's category
+      channel and horizontal bars (aggregate on x, categories on y): `barChannels`, `barOrder`,
+      `Rendered.horizontal`, codegen (`barh` + `invert_yaxis`, seaborn `order=` / `y=`, plotly
+      `orientation="h"` + `autorange="reversed"`, Altair `sort="-x"`), figspec reads horizontal bars
+      (matplotlib, plotly) and Altair's `sort`, `vega.ts` too; four corpus specs, crosscheck green.
+      Found on the way: at its default height (450 px) plotly.js labels only every second of the 25
+      species (`height=650` shows all; a TryThis task)
+- [ ] `choosing/distribution`, `relationship`, `composition`, `change-over-time`, `chart-chooser`
 - [ ] `perception/preattentive`, `bars-start-at-zero`, `aspect-ratio`, `overplotting`
 - [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
       `contrast-and-labels`
@@ -272,8 +283,9 @@ One item per module, each with one example first (more go to the backlog below).
 
 - `perception/encoding-ranking`: a "length vs position" pair as a second experiment (stacked bars: compare
   the middle segments); slope (two lines) as a sixth encoding; a 3D pie as the worst case (chapter 10 link)
-- gg engine: horizontal bars (matplotlib `barh` and plotly put the first category at the bottom, Vega-Lite
-  and seaborn at the top), size and shape channels, `timeUnit` (captures per month), area and box-plot
+- `choosing/comparison`: a dot plot (Cleveland) next to the bars, without the zero; grouped vs. stacked
+  bars for two factors (age within species); top 10 + "other"
+- gg engine: horizontal stacked bars and `sort` with colour, size and shape channels, `timeUnit` (captures per month), area and box-plot
   marks, facets for aggregated bars and heatmaps, row facets
 
 ## Open questions

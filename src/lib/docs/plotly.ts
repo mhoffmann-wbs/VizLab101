@@ -14,6 +14,7 @@ const apis = [
 	'express.box',
 	'graph_objects.Figure',
 	'graph_objects.Figure#update_layout',
+	'graph_objects.Figure#update_yaxes',
 	'graph_objects.Figure#update_traces',
 	'graph_objects.Figure#add_annotation'
 ] as const;
@@ -23,7 +24,8 @@ const guides = {
 	'figure-structure': { title: 'The Figure Data Structure in Python' },
 	'hover-text-and-formatting': { title: 'Hover Text and Formatting in Python' },
 	'facet-plots': { title: 'Facet and Trellis Plots in Python' },
-	'discrete-color': { title: 'Discrete Colors in Python' }
+	'discrete-color': { title: 'Discrete Colors in Python' },
+	'horizontal-bar-charts': { title: 'Horizontal Bar Charts in Python' }
 } as const;
 
 export type PlotlyApi = (typeof apis)[number];

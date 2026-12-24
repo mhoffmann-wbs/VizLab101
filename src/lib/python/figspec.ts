@@ -25,7 +25,10 @@ export interface FigMark {
 	kind: MarkKind;
 	/** Points: how many are drawn. Lines: how many lines. Bars, rects: how many. */
 	n?: number;
-	/** Bars: [x, y0, y1], x a category or [x0, x1] for a bin. */
+	/**
+	 * Bars: [x, y0, y1], x a category or [x0, x1] for a bin. Horizontal bars (categories on the y axis):
+	 * [category, x0, x1], the value span along x.
+	 */
 	bars?: [string | [number, number], number, number][];
 	/** Lines: the number of points of each, in drawing order. */
 	lengths?: number[];
@@ -188,7 +191,11 @@ def _fs_mpl_marks(ax, xa, ya):
         if not (np.isfinite(w) and np.isfinite(h)) or h == 0 or w == 0:
             continue
         x0, y0 = p.get_x(), p.get_y()
-        bars.append([band_or_span(xa, x0, x0 + w), float(min(y0, y0 + h)), float(max(y0, y0 + h))])
+        if ya["scale"] == "band" and xa["scale"] != "band":
+            # Horizontal bars (barh, a categorical y in seaborn): the category from y, the span along x.
+            bars.append([band_or_span(ya, y0, y0 + h), float(min(x0, x0 + w)), float(max(x0, x0 + w))])
+        else:
+            bars.append([band_or_span(xa, x0, x0 + w), float(min(y0, y0 + h)), float(max(y0, y0 + h))])
     if bars:
         marks["bar"] = {"kind": "bar", "n": len(bars), "bars": bars}
     for m in marks.values():
@@ -339,7 +346,9 @@ def _fs_plotly(fig):
                     m["lengths"].append(int(sum(ok)))
             elif typ == "bar":
                 m = marks.setdefault("bar", {"kind": "bar", "n": 0, "bars": []})
-                for xv, yv in zip(x, y):
+                # orientation "h": the categories in y, the values in x.
+                pairs = zip(y, x) if tr.get("orientation") == "h" else zip(x, y)
+                for xv, yv in pairs:
                     yv = _fs_clean(yv)
                     if yv is None or yv == 0:
                         continue
@@ -410,6 +419,29 @@ def _fs_altair(chart):
         vals = [r.get(field) for r in data if r.get(field) is not None]
         uniq = sorted(set(vals), key=lambda v: (isinstance(v, str), v))
         return [_fs_label(v) for v in uniq]
+    def sorted_by(ch, by):
+        # sort="-x" / "y": the categories ordered by the other channel's aggregate (ties keep name order).
+        other = enc.get(by.lstrip("-"), {})
+        agg, f = other.get("aggregate"), other.get("field")
+        groups = {}
+        for r in data:
+            k = r.get(ch["field"])
+            if k is None:
+                continue
+            groups.setdefault(_fs_label(k), []).append(r.get(f) if f else None)
+        def value(vs):
+            xs = [v for v in vs if v is not None]
+            if agg == "count":
+                return len(vs)
+            if agg == "sum":
+                return sum(xs)
+            if agg == "mean":
+                return sum(xs) / len(xs)
+            s = sorted(xs)
+            return (s[(len(s) - 1) // 2] + s[len(s) // 2]) / 2
+        names = values(ch["field"])
+        sign = -1 if by.startswith("-") else 1
+        return sorted(names, key=lambda n: sign * value(groups[n]))
     def title(ch):
         if "title" in ch:
             return ch["title"]
@@ -427,7 +459,9 @@ def _fs_altair(chart):
         if ch.get("aggregate") == "count":
             t = "quantitative"
         if t in ("nominal", "ordinal"):
-            return {"label": title(ch), "scale": "band", "categories": values(ch["field"])}
+            srt = ch.get("sort")
+            cats = sorted_by(ch, srt) if srt in ("x", "-x", "y", "-y") else values(ch["field"])
+            return {"label": title(ch), "scale": "band", "categories": cats}
         if t == "temporal":
             return {"label": title(ch), "scale": "time"}
         return {"label": title(ch), "scale": "log" if ch.get("scale", {}).get("type") == "log" else "linear"}

@@ -1,7 +1,7 @@
 // Pieces every library's code shares: Python literals, reading the table, the filter, and the pandas
 // aggregation that matplotlib, seaborn and plotly need before drawing (Altair aggregates in the spec).
 import { binEdges, rowsOf } from '../render.ts';
-import { defaultTitle, temporalFields, type ChartSpec } from '../spec.ts';
+import { barChannels, defaultTitle, temporalFields, type ChartSpec } from '../spec.ts';
 
 export type Library = 'matplotlib' | 'seaborn' | 'plotly' | 'altair';
 
@@ -39,8 +39,19 @@ export function preamble(spec: ChartSpec, imports: string[]): string[] {
 }
 
 /** The column holding an aggregated value: "count" for a count, else the field itself. */
-export const valueColumn = (spec: ChartSpec) =>
-	spec.y.aggregate === 'count' ? 'count' : spec.y.field!;
+export const valueColumn = (spec: ChartSpec) => {
+	const { val } = barChannels(spec);
+	return val.aggregate === 'count' ? 'count' : val.field!;
+};
+
+/** `.sort_values(…)` for a bar chart's `sort` (on the aggregated Series or DataFrame), else ''. */
+export function sortValues(spec: ChartSpec, column?: string): string {
+	const { cat } = barChannels(spec);
+	if (!cat.sort) return '';
+	const by = column ? py(column) : '';
+	const desc = cat.sort === 'descending' ? 'ascending=False' : '';
+	return `.sort_values(${[by, desc].filter(Boolean).join(', ')})`;
+}
 
 /**
  * `data = …`: one row per x (and colour, facet) with the aggregated y in `valueColumn(spec)`, sorted by
@@ -48,12 +59,15 @@ export const valueColumn = (spec: ChartSpec) =>
  */
 export function aggregated(spec: ChartSpec): string {
 	const df = dfName(spec);
-	const keys = [spec.column?.field, spec.x.field, spec.color?.field].filter(Boolean) as string[];
+	const { cat, val } = spec.mark === 'bar' ? barChannels(spec) : { cat: spec.x, val: spec.y };
+	const keys = [spec.column?.field, cat.field, spec.color?.field].filter(Boolean) as string[];
 	const by = keys.length === 1 ? py(keys[0]) : py(keys);
-	const agg = spec.y.aggregate;
-	if (!agg) return `data = ${df}.sort_values(${py(spec.x.field!)})`;
-	if (agg === 'count') return `data = ${df}.groupby(${by}).size().reset_index(name="count")`;
-	return `data = ${df}.groupby(${by}, as_index=False)[${py(spec.y.field!)}].${agg}()`;
+	const agg = val.aggregate;
+	if (!agg) return `data = ${df}.sort_values(${py(cat.field!)})`;
+	const sorted = sortValues(spec, valueColumn(spec));
+	if (agg === 'count')
+		return `data = ${df}.groupby(${by}).size().reset_index(name="count")${sorted}`;
+	return `data = ${df}.groupby(${by}, as_index=False)[${py(val.field!)}].${agg}()${sorted}`;
 }
 
 /** Hard-coded bin edges of a histogram as start, stop (exclusive) and step. */

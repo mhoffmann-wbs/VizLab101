@@ -57,6 +57,9 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 
 	const ticks: Record<'x' | 'y', number[] | undefined> = { x: undefined, y: undefined };
 	const yScale = view.scale('y') as { invert?: (p: number) => number };
+	const xScale = view.scale('x') as { invert?: (p: number) => number };
+	// Horizontal bars: the categories on y, the aggregate on x.
+	const horizontal = mark === 'bar' && !!xEnc.aggregate;
 	const panels: VegaFigure['panels'] = [];
 
 	/** The datum key holding a bin's start, e.g. `bin_step_2_wing_mm`. */
@@ -102,6 +105,12 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 			} else if (node.marktype === 'rect') {
 				const m = marks.get('bar') ?? { kind: 'bar', n: 0, bars: [] };
 				for (const i of items) {
+					if (horizontal) {
+						const a = xScale.invert!(i.x!);
+						const b = xScale.invert!(i.x! + i.width!);
+						m.bars!.push([str(i.datum![enc.y!.field!]), Math.min(a, b), Math.max(a, b)]);
+						continue;
+					}
 					const top = yScale.invert!(i.y!);
 					const bottom = yScale.invert!(i.y! + i.height!);
 					const bk = xEnc.bin ? binKey(i.datum!) : undefined;

@@ -2,7 +2,7 @@
 // figure-level function (relplot, displot), which returns a FacetGrid `g`. Where seaborn's default
 // differs from the spec (error bars on barplot, "Count" with a capital C, category order) the code
 // says so explicitly.
-import type { ChartSpec } from '../spec.ts';
+import { barChannels, isHorizontal, type ChartSpec } from '../spec.ts';
 import {
 	aggregated,
 	binRange,
@@ -10,6 +10,7 @@ import {
 	dfName,
 	preamble,
 	py,
+	sortValues,
 	titles,
 	valueColumn,
 	type Generated
@@ -54,10 +55,22 @@ export function seaborn(spec: ChartSpec): Generated {
 		call = `ax = sns.histplot(${df}.sort_values(${py(x.field!)}), x=${py(x.field!)}${hue}${weights}, multiple="stack", shrink=0.8)`;
 		setLabel('y', t.y);
 	} else if (mark === 'bar') {
-		const order = `order=sorted(${col(df, x.field!)}.dropna().unique())`;
-		if (y.aggregate === 'count') call = `ax = sns.countplot(${df}, x=${py(x.field!)}, ${order})`;
+		const { cat, val } = barChannels(spec);
+		const c = py(cat.field!);
+		// seaborn draws categories in its `order` (left to right, or top to bottom for horizontal bars).
+		let order = `order=sorted(${col(df, cat.field!)}.dropna().unique())`;
+		if (cat.sort) {
+			const values =
+				val.aggregate === 'count'
+					? `${df}.groupby(${c}).size()`
+					: `${df}.groupby(${c})[${py(val.field!)}].${val.aggregate}()`;
+			code.push(`order = ${values}${sortValues(spec)}.index`);
+			order = 'order=order';
+		}
+		const [cx, cy] = isHorizontal(spec) ? ['y', 'x'] : ['x', 'y'];
+		if (val.aggregate === 'count') call = `ax = sns.countplot(${df}, ${cx}=${c}, ${order})`;
 		else
-			call = `ax = sns.barplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}, estimator=${py(y.aggregate!)}, errorbar=None, ${order})`;
+			call = `ax = sns.barplot(${df}, ${cx}=${c}, ${cy}=${py(val.field!)}, estimator=${py(val.aggregate!)}, errorbar=None, ${order})`;
 	} else {
 		const c = spec.color!;
 		const table =

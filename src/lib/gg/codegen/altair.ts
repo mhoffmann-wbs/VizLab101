@@ -43,8 +43,11 @@ export function altair(spec: ChartSpec): Generated {
 		const { start, end, step } = binRange(spec);
 		xExtra.push(`bin=alt.Bin(step=${step}, extent=[${start}, ${end}])`);
 	}
-	enc.push(`x=${channel('X', x, t.x, xExtra)}`);
-	enc.push(`y=${channel('Y', y, t.y)}`);
+	// sort="-y": the categories in order of the value on y, largest first (and so on for x).
+	const sortBy = (c: typeof x, other: 'x' | 'y') =>
+		c.sort ? [`sort=${py(`${c.sort === 'descending' ? '-' : ''}${other}`)}`] : [];
+	enc.push(`x=${channel('X', x, t.x, [...xExtra, ...sortBy(x, 'y')])}`);
+	enc.push(`y=${channel('Y', y, t.y, sortBy(y, 'x'))}`);
 	if (color) enc.push(`color=${channel('Color', color, t.color!)}`);
 	if (column) enc.push(`column=${channel('Column', column, column.title ?? column.field!)}`);
 	const props = spec.title ? `.properties(title=${py(spec.title)})` : '';

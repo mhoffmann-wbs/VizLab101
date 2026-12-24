@@ -62,6 +62,8 @@ export default {
 		'Das {lib}-Diagramm ließ sich nicht zeichnen. Prüfe deine Verbindung und starte erneut.',
 	'gg.alt': '{mark} von {y} gegen {x}',
 	'gg.alt.color': ', eingefärbt nach {color}',
+	'gg.alt.sort.descending': ', vom größten zum kleinsten Wert sortiert',
+	'gg.alt.sort.ascending': ', vom kleinsten zum größten Wert sortiert',
 	'gg.alt.facet': ', ein Feld je {column}',
 	'gg.alt.panel': '{label}: {column} = {value}',
 	'gg.mark.point': 'Streudiagramm',

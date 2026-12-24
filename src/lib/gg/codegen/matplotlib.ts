@@ -1,6 +1,6 @@
 // ChartSpec → matplotlib (object-oriented API). matplotlib knows no columns or aggregates: pandas
 // prepares the numbers, a loop over groups gives one artist per colour, labels are set by hand.
-import type { ChartSpec } from '../spec.ts';
+import { barChannels, isHorizontal, type ChartSpec } from '../spec.ts';
 import {
 	aggregated,
 	binRange,
@@ -9,6 +9,7 @@ import {
 	numericField,
 	preamble,
 	py,
+	sortValues,
 	titles,
 	valueColumn,
 	type Generated
@@ -60,10 +61,11 @@ export function matplotlib(spec: ChartSpec): Generated {
 	code.push('');
 
 	if (mark === 'bar' && !x.bin) {
-		const agg = y.aggregate!;
+		const { cat, val } = barChannels(spec);
+		const agg = val.aggregate!;
 		// Numbers as categories: as strings, or matplotlib draws a numeric axis.
-		const asText = numericField(spec, x.field!) ? '.astype(str)' : '';
-		const value = agg === 'count' ? '.size()' : `[${py(y.field!)}].${agg}()`;
+		const asText = numericField(spec, cat.field!) ? '.astype(str)' : '';
+		const value = agg === 'count' ? '.size()' : `[${py(val.field!)}].${agg}()`;
 		if (color) {
 			code.push(
 				`table = ${df}.groupby([${py(x.field!)}, ${py(color.field!)}])${value}.unstack(fill_value=0)`,
@@ -77,11 +79,16 @@ export function matplotlib(spec: ChartSpec): Generated {
 			);
 		} else {
 			code.push(
-				`values = ${df}.groupby(${py(x.field!)})${value}`,
+				`values = ${df}.groupby(${py(cat.field!)})${value}${sortValues(spec)}`,
 				'',
-				'fig, ax = plt.subplots()',
-				`ax.bar(values.index${asText}, values.values)`
+				'fig, ax = plt.subplots()'
 			);
+			if (isHorizontal(spec))
+				code.push(
+					`ax.barh(values.index${asText}, values.values)`,
+					'ax.invert_yaxis()  # barh draws the first bar at the bottom: put it on top'
+				);
+			else code.push(`ax.bar(values.index${asText}, values.values)`);
 		}
 		code.push(`ax.set_xlabel(${py(t.x)})`, `ax.set_ylabel(${py(t.y)})`);
 	} else if (mark === 'rect') {
