@@ -221,7 +221,7 @@ course in PracticeHub.
       a11y audit zero in both themes. Found on the way: reading a figure for its figspec draws it, and
       Agg in Pyodide then warns about fractional sizes: silenced as in `savefig`
 
-### Phase 3 – Chapters 0–3 (why look, choosing, perception, colour)
+### Phase 3 – Chapters 0–3 (why look, choosing, perception, colour) ✅ (2026-12-24)
 
 One item per module, each with one example first (more go to the backlog below).
 
@@ -476,7 +476,32 @@ One item per module, each with one example first (more go to the backlog below).
       line colours in drawing order. Corpus spec `lineHighlight`. Found on the way: tab10's eighth
       colour is grey, so the default cycle paints N08, the net with the story, grey; tab10 repeats
       after ten (N11 = N01's blue, N12 = N02's orange)
-- [ ] `colour/contrast-and-labels`
+- [x] `colour/contrast-and-labels`: captures per net and month (April–September, 72 cells, 1–169
+      birds, `cells.ts` from the engine's render) as a viridis heatmap with every count in its cell.
+      You pick the text colour rule (all black, all white, seaborn's, plotly.js's, the better of
+      black and white); a dashed frame marks every label below 4.5:1 (WCAG AA), and a second chart
+      puts each cell at its luminance against its label's contrast, with the rule's switch point.
+      Black: 59 below 4.5:1 (worst 1.38, N04 in July); white: 12 (1.26, N01 in September); seaborn
+      (`#262626` above luminance 0.408, else white): 8, four below 3:1 (2.37, N01 in April); plotly.js
+      (white or `#444444`, whichever contrasts more): 9, none below 3:1 (at best 3.12:1 at luminance
+      0.286); black above 0.179, else white: none (worst 4.60; on any colour ≥ √21 ≈ 4.58).
+      `lib/viz/contrast.ts` (WCAG luminance and contrast ratio, the rules), seaborn's pinned against its
+      heatmap on all 256 viridis cells, plotly.js's read from its 4.4 source (`Color.contrast`) and
+      checked in the browser (the same eight `#444` labels). `palettes.ts` gained `VIRIDIS_RGB`
+      (matplotlib's floats) and `PLOTLY_VIRIDIS` + `sampleStops` (plotly.js's RGB blend, pinned).
+      Python: `luminance()` and `contrast()` in NumPy over `image.cmap(image.norm(...))`, prints each
+      choice's count, labels with `ax.text`; TryThis (magma → still none below 4.5; no `fmt="d"` →
+      seaborn writes `1.2e+02`; `annot_kws={"color": "black"}` overrides its rule) pinned. The engine
+      learned `annotate` on rect: matplotlib a vectorised luminance + `ax.text` loop, seaborn
+      `annot=True, fmt=`, plotly `text_auto=`, Altair a layer of rect + text over one
+      `transform_aggregate`d base, text coloured by `alt.condition` on Vega's
+      `luminance(scale('color', …))`. figspec gained `text` marks (matplotlib's `ax.texts` on band ×
+      band axes; plotly's `texttemplate`, colour null); `vega.ts` reads the labels and each cell's fill;
+      the crosscheck compares texts in all four and their colours by each library's rule (Altair against
+      Vega's own fill). Corpus specs `heatmapAnnotated`, `heatmapMeanAnnotated`. Found on the way:
+      seaborn compares the colormap's floats, so one viridis entry (182, luminance 0.40865) flips
+      between dark and white with 8-bit colours, and N02's 121 birds in September sit on it; a link
+      with `code` inside fails axe's contrast check (link colour on the code background)
 
 ### Phase 4 – Chapters 4–7 (grammar, matplotlib, seaborn, interactive)
 
@@ -548,6 +573,10 @@ One item per module, each with one example first (more go to the backlog below).
   8 % have anomalous trichromacy, not dichromacy); tritanopia (Brettel et al. 1997, where Machado's
   model is weak); a sequential map (jet vs. viridis) under each deficiency; line styles as the
   redundant encoding (an engine channel for lines)
+- `colour/contrast-and-labels`: a halo (white outline) as the third remedy; a diverging map (RdBu)
+  where both ends are dark and the middle light; labels on stacked bars (`bar_label`, plotly
+  `text_auto`, Altair text layer); 3:1 for the marks themselves against the background (viridis'
+  yellow end on white)
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer (matplotlib `np.polyfit`, seaborn `regplot`/`lmplot`, plotly

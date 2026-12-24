@@ -119,6 +119,7 @@ export function altair(spec: ChartSpec): Generated {
 			: palette
 				? [`scale=alt.Scale(domain=${py([...palette.keys()])}, range=${py([...palette.values()])})`]
 				: [];
+	if (spec.annotate) return annotated(spec, code, enc.slice(0, 2), props(spec));
 	const hl = color?.highlight;
 	// A highlight: one line per category (detail), coloured by the layer it is drawn in.
 	if (hl) enc.push(`detail=${py(`${color!.field}:${SHORT[color!.type]}`)}`);
@@ -129,14 +130,7 @@ export function altair(spec: ChartSpec): Generated {
 			`shape=${channel('Shape', spec.shape, defaultTitle(spec.shape), [`scale=alt.Scale(range=${shapeList(spec, SYMBOLS)})`])}`
 		);
 	if (column) enc.push(`column=${channel('Column', column, column.title ?? column.field!)}`);
-	const propList: string[] = [];
-	if (spec.aspect) {
-		// width and height are the plotting area itself.
-		const { width, height } = plotSizes(spec.aspect).altair;
-		propList.push(`width=${width}`, `height=${height}`);
-	}
-	if (spec.title) propList.push(`title=${py(spec.title)}`);
-	const props = propList.length ? `.properties(${propList.join(', ')})` : '';
+	const propsText = props(spec);
 	if (hl) {
 		// Two layers of one base chart: the other lines in grey, then the highlighted one on top.
 		const f = color!.field!;
@@ -151,7 +145,7 @@ export function altair(spec: ChartSpec): Generated {
 			`# every ${f} but ${hl.value} in grey first, then ${hl.value} in colour, on top`,
 			layer('others', '!=', HIGHLIGHT_GREY),
 			layer('highlight', '==', hl.color),
-			props ? `(others + highlight)${props}` : 'others + highlight'
+			propsText ? `(others + highlight)${propsText}` : 'others + highlight'
 		);
 		return { ok: true, code: code.join('\n') };
 	}
@@ -159,7 +153,54 @@ export function altair(spec: ChartSpec): Generated {
 		'',
 		`alt.Chart(${dfName(spec)}).mark_${mark}(${spec.opacity !== undefined ? `filled=True, opacity=${spec.opacity}` : ''}).encode(`,
 		...enc.map((e) => `    ${e},`),
-		`)${props}`
+		`)${propsText}`
+	);
+	return { ok: true, code: code.join('\n') };
+}
+
+/** `.properties(width=…, height=…, title=…)`, or nothing. */
+function props(spec: ChartSpec): string {
+	const list: string[] = [];
+	if (spec.aspect) {
+		// width and height are the plotting area itself.
+		const { width, height } = plotSizes(spec.aspect).altair;
+		list.push(`width=${width}`, `height=${height}`);
+	}
+	if (spec.title) list.push(`title=${py(spec.title)}`);
+	return list.length ? `.properties(${list.join(', ')})` : '';
+}
+
+/**
+ * An annotated heatmap: one base chart, aggregated in a transform so both layers share the value's
+ * name, then the cells and their labels. Vega-Lite has no automatic text colour: the condition asks
+ * Vega for the luminance of the cell's colour (`scale('color', …)`) and takes black above 0.179.
+ */
+function annotated(spec: ChartSpec, code: string[], xy: string[], properties: string): Generated {
+	const c = spec.color!;
+	const title = titles(spec).color!;
+	const name =
+		c.aggregate === 'count' ? (/^[A-Za-z_]\w*$/.test(title) ? title : 'count') : c.field!;
+	const op = c.aggregate === 'count' ? 'count()' : `${c.aggregate}(${c.field})`;
+	const groupby = [spec.x.field!, spec.y.field!];
+	const text =
+		c.aggregate === 'count' ? py(`${name}:Q`) : `alt.Text(${py(`${name}:Q`)}, format=".1f")`;
+	code.push(
+		'',
+		`base = alt.Chart(${dfName(spec)}).transform_aggregate(`,
+		`    ${name}=${py(op)}, groupby=${py(groupby)}`,
+		').encode(',
+		...xy.map((e) => `    ${e},`),
+		')',
+		'cells = base.mark_rect().encode(',
+		`    color=alt.Color(${py(`${name}:Q`)}, scale=alt.Scale(scheme="viridis"), title=${py(title)}),`,
+		')',
+		'# each cell’s value in black or white, whichever contrasts more with the cell: black above',
+		'# a relative luminance (WCAG) of 0.179, white below; Vega reads the cell’s colour off the scale',
+		'labels = base.mark_text().encode(',
+		`    text=${text},`,
+		`    color=alt.condition(${py(`luminance(scale('color', datum.${name})) > 0.179`)}, alt.value("black"), alt.value("white")),`,
+		')',
+		`(cells + labels)${properties}`
 	);
 	return { ok: true, code: code.join('\n') };
 }

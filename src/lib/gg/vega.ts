@@ -72,8 +72,13 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	/** The datum key holding a bin's start, e.g. `bin_step_2_wing_mm`. */
 	const binKey = (d: Record<string, unknown>) =>
 		Object.keys(d).find((k) => k.startsWith('bin_') && k.endsWith(`_${xEnc.field}`));
-	const colorKey =
-		colorEnc?.aggregate === 'count' ? '__count' : `${colorEnc?.aggregate}_${colorEnc?.field}`;
+	// The cell's value: Vega-Lite's name for an aggregate in the encoding, or the field itself (a value
+	// aggregated in a transform, as an annotated heatmap's layers share it).
+	const colorKey = !colorEnc?.aggregate
+		? colorEnc?.field
+		: colorEnc.aggregate === 'count'
+			? '__count'
+			: `${colorEnc.aggregate}_${colorEnc.field}`;
 
 	function collect(node: Node, marks: Map<string, FigMark>) {
 		if (node.role === 'axis') {
@@ -134,15 +139,29 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 				);
 				marks.set('line', m);
 			} else if (node.marktype === 'rect' && mark === 'rect') {
-				const m = marks.get('rect') ?? { kind: 'rect', n: 0, cells: [] };
-				for (const i of items)
+				const m = marks.get('rect') ?? { kind: 'rect', n: 0, cells: [], fills: [] };
+				for (const i of items) {
 					m.cells!.push([
 						str(i.datum![enc.x!.field!]),
 						str(i.datum![enc.y!.field!]),
-						Number(i.datum![colorKey])
+						Number(i.datum![colorKey!])
 					]);
+					m.fills!.push(rgb((i as { fill?: string }).fill ?? '').formatHex());
+				}
 				m.n = m.cells!.length;
 				marks.set('rect', m);
+			} else if (node.marktype === 'text' && mark === 'rect') {
+				// An annotated heatmap's labels: the text layer's items carry the cell's datum.
+				const m = marks.get('text') ?? { kind: 'text', n: 0, texts: [] };
+				for (const i of items as (Item & { text?: unknown; fill?: string })[])
+					m.texts!.push([
+						str(i.datum![enc.x!.field!]),
+						str(i.datum![enc.y!.field!]),
+						str(i.text),
+						rgb(i.fill ?? '').formatHex()
+					]);
+				m.n = m.texts!.length;
+				marks.set('text', m);
 			} else if (node.marktype === 'rect') {
 				const m = marks.get('bar') ?? { kind: 'bar', n: 0, bars: [] };
 				for (const i of items) {

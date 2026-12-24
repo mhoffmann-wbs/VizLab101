@@ -12,13 +12,15 @@
 	import Legend from '#lib/viz/Legend.svelte';
 	import Line from '#lib/viz/Line.svelte';
 	import Points, { type Shape } from '#lib/viz/Points.svelte';
+	import Labels from '#lib/viz/Labels.svelte';
 	import Rects from '#lib/viz/Rects.svelte';
+	import { textColor } from '#lib/viz/contrast.ts';
 	import { VIRIDIS, sampleColormap } from '#lib/viz/palettes.ts';
 	import { band, categorical, type BandScale } from '#lib/viz/scales.ts';
 	import type { ContinuousScale } from '#lib/viz/scales.ts';
 	import { describe } from './describe.ts';
 	import { SHAPES } from './spec.ts';
-	import type { AxisLayout, Rendered } from './render.ts';
+	import { cellColor, type AxisLayout, type Rendered } from './render.ts';
 
 	let {
 		rendered,
@@ -214,6 +216,21 @@
 								yScale={yBand.s}
 								gap={1}
 							/>
+							{#if r.spec.annotate}
+								<!-- black or white, whichever contrasts more with the cell (as matplotlib's and Altair's code) -->
+								<Labels
+									data={p.cells.map((c) => ({
+										x: c.x,
+										y: c.y,
+										text: c.text ?? '',
+										anchor: 'middle' as const,
+										color: textColor('best', cellColor(r, c.value))
+									}))}
+									xScale={x.s}
+									yScale={yBand.s}
+									size={11}
+								/>
+							{/if}
 						{/if}
 						{#if x.kind === 'band'}
 							<AxisBand

@@ -14,7 +14,9 @@ const apis = [
 	'channels/Color',
 	'channels/Shape',
 	'core/Scale',
-	'api/selection_interval'
+	'api/selection_interval',
+	'api/condition',
+	'api/value'
 ] as const;
 
 const guides = {
@@ -26,8 +28,10 @@ const guides = {
 	'marks/point': { title: 'Point', covers: ['mark_point'] },
 	'marks/line': { title: 'Line', covers: ['mark_line'] },
 	'marks/rect': { title: 'Rect', covers: ['mark_rect'] },
+	'marks/text': { title: 'Text', covers: ['mark_text'] },
 	customization: { title: 'Customizing Visualizations', covers: ['properties'] },
 	'transform/filter': { title: 'Filter', covers: ['transform_filter'] },
+	'transform/aggregate': { title: 'Aggregate', covers: ['transform_aggregate'] },
 	compound_charts: { title: 'Layered & Multi-View Charts' },
 	'interactions/index': { title: 'Interactive Charts', covers: ['add_params'] }
 } as const;

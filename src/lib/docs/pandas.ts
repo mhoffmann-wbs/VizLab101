@@ -39,6 +39,7 @@ const apis = [
 	'Series.round',
 	'to_datetime',
 	'crosstab',
+	'DataFrame.to_numpy',
 	'Series.map',
 	'Series.dt.month',
 	'DataFrame.set_index',

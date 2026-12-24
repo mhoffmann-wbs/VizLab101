@@ -31,6 +31,7 @@ const apis = [
 	'axes.Axes.set_aspect',
 	'axes.Axes.legend',
 	'axes.Axes.annotate',
+	'axes.Axes.text',
 	'figure.Figure.savefig',
 	'figure.Figure.colorbar',
 	'colors.CenteredNorm',
@@ -45,8 +46,9 @@ const guides = {
 	'users/explain/quick_start': { title: 'Quick start guide' },
 	'users/explain/colors/colormaps': {
 		title: 'Choosing Colormaps in Matplotlib',
-		covers: ['colormaps']
+		covers: ['colormaps', 'cmap']
 	},
+	'users/explain/colors/colormapnorms': { title: 'Colormap normalization', covers: ['norm'] },
 	'gallery/lines_bars_and_markers/marker_reference': { title: 'Marker reference' },
 	'users/explain/colors/colors': { title: 'Specifying colors' }
 } as const;

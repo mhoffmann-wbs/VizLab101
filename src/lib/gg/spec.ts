@@ -125,6 +125,13 @@ export interface ChartSpec {
 	 * Each library is sized so it draws that frame: `plotSizes`. Without it each uses its default.
 	 */
 	aspect?: number;
+	/**
+	 * Rect only: each cell shows its value (a count as a whole number, a mean to one decimal) in a
+	 * text colour that contrasts with the cell. seaborn (`annot=True`) and plotly.js (`text_auto`)
+	 * pick that colour by their own rules; for matplotlib and Altair the code states one: black above
+	 * luminance 0.179, white below (`textColor` in lib/viz/contrast.ts, rule "best").
+	 */
+	annotate?: boolean;
 	title?: string;
 }
 
@@ -214,6 +221,7 @@ export function validate(spec: ChartSpec): string[] {
 	if (column && !isDiscrete(column)) errors.push('column must be nominal or ordinal');
 	if (spec.aspect !== undefined && !(spec.aspect > 0)) errors.push('aspect must be positive');
 	if (spec.aspect !== undefined && column) errors.push('aspect: no column facet');
+	if (spec.annotate && mark !== 'rect') errors.push('annotate: rect only');
 	if (spec.opacity !== undefined && (mark !== 'point' || !(spec.opacity > 0 && spec.opacity <= 1)))
 		errors.push('opacity: points only, above 0 and at most 1');
 	if (shape && (mark !== 'point' || !color || shape.field !== color.field || !isDiscrete(shape)))

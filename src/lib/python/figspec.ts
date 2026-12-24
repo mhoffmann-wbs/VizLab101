@@ -7,7 +7,7 @@
 // sends to plotly.js; histograms are binned here with plotly's rule). An Altair chart is only a spec:
 // Vega computes its numbers in the browser, so its figspec has structure only (see gg/vega.ts).
 
-export type MarkKind = 'point' | 'line' | 'bar' | 'area' | 'rect' | 'arc' | 'box';
+export type MarkKind = 'point' | 'line' | 'bar' | 'area' | 'rect' | 'arc' | 'box' | 'text';
 
 export interface FigAxis {
 	label: string;
@@ -55,6 +55,13 @@ export interface FigMark {
 	shares?: number[];
 	/** Rect cells: [x category, y category, value]. */
 	cells?: [string, string, number][];
+	/** Rect cells read off Vega's scene graph (gg/vega.ts): each cell's colour (hex), as `cells`. */
+	fills?: string[];
+	/**
+	 * Text on a heatmap (both axes categories): [x category, y category, text, colour (hex)]; the
+	 * colour is null where the figure leaves it to the viewer (plotly.js picks a heatmap's).
+	 */
+	texts?: [string, string, string, string | null][];
 }
 
 export interface FigPanel {
@@ -323,6 +330,13 @@ def _fs_mpl_marks(ax, xa, ya):
                 cells.append([_fs_nearest(xa["_locs"], xa["categories"], cx), _fs_nearest(ya["_locs"], ya["categories"], cy), float(arr[i, j])])
         m = marks.setdefault("rect", {"kind": "rect", "cells": []})
         m["cells"] += cells
+    if xa["scale"] == "band" and ya["scale"] == "band" and ax.texts:
+        from matplotlib.colors import to_hex
+        texts = []
+        for t in ax.texts:
+            tx, ty = t.get_position()
+            texts.append([_fs_nearest(xa["_locs"], xa["categories"], float(tx)), _fs_nearest(ya["_locs"], ya["categories"], float(ty)), t.get_text(), to_hex(t.get_color())])
+        marks["text"] = {"kind": "text", "n": len(texts), "texts": texts}
     boxes, used = _fs_mpl_boxes(ax, xa, ya)
     if boxes:
         marks["box"] = {"kind": "box", "n": len(boxes), "boxes": boxes}
@@ -471,7 +485,7 @@ def _fs_arr(v):
     return arr
 
 def _fs_plotly(fig):
-    import math
+    import math, re
     import numpy as np
     d = fig.to_dict()
     for tr in d.get("data", []):
@@ -635,6 +649,17 @@ def _fs_plotly(fig):
                 m = marks.setdefault("rect", {"kind": "rect", "cells": []})
                 m["cells"] += cells
                 m["n"] = len(m["cells"])
+                tpl = tr.get("texttemplate")
+                if tpl:
+                    # "%{z}" or "%{z:.1f}" (d3-format, which Python's format() reads alike for these)
+                    fmt = re.fullmatch(r"%\{z(?::([^}]*))?\}", tpl)
+                    color = _fs_css_hex((tr.get("textfont") or {}).get("color"))
+                    def show(v):
+                        return format(v, fmt.group(1)) if fmt and fmt.group(1) else _fs_label(v)
+                    texts = [[c[0], c[1], str(show(c[2])), color] for c in cells]
+                    t = marks.setdefault("text", {"kind": "text", "texts": []})
+                    t["texts"] += texts
+                    t["n"] = len(t["texts"])
         panel = {"marks": list(marks.values())}
         if len(names) > 1 and i < len(notes):
             panel["title"] = notes[i]["text"]

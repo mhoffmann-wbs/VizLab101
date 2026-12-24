@@ -40,8 +40,13 @@ export function plotly(spec: ChartSpec): Generated {
 				: `${df}.pivot_table(index=${py(y.field!)}, columns=${py(x.field!)}, values=${py(c.field!)}, aggfunc="mean")`;
 		code.push(`table = ${table}`, '');
 		const title = spec.title ? `, title=${py(spec.title)}` : '';
+		const text = spec.annotate ? `, text_auto=${c.aggregate === 'count' ? 'True' : py('.1f')}` : '';
+		if (spec.annotate)
+			code.push(
+				'# text_auto: plotly.js writes each value, in white or dark grey, whichever contrasts more'
+			);
 		code.push(
-			`fig = px.imshow(table, aspect="auto", color_continuous_scale="viridis", labels={"x": ${py(t.x)}, "y": ${py(t.y)}, "color": ${py(t.color!)}}${title})`
+			`fig = px.imshow(table${text}, aspect="auto", color_continuous_scale="viridis", labels={"x": ${py(t.x)}, "y": ${py(t.y)}, "color": ${py(t.color!)}}${title})`
 		);
 		// imshow puts number labels (months, years) on a number line: an ordinal axis is categories.
 		for (const [a, ch] of [

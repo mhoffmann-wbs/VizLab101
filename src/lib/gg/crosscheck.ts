@@ -10,10 +10,11 @@ import type { TopLevelSpec } from 'vega-lite';
 import { hasVenvPython, runSnippet } from '#lib/python/testing.ts';
 import { FIGURES_PY, SETUP_PY } from '#lib/python/figures.ts';
 import { FIGSPEC_PY, type FigMark, type FigSpec } from '#lib/python/figspec.ts';
+import { textColor } from '#lib/viz/contrast.ts';
 import { VIRIDIS, sampleColormap } from '#lib/viz/palettes.ts';
 import { mplNbins } from '#lib/viz/ticks.ts';
 import { codegen, LIBRARIES, type Library } from './codegen/index.ts';
-import { render, type Panel, type Rendered } from './render.ts';
+import { cellColor, render, type Panel, type Rendered } from './render.ts';
 import type { ChartSpec } from './spec.ts';
 import { vegaFigure } from './vega.ts';
 
@@ -87,8 +88,16 @@ function expectedMarks(r: Rendered, p: Panel): FigMark[] {
 				.map((b) => [b.x, b.y0, b.y1] as FigMark['bars'] & object);
 			return [{ kind: 'bar', n: bars.length, bars: bars as FigMark['bars'] }];
 		}
-		case 'rect':
-			return [{ kind: 'rect', n: p.cells.length, cells: p.cells.map((c) => [c.x, c.y, c.value]) }];
+		case 'rect': {
+			const rect: FigMark = {
+				kind: 'rect',
+				n: p.cells.length,
+				cells: p.cells.map((c) => [c.x, c.y, c.value])
+			};
+			if (!r.spec.annotate) return [rect];
+			const texts = p.cells.map((c) => [c.x, c.y, c.text!, null] as [string, string, string, null]);
+			return [rect, { kind: 'text', n: texts.length, texts }];
+		}
 		case 'boxplot':
 			return [
 				{
@@ -203,6 +212,11 @@ function compareMarks(actual: FigMark[], expected: FigMark[], what: string, mark
 				expectClose([b[1], b[2]], [eb[1], eb[2]], `${what} bar ${eb[0]}`, 1e-7);
 			});
 		}
+		if (e.kind === 'text') {
+			// Where and what; the colours depend on the library (expectTextColors).
+			const key = (t: [string, string, string, unknown]) => `${t[0]}|${t[1]}|${t[2]}`;
+			expect(a.texts!.map(key).sort(), `${what} texts`).toEqual(e.texts!.map(key).sort());
+		}
 		if (e.kind === 'rect') {
 			const key = (c: [string, string, number]) => `${c[0]}|${c[1]}`;
 			const as = sortBy(a.cells!, key);
@@ -238,6 +252,31 @@ function expectViridis(colors: string[] | undefined, lib: Library) {
 	});
 }
 const VIRIDIS_TOLERANCE = 3;
+
+/**
+ * An annotated heatmap's text colours, by the library's rule (lib/viz/contrast.ts): seaborn its own,
+ * matplotlib and Altair the better of black and white as the code states it. matplotlib and seaborn
+ * colour the cell from viridis' floats (cellColor); Vega from its own scale, so its labels are checked
+ * against the fill it gave each cell. plotly leaves the colour to plotly.js (null in the figure).
+ */
+function expectTextColors(marks: FigMark[], r: Rendered, lib: Library) {
+	const texts = marks.find((m) => m.kind === 'text')?.texts ?? [];
+	if (lib === 'plotly') {
+		expect(
+			texts.every((t) => t[3] === null),
+			'plotly: the colours are plotly.js’s'
+		).toBe(true);
+		return;
+	}
+	const cells = marks.find((m) => m.kind === 'rect')!;
+	const at = (x: string, y: string) => cells.cells!.findIndex((c) => c[0] === x && c[1] === y);
+	for (const [x, y, , color] of texts) {
+		const i = at(x, y);
+		const bg = lib === 'altair' ? cells.fills![i] : cellColor(r, cells.cells![i][2]);
+		const want = textColor(lib === 'seaborn' ? 'seaborn' : 'best', bg);
+		expect(color, `${lib} text colour at ${x}, ${y}`).toBe(want);
+	}
+}
 
 /** "age = adult", "age=adult" or "adult" → "adult". */
 const facetValue = (t: string | undefined) => (t ?? '').split('=').at(-1)!.trim();
@@ -318,6 +357,7 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 						vf.panels.forEach((p, i) =>
 							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, r.spec.mark)
 						);
+						if (r.spec.annotate) expectTextColors(vf.panels[0].marks, r, lib);
 						if (r.colorbar) expectViridis(vf.colorbar?.colors, lib);
 						if (r.legend?.colors) expectLegendColors(vf.legend!, r.legend, 'vega legend colours');
 						for (const a of ['x', 'y'] as const) {
@@ -329,6 +369,7 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 						fs.panels.forEach((p, i) =>
 							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, r.spec.mark)
 						);
+						if (r.spec.annotate) expectTextColors(fs.panels[0].marks, r, lib);
 						if (lib !== 'plotly')
 							for (const a of ['x', 'y'] as const)
 								if (r[a].kind === 'linear' && r.panels.length === 1) {

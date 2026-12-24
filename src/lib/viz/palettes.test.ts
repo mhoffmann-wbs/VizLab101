@@ -7,6 +7,7 @@ import { hasVenvPython, runSnippet } from '#lib/python/testing.ts';
 import {
 	JET,
 	PLOTLY,
+	PLOTLY_VIRIDIS,
 	RDBU,
 	SEABORN_COLORBLIND,
 	SEABORN_DEEP,
@@ -14,7 +15,8 @@ import {
 	TABLEAU10,
 	VIRIDIS,
 	lightness,
-	sampleColormap
+	sampleColormap,
+	sampleStops
 } from './palettes.ts';
 
 const TS = [0, 0.001, 0.25, 0.5, 0.5019, 0.75, 0.999, 1, -0.2, 1.3];
@@ -36,6 +38,9 @@ out = {
     "colorblind": sns.color_palette("colorblind").as_hex(),
     "sns_default": sns.color_palette().as_hex(),
     "plotly": [c.lower() for c in pc.qualitative.Plotly],
+    "plotly_viridis": [c.lower() for c in pc.sequential.Viridis],
+    "viridis_scale": pc.get_colorscale("viridis"),
+    "plotly_at": [pc.find_intermediate_color(*[pc.hex_to_rgb(c) for c in pc.sequential.Viridis[int(min(t * 9, 8)):int(min(t * 9, 8)) + 2]], t * 9 - int(min(t * 9, 8))) for t in (0, 0.1, 0.5, 0.77, 1)],
     "template": [c.lower() for c in pio.templates[pio.templates.default].layout.colorway],
 }
 sns.set_theme()
@@ -65,6 +70,21 @@ print(json.dumps(out))`)
 		expect(py.sns_themed).toEqual(SEABORN_DEEP);
 		expect(PLOTLY).toEqual(py.plotly);
 		expect(PLOTLY).toEqual(py.template);
+	});
+
+	it('plotly’s viridis: ten even stops, blended in RGB', () => {
+		expect(PLOTLY_VIRIDIS).toEqual(py.plotly_viridis);
+		py.viridis_scale.forEach((s: [number, string], i: number) =>
+			expect(s[0]).toBeCloseTo(i / 9, 12)
+		);
+		const hex = (rgb: number[]) =>
+			'#' + rgb.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+		expect([0, 0.1, 0.5, 0.77, 1].map((t) => sampleStops(PLOTLY_VIRIDIS, t))).toEqual(
+			py.plotly_at.map(hex)
+		);
+		// a unit or two per channel from matplotlib's 256 colours
+		expect(sampleStops(PLOTLY_VIRIDIS, 0.5)).toBe('#23908c');
+		expect(sampleColormap(VIRIDIS, 0.5)).toBe('#21918c');
 	});
 });
 

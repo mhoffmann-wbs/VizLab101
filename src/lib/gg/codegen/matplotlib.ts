@@ -74,7 +74,10 @@ export function matplotlib(spec: ChartSpec): Generated {
 	const t = titles(spec);
 	const df = dfName(spec);
 	const imports = ['import matplotlib.pyplot as plt'];
-	if (x.bin && ![binRange(spec).start, binRange(spec).step].every(Number.isInteger))
+	if (
+		spec.annotate ||
+		(x.bin && ![binRange(spec).start, binRange(spec).step].every(Number.isInteger))
+	)
 		imports.push('import numpy as np');
 	const code = preamble(spec, imports);
 	if (mark === 'density')
@@ -158,6 +161,21 @@ export function matplotlib(spec: ChartSpec): Generated {
 			`ax.set_ylabel(${py(t.y)})`,
 			`fig.colorbar(image, ax=ax, label=${py(t.color!)})`
 		);
+		if (spec.annotate) {
+			const mean = c.aggregate !== 'count';
+			code.push(
+				'',
+				'# each cell’s value in black or white, whichever contrasts more with the cell: black above',
+				'# a relative luminance (WCAG) of 0.179, white below',
+				'rgb = image.cmap(image.norm(table.to_numpy()))[..., :3]',
+				'linear = np.where(rgb <= 0.04045, rgb / 12.92, ((rgb + 0.055) / 1.055) ** 2.4)',
+				'luminance = linear @ [0.2126, 0.7152, 0.0722]',
+				'for (i, j), value in np.ndenumerate(table.to_numpy()):',
+				...(mean ? ['    if np.isnan(value):', '        continue  # no birds, no mean'] : []),
+				'    color = "black" if luminance[i, j] > 0.179 else "white"',
+				`    ax.text(j, i, ${mean ? 'f"{value:.1f}"' : 'value'}, ha="center", va="center", color=color)`
+			);
+		}
 	} else if (column) {
 		// One Axes per facet value, sharing the y axis; groupby gives the values in sorted order.
 		code.push(

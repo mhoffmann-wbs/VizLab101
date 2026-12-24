@@ -120,7 +120,10 @@ export function seaborn(spec: ChartSpec): Generated {
 			(ch) => new Set(rowsOf(spec).map((r) => r[ch.field!])).size > MANY_LABELS
 		);
 		const ticks = many.map((m, i) => (m ? `, ${'xy'[i]}ticklabels=True` : '')).join('');
-		call = `ax = sns.heatmap(table, cmap="viridis"${ticks}, cbar_kws={"label": ${py(t.color!)}})`;
+		const annot = spec.annotate
+			? `, annot=True, fmt=${py(c.aggregate === 'count' ? 'd' : '.1f')}`
+			: '';
+		call = `ax = sns.heatmap(table, cmap="viridis"${annot}${ticks}, cbar_kws={"label": ${py(t.color!)}})`;
 	}
 
 	code.push('', ...notes(call), call, ...fix);
@@ -158,6 +161,8 @@ function notes(call: string): string[] {
 		out.push(
 			'# histplot stacks the first hue level on top: reverse the order to put it at the bottom'
 		);
+	if (call.includes('annot=True'))
+		out.push('# annot: seaborn writes each value, in dark grey or white by the cell’s luminance');
 	// (a highlight's two calls explain their own options)
 	if (call.includes('errorbar=None') && !call.includes('\n'))
 		out.push('# without errorbar=None seaborn adds a 95 % confidence interval');

@@ -329,5 +329,26 @@ export const corpus: Record<string, ChartSpec> = {
 		x: { field: 'age', type: 'nominal' },
 		y: { field: 'species', type: 'nominal' },
 		color: { field: 'fat', type: 'quantitative', aggregate: 'mean' }
+	},
+	// Each cell labelled with its value, in a text colour that contrasts with the cell (each library's
+	// rule; colour/contrast-and-labels).
+	heatmapAnnotated: {
+		table: 'captures',
+		derive: { as: 'month', month: 'caught_at' },
+		filter: { field: 'month', oneOf: [4, 5, 6, 7, 8, 9] },
+		mark: 'rect',
+		x: { field: 'month', type: 'ordinal' },
+		y: { field: 'net_id', type: 'nominal' },
+		color: { aggregate: 'count', type: 'quantitative', title: 'captures' },
+		annotate: true
+	},
+	heatmapMeanAnnotated: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: WARBLERS },
+		mark: 'rect',
+		x: { field: 'age', type: 'nominal' },
+		y: { field: 'species', type: 'nominal' },
+		color: { field: 'fat', type: 'quantitative', aggregate: 'mean' },
+		annotate: true
 	}
 };

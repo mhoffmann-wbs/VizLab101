@@ -6,6 +6,7 @@ import { skerryholm, type Cell } from '#lib/data/index.ts';
 import { kde } from '#lib/viz/kde.ts';
 import { boxStats, type BoxStats } from '#lib/viz/stats.ts';
 import { mplLimits, mplTicks, vegaTickCount } from '#lib/viz/ticks.ts';
+import { VIRIDIS_RGB, sampleColormap } from '#lib/viz/palettes.ts';
 import { scaleLinear, scaleLog } from 'd3';
 import {
 	barChannels,
@@ -59,6 +60,8 @@ export interface Cell2 {
 	x: string;
 	y: string;
 	value: number;
+	/** `annotate`: the value as the cell shows it. */
+	text?: string;
 }
 
 export interface Box {
@@ -398,7 +401,13 @@ function panelOf(
 				agg,
 				rs.map((r) => (color!.field ? num(r[color!.field]) : null))
 			);
-			if (Number.isFinite(value)) panel.cells.push({ x: cx, y: cy, value });
+			if (Number.isFinite(value))
+				panel.cells.push({
+					x: cx,
+					y: cy,
+					value,
+					...(spec.annotate ? { text: cellText(agg, value) } : {})
+				});
 		}
 	}
 	return panel;
@@ -556,4 +565,17 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 		out.colorbar = { title: defaultTitle(color!), domain: [Math.min(...vals), Math.max(...vals)] };
 	}
 	return out;
+}
+
+/** An annotated cell's text: a count as a whole number, a mean to one decimal. */
+export const cellText = (agg: Aggregate, value: number) =>
+	agg === 'count' ? String(value) : value.toFixed(1);
+
+/**
+ * A heatmap cell's colour as matplotlib and seaborn draw it: viridis at the value's place between the
+ * lowest and highest cell, as [r, g, b] floats (a luminance rule on 8-bit colours can flip a cell).
+ */
+export function cellColor(r: Rendered, value: number): readonly [number, number, number] {
+	const [lo, hi] = r.colorbar!.domain;
+	return sampleColormap(VIRIDIS_RGB, (value - lo) / (hi - lo || 1));
 }
