@@ -44,6 +44,8 @@ export interface FigMark {
 	 * the library's own name).
 	 */
 	shapes?: Record<string, number>;
+	/** Points: the dots' opacity, 0–1 (the first trace's or collection's). */
+	opacity?: number;
 	/** Arcs (pie wedges): each wedge's share of the circle, 0–1, in drawing order. */
 	shares?: number[];
 	/** Rect cells: [x category, y category, value]. */
@@ -264,6 +266,10 @@ def _fs_mpl_marks(ax, xa, ya):
             n = int(ok.sum())
             m = marks.setdefault("point", {"kind": "point", "n": 0, "shapes": {}})
             m["n"] += n
+            if "opacity" not in m:
+                a = c.get_alpha()
+                fc = c.get_facecolors()
+                m["opacity"] = float(a if a is not None else (fc[0][3] if len(fc) else 1.0))
             # One path for every point, or one per point (seaborn's style=).
             paths = c.get_paths()
             names = [_fs_shape(p) for p in paths] if paths else []
@@ -488,6 +494,9 @@ def _fs_plotly(fig):
                 if "markers" in mode:
                     m = marks.setdefault("point", {"kind": "point", "n": 0, "shapes": {}})
                     m["n"] += int(sum(ok))
+                    if "opacity" not in m:
+                        op = (tr.get("marker") or {}).get("opacity", tr.get("opacity", 1))
+                        m["opacity"] = float(op) if isinstance(op, (int, float)) else 1.0
                     sym = (tr.get("marker") or {}).get("symbol", "circle")
                     syms = list(sym) if isinstance(sym, (list, tuple, np.ndarray)) else [sym] * len(ok)
                     for s_, keep in zip(syms, ok):

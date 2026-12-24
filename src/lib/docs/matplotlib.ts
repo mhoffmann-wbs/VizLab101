@@ -15,6 +15,7 @@ const apis = [
 	'axes.Axes.barh',
 	'axes.Axes.invert_yaxis',
 	'axes.Axes.hist',
+	'axes.Axes.hexbin',
 	'axes.Axes.pie',
 	'axes.Axes.boxplot',
 	'axes.Axes.ecdf',

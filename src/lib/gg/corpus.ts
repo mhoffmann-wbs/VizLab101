@@ -81,6 +81,14 @@ export const corpus: Record<string, ChartSpec> = {
 		aspect: 4,
 		title: 'Temperature'
 	},
+	// Transparent dots against overplotting: every capture, 10 % ink each.
+	scatterOpacity: {
+		table: 'captures',
+		mark: 'point',
+		x: { field: 'wing_mm', type: 'quantitative' },
+		y: { field: 'mass_g', type: 'quantitative' },
+		opacity: 0.1
+	},
 	// A square frame, as for a scatter of two lengths.
 	scatterAspect: {
 		table: 'captures',

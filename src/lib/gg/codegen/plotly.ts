@@ -1,6 +1,7 @@
 // ChartSpec → plotly express. Columns go onto channels (x=, y=, color=, facet_col=); pandas aggregates
 // first (px.bar draws the numbers it gets). Facet panels follow the data's order, so the code sorts
 // them; a numeric category would get a continuous axis, so the code asks for a category axis.
+import { rowsOf } from '../render.ts';
 import { barChannels, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
 import {
 	aggregated,
@@ -106,6 +107,10 @@ export function plotly(spec: ChartSpec): Generated {
 			`category_orders={${py(column.field!)}: sorted(${col(source, column.field!)}.dropna().unique())}`
 		);
 	}
+	if (spec.opacity !== undefined) args.push(`opacity=${spec.opacity}`);
+	// Above 1,000 rows plotly express draws a scatter with WebGL, which not every browser has.
+	const svg = fn === 'scatter' && rowsOf(spec).length > 1000;
+	if (svg) args.push('render_mode="svg"');
 	if (x.scale?.type === 'log') args.push('log_x=True');
 	if (y.scale?.type === 'log') args.push('log_y=True');
 	if (!horizontal && x.field && t.x !== x.field) labels[x.field] = t.x;
@@ -139,6 +144,14 @@ export function plotly(spec: ChartSpec): Generated {
 		);
 	}
 
-	code.push('', `fig = px.${fn}(${source}, ${args.join(', ')})`, ...after, 'fig.show()');
+	code.push(
+		'',
+		...(svg
+			? ['# above 1,000 points plotly express switches to WebGL; SVG works in every browser']
+			: []),
+		`fig = px.${fn}(${source}, ${args.join(', ')})`,
+		...after,
+		'fig.show()'
+	);
 	return { ok: true, code: code.join('\n') };
 }

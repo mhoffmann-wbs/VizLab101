@@ -27,6 +27,7 @@ const apis = [
 	'Series.isin',
 	'Series.describe',
 	'Series.mean',
+	'Series.sum',
 	'Series.corr',
 	'Series.reset_index',
 	'api.typing.DataFrameGroupBy.size',

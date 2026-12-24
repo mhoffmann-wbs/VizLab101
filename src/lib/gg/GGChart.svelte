@@ -144,7 +144,7 @@
 								xScale={x.s}
 								yScale={y.s}
 								r={2.5}
-								opacity={p.points.length > 500 ? 0.4 : 0.8}
+								opacity={r.spec.opacity ?? (p.points.length > 500 ? 0.4 : 0.8)}
 							/>
 						{:else if r.spec.mark === 'line' && x.kind === 'cont' && y.kind === 'cont'}
 							{#each p.series as s, k (s.group ?? k)}

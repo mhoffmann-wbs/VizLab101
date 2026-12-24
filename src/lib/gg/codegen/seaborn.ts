@@ -38,6 +38,7 @@ export function seaborn(spec: ChartSpec): Generated {
 	const setLabel = (axis: 'x' | 'y', text: string) =>
 		fix.push(grid ? `g.set_${axis}labels(${py(text)})` : `ax.set_${axis}label(${py(text)})`);
 	let call: string;
+	const alpha = spec.opacity !== undefined ? `, alpha=${spec.opacity}` : '';
 
 	if (mark === 'boxplot') {
 		call = `ax = sns.boxplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}, order=sorted(${col(df, y.field!)}.dropna().unique()))`;
@@ -49,8 +50,8 @@ export function seaborn(spec: ChartSpec): Generated {
 		setLabel('y', t.y); // ecdfplot says "Proportion"
 	} else if (mark === 'point') {
 		call = grid
-			? `g = sns.relplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue}${col_})`
-			: `ax = sns.scatterplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue})`;
+			? `g = sns.relplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue}${col_}${alpha})`
+			: `ax = sns.scatterplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue}${alpha})`;
 	} else if (mark === 'line') {
 		code.push(aggregated(spec));
 		const v = y.aggregate ? valueColumn(spec) : y.field!;

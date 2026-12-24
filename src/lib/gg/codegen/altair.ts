@@ -126,7 +126,7 @@ export function altair(spec: ChartSpec): Generated {
 	const props = propList.length ? `.properties(${propList.join(', ')})` : '';
 	code.push(
 		'',
-		`alt.Chart(${dfName(spec)}).mark_${mark}().encode(`,
+		`alt.Chart(${dfName(spec)}).mark_${mark}(${spec.opacity !== undefined ? `filled=True, opacity=${spec.opacity}` : ''}).encode(`,
 		...enc.map((e) => `    ${e},`),
 		`)${props}`
 	);

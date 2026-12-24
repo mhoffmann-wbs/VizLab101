@@ -383,7 +383,24 @@ One item per module, each with one example first (more go to the backlog below).
       plotly express sets the top margin to 60 px when there is no title, so plotly's
       `width`/`height` alone don't give a known frame (the code sets the margins; plotly.js drew
       640 × 149 px, checked in the browser via `_fullLayout._size`)
-- [ ] `perception/overplotting`
+- [x] `perception/overplotting`: every capture, wing against mass (4,499 dots, `captures.ts`; the
+      five typing errors kept as lone dots). First a guess from opaque dots: what share are small
+      birds? 82 % (3,704 against 790 thrushes, 4.7 times as many), but the thrushes span 2.1 times the
+      area, so they get as much ink. Then dots with an opacity slider (log scale; 29 stacked dots reach
+      95 % ink at 0.1, 59 at 0.05, and the errors fade) or hexagons (gridsize 10–50). The hexagons are
+      matplotlib's: `lib/viz/hexbin.ts` ports `Axes.hexbin` (two lattices, NumPy's round-half-even)
+      and matches matplotlib's offsets and counts exactly (gridsize 30: 100 hexagons, densest 539,
+      densest thrush one 117); new mark `Hexagons.svelte` (in /dev/viz). Python: opaque dots,
+      `alpha=0.05` and `hexbin(gridsize=30, mincnt=1)` in three Axes; TryThis (no `mincnt` → all
+      1,068 hexagons, empty ones at 0; `bins="log"` → `LogNorm` 1–539 with the counts unchanged;
+      `gridsize=15` → 1,188; seaborn `kdeplot` 2D → 10 contour levels around both clouds; Altair's
+      own point is a hollow ring at opacity 0.7), all pinned. Then the dots at 10 % in all four
+      libraries. The engine learned `opacity` (points: matplotlib/seaborn `alpha=`, plotly
+      `opacity=`, Altair `mark_point(filled=True, opacity=…)`); figspec reads each library's dot
+      opacity (Vega's from the scene graph), the crosscheck compares it; corpus spec
+      `scatterOpacity`. Found on the way: matplotlib's hexbin returns every hexagon of the grid
+      unless `mincnt` is set; plotly express draws more than 1,000 points as WebGL, so the codegen now
+      adds `render_mode="svg"` there (the open question, decided)
 - [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
       `contrast-and-labels`
 
@@ -417,6 +434,10 @@ One item per module, each with one example first (more go to the backlog below).
   is steeper, in frames of different shape, error by angle); `ax.set_aspect("equal")` where it is
   right (nets on the island map, wing against tail in mm); banking by the average orientation instead
   of the median
+- `perception/overplotting`: jitter for values on a grid (fat score 0–7 against mass; the heaping
+  ringer's wings at 0 and 5 mm); marker size as a third remedy (`s=4`); a 2D histogram
+  (`hist2d`, plotly `density_heatmap`, Altair binned `rect`) next to the hexagons; hexbin with
+  `extent` that leaves the decimal slips out; a log colour scale in the lesson
 - `perception/bars-start-at-zero`: the differences themselves as bars (mass above the fat-0 mean,
   from 0); a line chart of mean mass by hour after sunrise, where a cut axis is fine; a "lie factor"
   readout (Tufte); horizontal bars with a cut x axis
@@ -449,9 +470,9 @@ One item per module, each with one example first (more go to the backlog below).
 
 ## Open questions
 
-- plotly express draws a scatter with more than 1,000 points as WebGL (`scattergl`, `render_mode="auto"`);
-  without WebGL (headless Chrome, some locked-down browsers) the chart is just a notice. `/dev/python` passes
-  `render_mode="svg"`. Do the same in module snippets on `captures`, or teach the switch (chapter 7)?
+- ~~plotly express draws a scatter with more than 1,000 points as WebGL~~ Decided in
+  `perception/overplotting`: the plotly codegen adds `render_mode="svg"` (with a comment saying why) to a
+  scatter of more than 1,000 rows; chapter 7 can still teach the switch.
 - First-run cost: Pyodide + pandas + matplotlib ≈ 10 s, plus seaborn/plotly from PyPI. Worth a "warm up Python"
   hint or a preload when a module page with panels opens?
 - Maps: plotly's geo charts fetch topojson from a CDN by default; bundle it in `static/` or draw recoveries over

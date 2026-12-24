@@ -149,7 +149,9 @@ describe.skipIf(!hasVenvPython())('the panel, run in .venv', () => {
 			'box plot',
 			'ECDF'
 		]);
-		expect(fs.panels[0].marks).toEqual([{ kind: 'point', n: 265, shapes: { circle: 265 } }]);
+		expect(fs.panels[0].marks).toEqual([
+			{ kind: 'point', n: 265, shapes: { circle: 265 }, opacity: 1 }
+		]);
 		const bars = fs.panels[1].marks.find((m) => m.kind === 'bar')!.bars!;
 		expect(bars.map((b) => [(b[0] as number[])[0] + 0.5, b[2]])).toEqual(
 			COUNTS.filter((c) => c.n > 0).map((c) => [c.mm, c.n])

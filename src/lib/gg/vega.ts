@@ -110,6 +110,8 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 			if (node.marktype === 'symbol') {
 				const m = marks.get('point') ?? { kind: 'point', n: 0, shapes: {} };
 				m.n! += items.length;
+				if (m.opacity === undefined && items.length)
+					m.opacity = Number((items[0] as { opacity?: number }).opacity ?? 1);
 				for (const i of items) {
 					const raw = String((i as { shape?: string }).shape ?? 'circle');
 					const k = raw === 'triangle-up' ? 'triangle' : raw;

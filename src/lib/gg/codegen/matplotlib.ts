@@ -23,19 +23,20 @@ function draw(spec: ChartSpec, df: string): string[] {
 	const { mark, x, y, color } = spec;
 	const t = titles(spec);
 	const lines: string[] = [];
+	const alpha = spec.opacity !== undefined ? `, alpha=${spec.opacity}` : '';
 	if (mark === 'point') {
 		if (spec.shape)
 			lines.push(
 				`markers = ${shapeDict(spec, MPL_MARKERS)}`,
 				`for name, group in ${df}.groupby(${py(color!.field!)}):`,
-				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}, marker=markers[name], label=name)`
+				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}, marker=markers[name], label=name${alpha})`
 			);
 		else if (color)
 			lines.push(
 				`for name, group in ${df}.groupby(${py(color.field!)}):`,
-				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}, label=name)`
+				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}, label=name${alpha})`
 			);
-		else lines.push(`ax.scatter(${col(df, x.field!)}, ${col(df, y.field!)})`);
+		else lines.push(`ax.scatter(${col(df, x.field!)}, ${col(df, y.field!)}${alpha})`);
 	} else if (mark === 'line') {
 		const v = y.aggregate ? valueColumn(spec) : y.field!;
 		if (color)

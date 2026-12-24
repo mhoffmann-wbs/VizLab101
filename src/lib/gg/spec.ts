@@ -93,6 +93,11 @@ export interface ChartSpec {
 	/** Small multiples: one panel per value, side by side. */
 	column?: Channel;
 	/**
+	 * Points only: the opacity of each dot, 0–1 (filled dots in every library; Altair's default
+	 * point is hollow). Overlapping dots add up, so dense regions look darker.
+	 */
+	opacity?: number;
+	/**
 	 * The plotting area's width divided by its height (the frame inside the axes, not the figure).
 	 * Each library is sized so it draws that frame: `plotSizes`. Without it each uses its default.
 	 */
@@ -186,6 +191,8 @@ export function validate(spec: ChartSpec): string[] {
 	if (column && !isDiscrete(column)) errors.push('column must be nominal or ordinal');
 	if (spec.aspect !== undefined && !(spec.aspect > 0)) errors.push('aspect must be positive');
 	if (spec.aspect !== undefined && column) errors.push('aspect: no column facet');
+	if (spec.opacity !== undefined && (mark !== 'point' || !(spec.opacity > 0 && spec.opacity <= 1)))
+		errors.push('opacity: points only, above 0 and at most 1');
 	if (shape && (mark !== 'point' || !color || shape.field !== color.field || !isDiscrete(shape)))
 		errors.push('shape: only on points, on the same (nominal) field as color');
 	if (shape && column) errors.push('shape: no column facet');

@@ -7,6 +7,7 @@
 	import Bars from '#lib/viz/Bars.svelte';
 	import BoxPlot from '#lib/viz/BoxPlot.svelte';
 	import Chart from '#lib/viz/Chart.svelte';
+	import Hexagons from '#lib/viz/Hexagons.svelte';
 	import Histogram from '#lib/viz/Histogram.svelte';
 	import Labels from '#lib/viz/Labels.svelte';
 	import Legend from '#lib/viz/Legend.svelte';
@@ -15,6 +16,7 @@
 	import Rects from '#lib/viz/Rects.svelte';
 	import Violin from '#lib/viz/Violin.svelte';
 	import { histogram, histogramEdges } from '#lib/viz/bins.ts';
+	import { hexbin } from '#lib/viz/hexbin.ts';
 	import { kde } from '#lib/viz/kde.ts';
 	import { VIRIDIS, sampleColormap } from '#lib/viz/palettes.ts';
 	import { band, categorical, linear, mplAxis, vegaAxis } from '#lib/viz/scales.ts';
@@ -65,6 +67,13 @@
 	const massBy = ages.map((a) =>
 		mass.filter((m, i): m is number => typeof m === 'number' && age[i] === a && m < 100)
 	);
+	// Wing × mass as matplotlib's hexbin(gridsize=25, mincnt=1) counts it.
+	const hex = hexbin(
+		points.map((p) => ({ x: p.x as number, y: p.y as number })),
+		25,
+		{ mincnt: 1 }
+	);
+	const hexMax = Math.max(...hex.hexes.map((h) => h.count));
 	const temp = numbers('weather', 'temp_c').map((y, x) => ({ x: x + 1, y }));
 </script>
 
@@ -179,6 +188,25 @@
 			{/each}
 			<AxisBand scale={yb} orient="left" />
 			<AxisX scale={x} {innerHeight} tickValues={ax.ticks} label="mass_g" />
+		{/snippet}
+	</Chart>
+
+	<h2>Hexbin (matplotlib's hexagons, viridis)</h2>
+	<Chart label="Wing length against body mass, counted in hexagons" height={300}>
+		{#snippet children({ innerWidth, innerHeight })}
+			{@const ax = mplAxis(points.map((p) => p.x as number))}
+			{@const ay = mplAxis(points.map((p) => p.y as number))}
+			{@const x = linear(ax.domain, [0, innerWidth])}
+			{@const y = linear(ay.domain, [innerHeight, 0])}
+			<AxisY scale={y} {innerWidth} tickValues={ay.ticks} label="mass_g" />
+			<Hexagons
+				hexes={hex.hexes}
+				polygon={hex.polygon}
+				xScale={x}
+				yScale={y}
+				fill={(c) => sampleColormap(VIRIDIS, (c - 1) / (hexMax - 1))}
+			/>
+			<AxisX scale={x} {innerHeight} tickValues={ax.ticks} label="wing_mm" />
 		{/snippet}
 	</Chart>
 
