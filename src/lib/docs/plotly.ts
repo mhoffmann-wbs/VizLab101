@@ -28,6 +28,7 @@ const guides = {
 	'hover-text-and-formatting': { title: 'Hover Text and Formatting in Python' },
 	'facet-plots': { title: 'Facet and Trellis Plots in Python' },
 	'discrete-color': { title: 'Discrete Colors in Python' },
+	colorscales: { title: 'Continuous Color Scales and Color Bars in Python' },
 	'horizontal-bar-charts': { title: 'Horizontal Bar Charts in Python' },
 	'marker-style': { title: 'Styling Markers in Python' }
 } as const;

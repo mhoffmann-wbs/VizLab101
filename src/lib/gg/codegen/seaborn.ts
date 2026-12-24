@@ -97,7 +97,7 @@ export function seaborn(spec: ChartSpec): Generated {
 				? `pd.crosstab(${col(df, y.field!)}, ${col(df, x.field!)})`
 				: `${df}.pivot_table(index=${py(y.field!)}, columns=${py(x.field!)}, values=${py(c.field!)}, aggfunc="mean")`;
 		code.push(`table = ${table}`);
-		call = `ax = sns.heatmap(table, cbar_kws={"label": ${py(t.color!)}})`;
+		call = `ax = sns.heatmap(table, cmap="viridis", cbar_kws={"label": ${py(t.color!)}})`;
 	}
 
 	code.push('', ...notes(call), call, ...fix);

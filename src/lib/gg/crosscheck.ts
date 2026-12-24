@@ -1,7 +1,7 @@
 // The grammar engine is never the source of truth: every spec is written as code for each library, run
 // in .venv, and the figure's figspec (python/figspec.ts) must show what render.ts drew: the same marks
 // with the same numbers (bars, points, lines, cells), axis titles, scale types, category order, legend,
-// colourbar, facet panels and title. Axis limits and ticks are compared where a style claims them:
+// colourbar (title and colours), facet panels and title. Axis limits and ticks are compared where a style claims them:
 // matplotlib's from the figure (matplotlib, seaborn), Altair's from rendering its Vega-Lite spec
 // headless (gg/vega.ts). One .venv process per library runs all specs. Test-only: `crosscheck` defines
 // vitest suites (gg/crosscheck.test.ts for the corpus, modules for the specs they show).
@@ -10,6 +10,7 @@ import type { TopLevelSpec } from 'vega-lite';
 import { hasVenvPython, runSnippet } from '#lib/python/testing.ts';
 import { FIGURES_PY, SETUP_PY } from '#lib/python/figures.ts';
 import { FIGSPEC_PY, type FigMark, type FigSpec } from '#lib/python/figspec.ts';
+import { VIRIDIS, sampleColormap } from '#lib/viz/palettes.ts';
 import { mplNbins } from '#lib/viz/ticks.ts';
 import { codegen, LIBRARIES, type Library } from './codegen/index.ts';
 import { render, type Panel, type Rendered } from './render.ts';
@@ -207,6 +208,28 @@ function compareMarks(actual: FigMark[], expected: FigMark[], what: string, mark
 	}
 }
 
+/**
+ * A heatmap's colour scale is viridis, as GGChart draws it: matplotlib and seaborn sample the same
+ * 256 colours (exact); plotly interpolates between 10 stops and Vega between its own samples, so they
+ * may be off by a unit or two per channel (seen: 1).
+ */
+function expectViridis(colors: string[] | undefined, lib: Library) {
+	const want = [0, 0.25, 0.5, 0.75, 1].map((t) => sampleColormap(VIRIDIS, t));
+	expect(colors, `${lib} colorbar colours`).toHaveLength(5);
+	if (lib === 'matplotlib' || lib === 'seaborn') {
+		expect(colors, `${lib} colorbar colours`).toEqual(want);
+		return;
+	}
+	const ch = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+	colors!.forEach((c, i) => {
+		const off = Math.max(...ch(c).map((v, k) => Math.abs(v - ch(want[i])[k])));
+		expect(off, `${lib} colour at ${i / 4}: ${c} vs ${want[i]}`).toBeLessThanOrEqual(
+			VIRIDIS_TOLERANCE
+		);
+	});
+}
+const VIRIDIS_TOLERANCE = 3;
+
 /** "age = adult", "age=adult" or "adult" → "adult". */
 const facetValue = (t: string | undefined) => (t ?? '').split('=').at(-1)!.trim();
 
@@ -224,7 +247,11 @@ function compareStructure(fs: FigSpec, r: Rendered, lib: Library) {
 			r.legend.entries
 		);
 	} else expect(fs.legend, 'no legend').toBeUndefined();
-	if (r.colorbar) expect(fs.colorbar?.title, 'colorbar').toBe(r.colorbar.title);
+	if (r.colorbar) {
+		expect(fs.colorbar?.title, 'colorbar').toBe(r.colorbar.title);
+		// Altair's colours come from Vega (vegaFigure), the others' from the figure.
+		if (lib !== 'altair') expectViridis(fs.colorbar?.colors, lib);
+	}
 	expect(
 		fs.panels.map((p) => facetValue(p.title)),
 		'panels'
@@ -270,6 +297,7 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 						vf.panels.forEach((p, i) =>
 							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, r.spec.mark)
 						);
+						if (r.colorbar) expectViridis(vf.colorbar?.colors, lib);
 						for (const a of ['x', 'y'] as const) {
 							if (r[a].kind === 'band') expect(vf[a].domain, `${a} domain`).toEqual(r[a].domain);
 							else expectClose(vf[a].domain as number[], r[a].domain as number[], `${a} domain`);

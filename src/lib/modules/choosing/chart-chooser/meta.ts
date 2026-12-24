@@ -37,6 +37,7 @@ export default {
 		{ lib: 'altair', guide: 'marks/rect' },
 		{ lib: 'altair', guide: 'encodings/index' },
 		{ lib: 'altair', api: 'channels/Color' },
+		{ lib: 'altair', api: 'core/Scale' },
 		{ lib: 'altair', guide: 'customization' }
 	],
 	related: ['why-look/questions-to-charts', 'choosing/composition']

@@ -39,9 +39,18 @@ export function plotly(spec: ChartSpec): Generated {
 		code.push(`table = ${table}`, '');
 		const title = spec.title ? `, title=${py(spec.title)}` : '';
 		code.push(
-			`fig = px.imshow(table, aspect="auto", labels={"x": ${py(t.x)}, "y": ${py(t.y)}, "color": ${py(t.color!)}}${title})`,
-			'fig.show()'
+			`fig = px.imshow(table, aspect="auto", color_continuous_scale="viridis", labels={"x": ${py(t.x)}, "y": ${py(t.y)}, "color": ${py(t.color!)}}${title})`
 		);
+		// imshow puts number labels (months, years) on a number line: an ordinal axis is categories.
+		for (const [a, ch] of [
+			['x', x],
+			['y', y]
+		] as const)
+			if (ch.type === 'ordinal')
+				code.push(
+					`fig.update_${a}axes(type="category")  # numbers as categories, not a number line`
+				);
+		code.push('fig.show()');
 		return { ok: true, code: code.join('\n') };
 	}
 

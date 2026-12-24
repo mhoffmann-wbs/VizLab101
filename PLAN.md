@@ -401,7 +401,27 @@ One item per module, each with one example first (more go to the backlog below).
       `scatterOpacity`. Found on the way: matplotlib's hexbin returns every hexagon of the grid
       unless `mincnt` is set; plotly express draws more than 1,000 points as WebGL, so the codegen now
       adds `render_mode="svg"` there (the open question, decided)
-- [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
+- [x] `colour/palette-types`: the season as a calendar (month × day, 15 March–15 November,
+      `calendar.ts`), coloured by captures per day (counts: sequential), the wind's east–west part
+      (`wind_kn × sin(direction)`, −19 to 18 kn: diverging) or the group with the most birds that day
+      (`crosstab(...).idxmax(axis=1)`, ties to the first column: categorical). You put each palette
+      type on each and find the three fits; every pairing is drawn as matplotlib draws it (viridis,
+      RdBu with `CenteredNorm` on the wind and the default Normalize elsewhere, `cmap="tab10"` as ten
+      bands on numbers, a three-colour ListedColormap on the groups), pinned colour by colour against
+      `imshow`. `palettes.ts` gained `RDBU` (256, pinned); `sampleColormap` works for listed maps too.
+      Python: the three calendars in three Axes; TryThis (`norm="log"` → only the 11 one-bird days
+      in the darkest tenth; no `CenteredNorm` → white at −0.5 kn; the libraries' own defaults) pinned.
+      Then a net × month heatmap (April–September) in all four libraries. The engine's heatmap code
+      now names viridis everywhere (`cmap=`, `color_continuous_scale=`, `alt.Scale(scheme=)`),
+      because the defaults differ: matplotlib viridis, seaborn "rocket", plotly "plasma", Vega-Lite's
+      rect "yellowgreenblue" (light = few, dark = many). figspec gives a colour bar its colours at 0,
+      ¼, ½, ¾, 1 (matplotlib from the cmap, plotly interpolated between its stops), `vega.ts` the
+      same from the Vega scale; the crosscheck compares them with viridis (exact for matplotlib and
+      seaborn, ≤ 3 per channel for plotly and Vega; seen: 1). plotly's imshow puts numeric column
+      labels on a number line, so an ordinal axis gets `update_xaxes(type="category")`. Found on the
+      way: `Colorbar.set_ticklabels` has no docs page of its own (the code labels the bar with
+      `cbar.ax.set_yticks(..., labels=)`)
+- [ ] `colour/perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
       `contrast-and-labels`
 
 ### Phase 4 – Chapters 4–7 (grammar, matplotlib, seaborn, interactive)
@@ -458,6 +478,11 @@ One item per module, each with one example first (more go to the backlog below).
   the thrushes); the swapped willow warbler as the one dot far off both clouds
 - `choosing/composition`: one pie vs. one stacked bar vs. three bars for the year (58 / 34 / 8 %);
   totals as labels on the 100 % bars; the same months by habitat (nets) instead of strategy
+- `colour/palette-types`: a cyclic palette (`twilight`) for wind direction or hour of day; the
+  diverging wind with the strategy colours as a second, categorical calendar beside it (does the east
+  wind bring the long-distance migrants?); seaborn's `color_palette` kinds side by side
+  (`"deep"`, `"rocket"`, `"vlag"`); "no data" in a colour of its own (`set_facecolor`) when white is a
+  palette's middle
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer (matplotlib `np.polyfit`, seaborn `regplot`/`lmplot`, plotly

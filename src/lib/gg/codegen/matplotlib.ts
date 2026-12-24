@@ -137,7 +137,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 			`table = ${table}`,
 			'',
 			'fig, ax = plt.subplots()',
-			'image = ax.imshow(table, aspect="auto")',
+			'image = ax.imshow(table, aspect="auto", cmap="viridis")',
 			'ax.set_xticks(range(len(table.columns)), labels=table.columns)',
 			'ax.set_yticks(range(len(table.index)), labels=table.index)',
 			`ax.set_xlabel(${py(t.x)})`,

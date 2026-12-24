@@ -34,7 +34,7 @@ captures["strategy"] = captures["species"].map(species.set_index("code")["strate
 table = pd.crosstab(captures["strategy"], captures["net_id"])
 
 fig, ax = plt.subplots()
-image = ax.imshow(table, aspect="auto")
+image = ax.imshow(table, aspect="auto", cmap="viridis")
 ax.set_xticks(range(len(table.columns)), labels=table.columns)
 ax.set_yticks(range(len(table.index)), labels=table.index)
 ax.set_xlabel("net_id")
@@ -50,7 +50,7 @@ species = pd.read_csv("species.csv")
 captures["strategy"] = captures["species"].map(species.set_index("code")["strategy"])
 table = pd.crosstab(captures["strategy"], captures["net_id"])
 
-ax = sns.heatmap(table, cbar_kws={"label": "count"})
+ax = sns.heatmap(table, cmap="viridis", cbar_kws={"label": "count"})
 ax.set_title("Captures per net and strategy")`,
 		plotly: String.raw`import pandas as pd
 import plotly.express as px
@@ -60,7 +60,7 @@ species = pd.read_csv("species.csv")
 captures["strategy"] = captures["species"].map(species.set_index("code")["strategy"])
 table = pd.crosstab(captures["strategy"], captures["net_id"])
 
-fig = px.imshow(table, aspect="auto", labels={"x": "net_id", "y": "strategy", "color": "count"}, title="Captures per net and strategy")
+fig = px.imshow(table, aspect="auto", color_continuous_scale="viridis", labels={"x": "net_id", "y": "strategy", "color": "count"}, title="Captures per net and strategy")
 fig.show()`,
 		altair: String.raw`import pandas as pd
 import altair as alt
@@ -72,7 +72,7 @@ captures["strategy"] = captures["species"].map(species.set_index("code")["strate
 alt.Chart(captures).mark_rect().encode(
     x="net_id:N",
     y="strategy:N",
-    color=alt.Color("count()", title="count"),
+    color=alt.Color("count()", scale=alt.Scale(scheme="viridis"), title="count"),
 ).properties(title="Captures per net and strategy")`
 	}
 };

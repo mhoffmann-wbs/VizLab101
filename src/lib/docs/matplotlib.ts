@@ -33,6 +33,8 @@ const apis = [
 	'axes.Axes.annotate',
 	'figure.Figure.savefig',
 	'figure.Figure.colorbar',
+	'colors.CenteredNorm',
+	'colors.ListedColormap',
 	'figure.Figure.tight_layout',
 	'figure.Figure.set_size_inches'
 ] as const;

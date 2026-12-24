@@ -7,6 +7,7 @@ import { hasVenvPython, runSnippet } from '#lib/python/testing.ts';
 import {
 	JET,
 	PLOTLY,
+	RDBU,
 	SEABORN_DEEP,
 	TAB10,
 	TABLEAU10,
@@ -25,6 +26,8 @@ grid = np.linspace(0, 1, 256)
 out = {
     "viridis": [to_hex(c) for c in mpl.colormaps["viridis"](grid)],
     "jet": [to_hex(c) for c in mpl.colormaps["jet"](grid)],
+    "rdbu": [to_hex(c) for c in mpl.colormaps["RdBu"](grid)],
+    "tab10_at": [to_hex(mpl.colormaps["tab10"](float(t))) for t in ${JSON.stringify(TS)}],
     "viridis_at": [to_hex(mpl.colormaps["viridis"](float(t))) for t in ${JSON.stringify(TS)}],
     "cycle": mpl.rcParams["axes.prop_cycle"].by_key()["color"],
     "deep": sns.color_palette("deep").as_hex(),
@@ -37,13 +40,17 @@ out["sns_themed"] = sns.color_palette().as_hex()
 print(json.dumps(out))`)
 	);
 
-	it('viridis and jet: all 256 entries', () => {
+	it('viridis, jet and RdBu: all 256 entries', () => {
 		expect(VIRIDIS).toEqual(py.viridis);
 		expect(JET).toEqual(py.jet);
+		expect(RDBU).toEqual(py.rdbu);
+		expect(sampleColormap(RDBU, 0.5)).toBe('#f6f7f7');
 	});
 
 	it('sampleColormap picks the entry cmap(t) picks, clamped at both ends', () => {
 		expect(TS.map((t) => sampleColormap(VIRIDIS, t))).toEqual(py.viridis_at);
+		// A listed map: cmap="tab10" cuts [0, 1] into ten equal bands.
+		expect(TS.map((t) => sampleColormap(TAB10, t))).toEqual(py.tab10_at);
 	});
 
 	it('default categorical colours of matplotlib, seaborn and plotly', () => {

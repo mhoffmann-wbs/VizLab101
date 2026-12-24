@@ -1,6 +1,7 @@
 // The numbers of an Altair chart. Altair only writes a Vega-Lite spec; Vega bins, aggregates, stacks and
 // picks ticks in JavaScript. So this renders the spec headless (no DOM) with the vega runtime the panels
 // load and reads the marks and axes off the scene graph, in the shape of a figspec (python/figspec.ts).
+import { rgb } from 'd3';
 import * as vega from 'vega';
 import { compile, type TopLevelSpec } from 'vega-lite';
 import type { FigMark } from '#lib/python/figspec.ts';
@@ -16,6 +17,8 @@ export interface VegaFigure {
 	x: VegaAxis;
 	y: VegaAxis;
 	panels: { value?: string; marks: FigMark[] }[];
+	/** A continuous colour scale: its colours at 0, ¼, ½, ¾ and 1 of the domain (hex), as figspec's. */
+	colorbar?: { colors: string[] };
 }
 
 type Node = {
@@ -183,5 +186,13 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 			ticks: ticks[which] ?? []
 		};
 	};
-	return { x: axis('x'), y: axis('y'), panels };
+	const out: VegaFigure = { x: axis('x'), y: axis('y'), panels };
+	if (colorEnc && (colorEnc.type === 'quantitative' || colorEnc.aggregate === 'count')) {
+		const s = view.scale('color') as ((v: number) => string) & { domain(): number[] };
+		const [lo, hi] = s.domain();
+		out.colorbar = {
+			colors: [0, 0.25, 0.5, 0.75, 1].map((t) => rgb(s(lo + t * (hi - lo))).formatHex())
+		};
+	}
+	return out;
 }

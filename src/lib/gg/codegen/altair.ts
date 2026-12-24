@@ -109,7 +109,11 @@ export function altair(spec: ChartSpec): Generated {
 	}
 	const yExtra = y.stack === 'normalize' ? ['stack="normalize"'] : [];
 	enc.push(`y=${channel('Y', y, t.y, [...yExtra, ...sortBy(y, 'x')])}`);
-	if (color) enc.push(`color=${channel('Color', color, t.color!)}`);
+	// A heatmap states its colormap: viridis, as GGChart draws it (Vega-Lite's own is "yellowgreenblue").
+	if (color)
+		enc.push(
+			`color=${channel('Color', color, t.color!, mark === 'rect' ? ['scale=alt.Scale(scheme="viridis")'] : [])}`
+		);
 	// The shapes in the order of the sorted categories (Altair's own order starts circle, square).
 	if (spec.shape)
 		enc.push(

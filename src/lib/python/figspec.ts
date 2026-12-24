@@ -65,7 +65,12 @@ export interface FigSpec {
 	y: FigAxis;
 	panels: FigPanel[];
 	legend?: { title: string; entries: string[] };
-	colorbar?: { title: string };
+	/**
+	 * A continuous colour scale: its title and the colours at 0, ¼, ½, ¾ and 1 of its range, lowest
+	 * value first (hex). matplotlib's come from the colormap, plotly's are interpolated between the
+	 * colorscale's stops in RGB, as plotly.js does; Altair's come from Vega (gg/vega.ts).
+	 */
+	colorbar?: { title: string; colors?: string[] };
 	/**
 	 * The plotting area's width / height, single-panel figures: matplotlib's Axes box as drawn,
 	 * plotly's when the layout sets width and height (minus the margins), Altair's when the chart
@@ -351,6 +356,27 @@ def _fs_mpl_marks(ax, xa, ya):
             m["n"] = len(m["cells"])
     return list(marks.values())
 
+_FS_COLOR_AT = (0, 0.25, 0.5, 0.75, 1.0)
+
+def _fs_hex(rgba):
+    return "#" + "".join(f"{round(float(c) * 255):02x}" for c in rgba[:3])
+
+def _fs_rgb(color):
+    """'#rrggbb' or 'rgb(r, g, b)' → (r, g, b), 0–255."""
+    c = color.strip()
+    if c.startswith("#"):
+        return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
+    return tuple(float(v) for v in c[c.index("(") + 1:c.index(")")].split(",")[:3])
+
+def _fs_colorscale_at(stops, t):
+    """A plotly colorscale's colour at t: linear in RGB between the two stops around it."""
+    stops = [(float(p), _fs_rgb(c)) for p, c in stops]
+    for (p0, c0), (p1, c1) in zip(stops, stops[1:]):
+        if p0 <= t <= p1:
+            f = 0 if p1 == p0 else (t - p0) / (p1 - p0)
+            return "#" + "".join(f"{round(a + f * (b - a)):02x}" for a, b in zip(c0, c1))
+    return "#" + "".join(f"{round(v):02x}" for v in stops[-1][1])
+
 def _fs_matplotlib(fig):
     fig.canvas.draw()
     colorbars = [ax for ax in fig.axes if getattr(ax, "_colorbar", None) is not None]
@@ -381,7 +407,8 @@ def _fs_matplotlib(fig):
         out["legend"] = {"title": legend.get_title().get_text(), "entries": [t.get_text() for t in legend.get_texts()]}
     if colorbars:
         cax = colorbars[0]
-        out["colorbar"] = {"title": cax.get_ylabel() or cax.get_xlabel()}
+        cmap = cax._colorbar.cmap
+        out["colorbar"] = {"title": cax.get_ylabel() or cax.get_xlabel(), "colors": [_fs_hex(cmap(t)) for t in _FS_COLOR_AT]}
     if len(axes) == 1:
         box = axes[0].get_position()
         w, h = fig.get_size_inches()
@@ -595,6 +622,9 @@ def _fs_plotly(fig):
     cb = layout.get("coloraxis", {}).get("colorbar")
     if cb is not None:
         out["colorbar"] = {"title": text(cb)}
+        stops = layout.get("coloraxis", {}).get("colorscale")
+        if stops:
+            out["colorbar"]["colors"] = [_fs_colorscale_at(stops, t) for t in _FS_COLOR_AT]
     if layout.get("width") and layout.get("height") and len(out.get("panels", [])) <= 1:
         m = {"l": 80, "r": 80, "t": 100, "b": 80, **(layout.get("margin") or {})}
         out["aspect"] = (layout["width"] - m["l"] - m["r"]) / (layout["height"] - m["t"] - m["b"])

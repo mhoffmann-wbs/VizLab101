@@ -108,7 +108,35 @@ export const JET = unpack(
 		'800000'
 );
 
-/** Colour of a 256-entry colormap at t ∈ [0, 1], as matplotlib picks it (`cmap(t)`: bin, no blending). */
+/**
+ * `matplotlib.colormaps['RdBu']` at 256 points (ColorBrewer's red–blue): a diverging map, dark red at
+ * the low end, near-white (#f6f7f7) in the middle, dark blue at the high end.
+ */
+export const RDBU = unpack(
+	'67001f6a011f6d02207003207304217605217906227c07227f0823810823840924870a248a0b258d0c25900d26' +
+		'930e26960f279910279c11279f1228a21328a51429a81529ab162aae172ab1182bb3192cb41c2db61f2eb72230' +
+		'b82531ba2832bb2a34bd2d35be3036bf3338c13639c2383ac43b3cc53e3dc6413ec84440c94741cb4942cc4c44' +
+		'ce4f45cf5246d05548d25849d35a4ad55d4cd6604dd7634fd86551da6853db6b55dc6e57dd7059de735cdf765e' +
+		'e17860e27b62e37e64e48066e58368e6866ae8896ce98b6eea8e70eb9172ec9374ee9677ef9979f09c7bf19e7d' +
+		'f2a17ff3a481f4a683f5a886f5aa89f5ac8bf6af8ef6b191f6b394f7b596f7b799f7b99cf8bb9ef8bda1f8bfa4' +
+		'f9c2a7f9c4a9f9c6acfac8affacab1fbccb4fbceb7fbd0b9fcd3bcfcd5bffcd7c2fdd9c4fddbc7fddcc9fdddcb' +
+		'fcdecdfcdfcffce0d0fce2d2fbe3d4fbe4d6fbe5d8fbe6dafae7dcfae8defae9dffaeae1f9ebe3f9ede5f9eee7' +
+		'f9efe9f9f0ebf8f1edf8f2eff8f3f0f8f4f2f7f5f4f7f6f6f6f7f7f5f6f7f3f5f6f2f5f6f0f4f6eff3f5edf2f5' +
+		'ecf2f5eaf1f5e9f0f4e7f0f4e6eff4e4eef4e3edf3e1edf3e0ecf3deebf2ddebf2dbeaf2dae9f2d8e9f1d7e8f1' +
+		'd5e7f1d4e6f1d2e6f0d1e5f0cfe4efcce2efcae1eec7e0edc5dfecc2ddecc0dcebbddbeabbdaeab8d8e9b6d7e8' +
+		'b3d6e8b1d5e7aed3e6acd2e5a9d1e5a7d0e4a5cee3a2cde3a0cce29dcbe19bc9e098c8e096c7df93c6de90c4dd' +
+		'8dc2dc8ac0db87beda84bcd981bad87eb8d77bb6d678b4d575b2d471b0d36eaed26bacd168abd065a9cf62a7ce' +
+		'5fa5cd5ca3cb59a1ca569fc9529dc84f9bc74c99c64997c54695c44393c34291c2408fc13f8ec03e8cbf3c8abe' +
+		'3b88be3a87bd3885bc3783bb3681ba3480b9337eb8327cb7307ab62f79b52e77b52c75b42b73b32a71b22870b1' +
+		'276eb0266caf246aae2369ad2267ac2065ab1f63a81e61a51d5fa21c5c9f1b5a9c1a5899195696185493175290' +
+		'15508d144e8a134c8712498411478110457e0f437b0e41790d3f760c3d730a3b7009386d08366a073467063264' +
+		'053061'
+);
+
+/**
+ * Colour of a colormap at t ∈ [0, 1], as matplotlib picks it (`cmap(t)`: bin, no blending). Works for a
+ * 256-entry map and for a listed one such as `TAB10` (`cmap="tab10"`: ten equal bands).
+ */
 export function sampleColormap(colors: string[], t: number): string {
 	const n = colors.length;
 	const i = Number.isNaN(t) ? 0 : Math.min(n - 1, Math.max(0, Math.floor(t * n)));

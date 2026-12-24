@@ -65,7 +65,11 @@ const apis = [
 	'Series.abs',
 	'Series.max',
 	'Series.min',
-	'Series.median'
+	'Series.median',
+	'Series.idxmax',
+	'DataFrame.idxmax',
+	'DataFrame.loc',
+	'api.typing.SeriesGroupBy.first'
 ] as const;
 
 const guides = {
