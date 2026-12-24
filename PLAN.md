@@ -257,7 +257,16 @@ One item per module, each with one example first (more go to the backlog below).
       (matplotlib, plotly) and Altair's `sort`, `vega.ts` too; four corpus specs, crosscheck green.
       Found on the way: at its default height (450 px) plotly.js labels only every second of the 25
       species (`height=650` shows all; a TryThis task)
-- [ ] `choosing/distribution`, `relationship`, `composition`, `change-over-time`, `chart-chooser`
+- [x] `choosing/distribution`: the wings of the two whitethroats (265 birds, no species attached) as
+      strip plot, histogram (`discrete=True`), density (seaborn's KDE), box plot and ECDF, stacked on
+      one x axis; four questions (typical value, one group or two, share below 68 mm, every bird), you
+      pick the chart that answers each (`questions.ts`, `whitethroats.ts`). The trap: the box plot
+      answers "typical" fastest (median 70 mm), but there are two humps (Lesser 65, Common 72 mm).
+      Python: one seaborn figure with five Axes (`sharex=True`), pinned against whitethroats.ts (KDE
+      grid to 1e-9, box stats, histogram bars); TryThis (`hue="species"`, `bw_adjust=2` → one peak at
+      71 mm, `y="species"` → two boxes) pinned in .venv. One library on purpose: the grammar engine
+      has no box, density or ECDF marks yet
+- [ ] `choosing/relationship`, `composition`, `change-over-time`, `chart-chooser`
 - [ ] `perception/preattentive`, `bars-start-at-zero`, `aspect-ratio`, `overplotting`
 - [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
       `contrast-and-labels`
@@ -283,6 +292,9 @@ One item per module, each with one example first (more go to the backlog below).
 
 - `perception/encoding-ranking`: a "length vs position" pair as a second experiment (stacked bars: compare
   the middle segments); slope (two lines) as a sixth encoding; a 3D pie as the worst case (chapter 10 link)
+- `choosing/distribution`: a violin as a sixth view; the same five views for the robin's mass with
+  the 192 g decimal slip (what an outlier does to each); the four libraries side by side once the
+  engine has box/density marks
 - `choosing/comparison`: a dot plot (Cleveland) next to the bars, without the zero; grouped vs. stacked
   bars for two factors (age within species); top 10 + "other"
 - gg engine: horizontal stacked bars and `sort` with colour, size and shape channels, `timeUnit` (captures per month), area and box-plot

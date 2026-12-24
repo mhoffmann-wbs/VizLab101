@@ -23,7 +23,8 @@ const apis = [
 	'axes.Axes.set_ylabel',
 	'axes.Axes.legend',
 	'axes.Axes.annotate',
-	'figure.Figure.savefig'
+	'figure.Figure.savefig',
+	'figure.Figure.tight_layout'
 ] as const;
 
 const guides = {
