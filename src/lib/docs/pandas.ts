@@ -16,6 +16,7 @@ const apis = [
 	'DataFrame.boxplot',
 	'DataFrame.corr',
 	'DataFrame.round',
+	'DataFrame.nsmallest',
 	'Series.plot',
 	'Series.value_counts',
 	'Series.sort_index',

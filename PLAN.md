@@ -232,7 +232,12 @@ One item per module, each with one example first (more go to the backlog below).
       for every leave-one-out). Python: `groupby().agg(["mean", "std"])`, grouped `corr`, seaborn
       `lmplot(col="net", col_wrap=2, ci=None)`. Found on the way: in A it is the 13 kn morning, not the
       calmest, that moves r most (0.82 → 0.89)
-- [ ] `why-look/first-look`
+- [x] `why-look/first-look`: `describe()` next to `df.hist()` for `wing_mm` / `mass_g`, bins 5–80 (pandas
+      default 10, pinned), with the describe numbers drawn as a strip under the histogram (`describe.ts`,
+      pinned against pandas). The text shows what each view misses: describe hides the thrushes' second
+      hump (all above q3), the histogram hides the swapped 8.2 mm wing and the 192 g robin (bars one bird
+      tall; only the axis reaching 200 gives the robin away). Found on the way: figspec leaves out empty
+      histogram bins (matplotlib draws no patch there)
 - [ ] `why-look/questions-to-charts`
 - [ ] `choosing/comparison`, `distribution`, `relationship`, `composition`, `change-over-time`,
       `chart-chooser`
@@ -252,6 +257,8 @@ One item per module, each with one example first (more go to the backlog below).
 
 ## Additional examples (backlog)
 
+- `why-look/first-look`: `df.plot.box()` as a third view; a log count axis that makes the one-bird bars
+  visible; `describe(include="all")` for the text columns
 - `why-look/same-stats`: the Datasaurus Dozen (same stats, a dinosaur among them) as a second puzzle;
   drag a point and watch r and the line follow; `describe()` of the four nets side by side
 
