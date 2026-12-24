@@ -279,7 +279,19 @@ One item per module, each with one example first (more go to the backlog below).
       already reverses `category_orders` on a y axis (first on top), so no `autorange="reversed"`
       there; Vega's density with `steps=n` gives n + 1 points; seaborn's KDE x axis keeps its 5 %
       margins (only y sticks to 0)
-- [ ] `choosing/relationship`, `composition`, `change-over-time`, `chart-chooser`
+- [x] `choosing/relationship`: wing against mass for 537 robins and 81 redstarts (`birds.ts`; the
+      192 g robin, a decimal slip, left out with `mass_g < 100`). Lesson: you pick the birds (robins,
+      redstarts, both), colour (and shape) by species, and the trend lines (none, one for all, one per
+      species); a table gives each line's r and slope (`summarise` from same-stats). Simpson's paradox:
+      each species rises (+0.34 / +0.32 g per mm, r 0.47 / 0.50), one line through both falls (−0.08,
+      r −0.15), because redstarts have longer wings but lighter bodies. Python: seaborn `regplot`
+      (`ci=None`) side by side, one line for all vs. one per species, slopes pinned to 1e-9 against
+      birds.ts; TryThis (drop the filter → r −0.04 / 0.09, swapped axes → 0.64 mm per g, `lmplot` with
+      `hue` and `markers`) pinned in .venv. Then the scatter coloured by species in all four libraries
+      (`LibraryPanels`, codegen of `spec`). For that the engine learned a second filter kind, `lt`
+      (`df[df[field] < lt]`), and a list of filters applied in order (`filtersOf`); corpus spec
+      `scatterFiltered`
+- [ ] `choosing/composition`, `change-over-time`, `chart-chooser`
 - [ ] `perception/preattentive`, `bars-start-at-zero`, `aspect-ratio`, `overplotting`
 - [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
       `contrast-and-labels`
@@ -310,6 +322,12 @@ One item per module, each with one example first (more go to the backlog below).
   (decimal masses) to show the quartile rules side by side
 - `choosing/comparison`: a dot plot (Cleveland) next to the bars, without the zero; grouped vs. stacked
   bars for two factors (age within species); top 10 + "other"
+- `choosing/relationship`: fat score (0–8) against mass, where the dots stack in columns (strip or box
+  per fat class instead); the same paradox for wing vs. mass across all 25 species (r 0.94, driven by
+  the thrushes); the swapped willow warbler as the one dot far off both clouds
+- gg engine: a regression line layer (matplotlib `np.polyfit`, seaborn `regplot`/`lmplot`, plotly
+  `trendline="ols"` needs statsmodels, Altair `transform_regression`), so the per-species lines can go
+  into the four-library panel too
 - gg engine: density/ECDF with colour (hue) and facets; a single box without groups; violins;
   horizontal stacked bars and `sort` with colour, size and shape channels, `timeUnit` (captures per month), area and box-plot
   marks, facets for aggregated bars and heatmaps, row facets

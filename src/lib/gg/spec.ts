@@ -44,8 +44,8 @@ export interface ColorChannel extends Channel {
 
 export interface ChartSpec {
 	table: TableName;
-	/** Keep only rows whose `field` is one of `oneOf` (`df[df[field].isin(oneOf)]`). */
-	filter?: { field: string; oneOf: (string | number)[] };
+	/** Keep only the rows that pass every filter, applied in order. */
+	filter?: Filter | Filter[];
 	mark: MarkType;
 	x: PositionChannel;
 	y: PositionChannel;
@@ -54,6 +54,16 @@ export interface ChartSpec {
 	column?: Channel;
 	title?: string;
 }
+
+/**
+ * A row filter: `field` is one of `oneOf` (`df[df[field].isin(oneOf)]`), or below `lt`
+ * (`df[df[field] < lt]`; a missing value is dropped, as pandas compares NaN as False).
+ */
+export type Filter = { field: string; oneOf: (string | number)[] } | { field: string; lt: number };
+
+/** The spec's filters as a list. */
+export const filtersOf = (spec: ChartSpec): Filter[] =>
+	spec.filter ? (Array.isArray(spec.filter) ? spec.filter : [spec.filter]) : [];
 
 export const isDiscrete = (c: Channel) => c.type === 'nominal' || c.type === 'ordinal';
 

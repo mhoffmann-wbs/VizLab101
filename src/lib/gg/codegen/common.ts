@@ -1,7 +1,14 @@
 // Pieces every library's code shares: Python literals, reading the table, the filter, and the pandas
 // aggregation that matplotlib, seaborn and plotly need before drawing (Altair aggregates in the spec).
 import { binEdges, rowsOf } from '../render.ts';
-import { barChannels, defaultTitle, temporalFields, yTitle, type ChartSpec } from '../spec.ts';
+import {
+	barChannels,
+	defaultTitle,
+	filtersOf,
+	temporalFields,
+	yTitle,
+	type ChartSpec
+} from '../spec.ts';
 
 export type Library = 'matplotlib' | 'seaborn' | 'plotly' | 'altair';
 
@@ -33,8 +40,12 @@ export function preamble(spec: ChartSpec, imports: string[]): string[] {
 		'',
 		`${df} = pd.read_csv("${spec.table}.csv"${parse})`
 	];
-	if (spec.filter)
-		lines.push(`${df} = ${df}[${col(df, spec.filter.field)}.isin(${py(spec.filter.oneOf)})]`);
+	for (const f of filtersOf(spec))
+		lines.push(
+			'oneOf' in f
+				? `${df} = ${df}[${col(df, f.field)}.isin(${py(f.oneOf)})]`
+				: `${df} = ${df}[${col(df, f.field)} < ${py(f.lt)}]`
+		);
 	return lines;
 }
 

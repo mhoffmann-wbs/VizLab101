@@ -10,6 +10,7 @@ import { scaleLinear, scaleLog } from 'd3';
 import {
 	barChannels,
 	defaultTitle,
+	filtersOf,
 	isDiscrete,
 	isHorizontal,
 	validate,
@@ -117,8 +118,13 @@ export function rowsOf(spec: ChartSpec): Row[] {
 			})
 		)
 	);
-	const f = spec.filter;
-	if (f) rows = rows.filter((r) => f.oneOf.includes(r[f.field] as string | number));
+	for (const f of filtersOf(spec))
+		rows = rows.filter((r) => {
+			const v = r[f.field];
+			return 'oneOf' in f
+				? f.oneOf.includes(v as string | number)
+				: typeof v === 'number' && v < f.lt;
+		});
 	return rows;
 }
 

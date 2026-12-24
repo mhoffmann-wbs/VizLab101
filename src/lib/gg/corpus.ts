@@ -20,6 +20,18 @@ export const corpus: Record<string, ChartSpec> = {
 		color: { field: 'species', type: 'nominal' },
 		title: 'Wing and mass of three warblers'
 	},
+	// Two filters: the species, then the masses below 100 g (drops the 192 g robin, a decimal slip).
+	scatterFiltered: {
+		table: 'captures',
+		filter: [
+			{ field: 'species', oneOf: ['ROBIN', 'REDST'] },
+			{ field: 'mass_g', lt: 100 }
+		],
+		mark: 'point',
+		x: { field: 'wing_mm', type: 'quantitative', scale: { zero: false } },
+		y: { field: 'mass_g', type: 'quantitative', scale: { zero: false } },
+		color: { field: 'species', type: 'nominal' }
+	},
 	scatterLogMass: {
 		table: 'captures',
 		mark: 'point',
