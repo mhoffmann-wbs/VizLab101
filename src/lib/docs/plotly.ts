@@ -13,6 +13,7 @@ const apis = [
 	'express.bar',
 	'express.box',
 	'express.ecdf',
+	'express.imshow',
 	'graph_objects.Figure',
 	'graph_objects.Figure#update_layout',
 	'graph_objects.Figure#update_xaxes',

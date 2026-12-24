@@ -50,7 +50,13 @@ const apis = [
 	'api.typing.Rolling.mean',
 	'Series.nlargest',
 	'DataFrame.asfreq',
-	'Series.dt.normalize'
+	'Series.dt.normalize',
+	'api.types.is_datetime64_any_dtype',
+	'api.types.is_numeric_dtype',
+	'Series.nunique',
+	'DataFrame.nunique',
+	'DataFrame.apply',
+	'Series.astype'
 ] as const;
 
 const guides = {

@@ -323,7 +323,22 @@ One item per module, each with one example first (more go to the backlog below).
       `groupby` has 238 points, not 246: of the 8 missing days, 6 had every net closed in heavy rain
       and 2 (23 June, 9 July) had open nets and no bird, so a 0 is right for two and "not measured"
       for six
-- [ ] `choosing/chart-chooser`
+- [x] `choosing/chart-chooser`: pick one or two of five captures columns (`wing_mm`, `mass_g`: number;
+      `net_id`, `strategy`: category; `caught_at`: date); their kinds give two or three candidate
+      charts (`chooser.ts`, 35 engine specs over all choices), each drawn with `GGChart`, with the
+      kind of question it answers and a watch-out. A "your question" switch frames the candidates
+      that answer another kind, and says what the question needs when none fits (`NEEDS`, tested
+      against every choice: comparison a category without a date, distribution one number,
+      relationship two numbers, composition two categories or category + date, change a date).
+      Python: a `kind()` function from dtype and `nunique` (> 20 distinct values → number), pinned;
+      it gets `capture_id` (an id) and `fat` (ordered classes) wrong, which the text discusses;
+      TryThis `> 5` makes `fat` a number. Then the heat map of nets × strategies in all four
+      libraries (first heat map in a panel; N01 short-distance 573, only the reed nets N07–N09 catch
+      more long- than short-distance migrants, 91 % warblers; TryThis `annot=True, fmt="d"`).
+      The crosscheck moved into `gg/crosscheck.ts` (`crosscheck(title, specs)`), so a module test runs
+      its own specs through it: all 35 candidates pass in every library that writes them. Found on the
+      way: the density x tolerance was relative to each x and failed for a grid crossing 0 (the
+      swapped 8.2 mm wing); it is now relative to the grid's size
 - [ ] `perception/preattentive`, `bars-start-at-zero`, `aspect-ratio`, `overplotting`
 - [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
       `contrast-and-labels`
@@ -356,6 +371,9 @@ One item per module, each with one example first (more go to the backlog below).
   every net was closed); weekly sums as bars next to the 7-day line (where the week boundaries fall);
   time of day (captures per hour after sunrise) as a second time axis; Altair's `transform_window` for
   the rolling mean in the browser
+- `choosing/chart-chooser`: more columns (`fat` as an ordered category, `age`, `species` with 25
+  categories → top 10 + other); a reverse round (here is a chart: which columns and which question?);
+  hand the chosen candidate to the chart builder (Phase 5)
 - `choosing/comparison`: a dot plot (Cleveland) next to the bars, without the zero; grouped vs. stacked
   bars for two factors (age within species); top 10 + "other"
 - `choosing/relationship`: fat score (0–8) against mass, where the dots stack in columns (strip or box

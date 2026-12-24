@@ -18,6 +18,9 @@ const apis = [
 	'axes.Axes.pie',
 	'axes.Axes.boxplot',
 	'axes.Axes.ecdf',
+	'axes.Axes.imshow',
+	'axes.Axes.set_xticks',
+	'axes.Axes.set_yticks',
 	'axes.Axes.set_title',
 	'axes.Axes.tick_params',
 	'axes.Axes.set_xlabel',
@@ -26,6 +29,7 @@ const apis = [
 	'axes.Axes.legend',
 	'axes.Axes.annotate',
 	'figure.Figure.savefig',
+	'figure.Figure.colorbar',
 	'figure.Figure.tight_layout'
 ] as const;
 

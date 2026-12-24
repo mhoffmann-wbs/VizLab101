@@ -131,7 +131,8 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   (`python/figspec.ts`, `_lab_figspec`; on every figure the panel gets) summarises a real figure: marks with
   their numbers, axes, legend, panels, title. Altair's numbers come from rendering its spec headless
   (`gg/vega.ts`). `crosscheck.test.ts` runs every corpus spec (`corpus.ts`) in all four libraries in .venv and
-  compares figspec with render. Missions and the Chart Doctor compare charts by figspec, never by pixels. Add
+  compares figspec with render; a module test can run its own specs the same way with
+  `crosscheck(title, specs)` from `gg/crosscheck.ts`. Missions and the Chart Doctor compare charts by figspec, never by pixels. Add
   a corpus spec whenever the engine learns something; where libraries really differ (stack order, log of 0),
   `render.ts` follows the target style and says so in a comment.
 - **`src/lib/data/`**: `skerryholm.ts` generates the dataset (one source → visuals, CSVs for Pyodide, test

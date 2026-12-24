@@ -24,6 +24,7 @@ const guides = {
 	'marks/boxplot': { title: 'Box Plot', covers: ['mark_boxplot'] },
 	'marks/point': { title: 'Point', covers: ['mark_point'] },
 	'marks/line': { title: 'Line', covers: ['mark_line'] },
+	'marks/rect': { title: 'Rect', covers: ['mark_rect'] },
 	customization: { title: 'Customizing Visualizations', covers: ['properties'] },
 	'interactions/index': { title: 'Interactive Charts', covers: ['add_params'] }
 } as const;
