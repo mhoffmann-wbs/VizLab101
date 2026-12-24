@@ -161,3 +161,6 @@ export const SYMBOLS: Record<ShapeName, string> = {
 	diamond: 'diamond',
 	cross: 'cross'
 };
+
+/** "the plotting area 4.3 times as wide as high": the comment next to each library's sizing. */
+export const aspectNote = (aspect: number) => `the plotting area ${aspect} times as wide as high`;

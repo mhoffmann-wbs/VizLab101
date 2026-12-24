@@ -226,6 +226,11 @@ function compareStructure(fs: FigSpec, r: Rendered, lib: Library) {
 		fs.panels.map((p) => facetValue(p.title)),
 		'panels'
 	).toEqual(r.panels.map((p) => p.value ?? ''));
+	// The frame's shape: px and inches are rounded, so to within 1 %.
+	if (r.spec.aspect) {
+		expect(fs.aspect, 'aspect').toBeDefined();
+		expect(Math.abs(fs.aspect! / r.spec.aspect - 1), `aspect ${fs.aspect}`).toBeLessThan(0.01);
+	}
 }
 
 /**

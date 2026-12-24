@@ -3,6 +3,7 @@
 // ("Count of Records", "Mean of mass_g", "wing_mm (binned)") the code sets the spec's title.
 import {
 	defaultTitle,
+	plotSizes,
 	type ChartSpec,
 	type Channel,
 	type FieldType,
@@ -115,7 +116,14 @@ export function altair(spec: ChartSpec): Generated {
 			`shape=${channel('Shape', spec.shape, defaultTitle(spec.shape), [`scale=alt.Scale(range=${shapeList(spec, SYMBOLS)})`])}`
 		);
 	if (column) enc.push(`column=${channel('Column', column, column.title ?? column.field!)}`);
-	const props = spec.title ? `.properties(title=${py(spec.title)})` : '';
+	const propList: string[] = [];
+	if (spec.aspect) {
+		// width and height are the plotting area itself.
+		const { width, height } = plotSizes(spec.aspect).altair;
+		propList.push(`width=${width}`, `height=${height}`);
+	}
+	if (spec.title) propList.push(`title=${py(spec.title)}`);
+	const props = propList.length ? `.properties(${propList.join(', ')})` : '';
 	code.push(
 		'',
 		`alt.Chart(${dfName(spec)}).mark_${mark}().encode(`,

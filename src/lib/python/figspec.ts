@@ -64,6 +64,12 @@ export interface FigSpec {
 	panels: FigPanel[];
 	legend?: { title: string; entries: string[] };
 	colorbar?: { title: string };
+	/**
+	 * The plotting area's width / height, single-panel figures: matplotlib's Axes box as drawn,
+	 * plotly's when the layout sets width and height (minus the margins), Altair's when the chart
+	 * sets both.
+	 */
+	aspect?: number;
 }
 
 export const FIGSPEC_PY = String.raw`
@@ -370,6 +376,10 @@ def _fs_matplotlib(fig):
     if colorbars:
         cax = colorbars[0]
         out["colorbar"] = {"title": cax.get_ylabel() or cax.get_xlabel()}
+    if len(axes) == 1:
+        box = axes[0].get_position()
+        w, h = fig.get_size_inches()
+        out["aspect"] = float(box.width * w / (box.height * h))
     return out
 
 # ---- plotly ---------------------------------------------------------------------------------------
@@ -576,6 +586,9 @@ def _fs_plotly(fig):
     cb = layout.get("coloraxis", {}).get("colorbar")
     if cb is not None:
         out["colorbar"] = {"title": text(cb)}
+    if layout.get("width") and layout.get("height") and len(out.get("panels", [])) <= 1:
+        m = {"l": 80, "r": 80, "t": 100, "b": 80, **(layout.get("margin") or {})}
+        out["aspect"] = (layout["width"] - m["l"] - m["r"]) / (layout["height"] - m["t"] - m["b"])
     return out
 
 # ---- Altair (Vega-Lite) ---------------------------------------------------------------------------
@@ -646,6 +659,8 @@ def _fs_altair(chart):
     t = spec.get("title")
     if t:
         out["title"] = t.get("text") if isinstance(t, dict) else t
+    if isinstance(spec.get("width"), (int, float)) and isinstance(spec.get("height"), (int, float)) and not col:
+        out["aspect"] = spec["width"] / spec["height"]
     color = enc.get("color")
     if color:
         if color.get("type") in ("nominal", "ordinal"):

@@ -58,7 +58,13 @@ const apis = [
 	'DataFrame.nunique',
 	'DataFrame.apply',
 	'Series.astype',
-	'Index.astype'
+	'Index.astype',
+	'api.typing.Resampler.size',
+	'Series.diff',
+	'Series.abs',
+	'Series.max',
+	'Series.min',
+	'Series.median'
 ] as const;
 
 const guides = {

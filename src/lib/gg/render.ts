@@ -14,6 +14,7 @@ import {
 	filtersOf,
 	isDiscrete,
 	isHorizontal,
+	plotSizes,
 	SHAPES,
 	validate,
 	yTitle,
@@ -418,10 +419,12 @@ function continuousAxis(
 export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 	const errors = validate(spec);
 	if (errors.length) throw new Error(errors.join('; '));
+	// Altair's frame follows the spec's aspect ratio (its ticks depend on the frame's size).
+	const view = spec.aspect ? plotSizes(spec.aspect).altair : { width: 300, height: 300 };
 	const {
 		style = 'altair',
-		width = 300,
-		height = 300,
+		width = view.width,
+		height = view.height,
 		nbins = { x: 9, y: 9 },
 		quantiles = 'numpy'
 	} = opts;

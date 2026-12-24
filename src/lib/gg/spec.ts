@@ -92,7 +92,27 @@ export interface ChartSpec {
 	shape?: Channel;
 	/** Small multiples: one panel per value, side by side. */
 	column?: Channel;
+	/**
+	 * The plotting area's width divided by its height (the frame inside the axes, not the figure).
+	 * Each library is sized so it draws that frame: `plotSizes`. Without it each uses its default.
+	 */
+	aspect?: number;
 	title?: string;
+}
+
+/**
+ * The plotting area each library gets for an aspect ratio. matplotlib: `set_box_aspect` fixes the
+ * frame, a figure 8 inches wide and just tall enough for it keeps the white space small. plotly: the
+ * figure size in px, with margins set to plotly.js's defaults (80 left and right, 100 top, 80 bottom;
+ * plotly express changes the top one) around a 640 px wide frame. Altair: `width` and `height` are the frame itself (a 600 px wide one).
+ */
+export function plotSizes(aspect: number) {
+	const frame = Math.round(640 / aspect);
+	return {
+		matplotlib: { figsize: [8, Math.round((8 / aspect + 0.8) * 10) / 10] as [number, number] },
+		plotly: { width: 640 + 160, height: frame + 180, frame: [640, frame] as [number, number] },
+		altair: { width: 600, height: Math.round(600 / aspect) }
+	};
 }
 
 /**
@@ -164,6 +184,8 @@ export function validate(spec: ChartSpec): string[] {
 		if (c.sort && !(mark === 'bar' && isDiscrete(c) && other.aggregate && !color))
 			errors.push('sort: only on the categories of a bar chart without colour');
 	if (column && !isDiscrete(column)) errors.push('column must be nominal or ordinal');
+	if (spec.aspect !== undefined && !(spec.aspect > 0)) errors.push('aspect must be positive');
+	if (spec.aspect !== undefined && column) errors.push('aspect: no column facet');
 	if (shape && (mark !== 'point' || !color || shape.field !== color.field || !isDiscrete(shape)))
 		errors.push('shape: only on points, on the same (nominal) field as color');
 	if (shape && column) errors.push('shape: no column facet');
@@ -219,6 +241,7 @@ function validateDistribution(spec: ChartSpec): string[] {
 	if (x.sort || y.sort) errors.push(`${mark}: no sort`);
 	if (x.scale?.type === 'log') errors.push(`${mark}: no log scale`);
 	if (color || column || spec.shape) errors.push(`${mark}: no color, shape or column`);
+	if (spec.aspect !== undefined) errors.push(`${mark}: no aspect`);
 	if (mark === 'boxplot') {
 		if (!y.field || !isDiscrete(y) || y.aggregate)
 			errors.push('boxplot: y is the groups (nominal)');

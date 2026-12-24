@@ -1,7 +1,7 @@
 // ChartSpec → plotly express. Columns go onto channels (x=, y=, color=, facet_col=); pandas aggregates
 // first (px.bar draws the numbers it gets). Facet panels follow the data's order, so the code sorts
 // them; a numeric category would get a continuous axis, so the code asks for a category axis.
-import { barChannels, isHorizontal, type ChartSpec } from '../spec.ts';
+import { barChannels, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
 import {
 	aggregated,
 	binRange,
@@ -131,6 +131,13 @@ export function plotly(spec: ChartSpec): Generated {
 			'fig.update_yaxes(autorange="reversed")'
 		);
 	if (y.scale?.zero) after.push('fig.update_yaxes(rangemode="tozero")');
+	if (spec.aspect) {
+		const { width, height, frame } = plotSizes(spec.aspect).plotly;
+		after.push(
+			`# size and margins in px: a ${frame[0]} × ${frame[1]} px plotting area (plotly express changes the top margin)`,
+			`fig.update_layout(width=${width}, height=${height}, margin=dict(l=80, r=80, t=100, b=80))`
+		);
+	}
 
 	code.push('', `fig = px.${fn}(${source}, ${args.join(', ')})`, ...after, 'fig.show()');
 	return { ok: true, code: code.join('\n') };

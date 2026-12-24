@@ -72,6 +72,24 @@ export const corpus: Record<string, ChartSpec> = {
 		x: { field: 'date', type: 'temporal' },
 		y: { field: 'temp_c', type: 'quantitative' }
 	},
+	// The plotting area 4 times as wide as high (figure size, plotly margins, Altair width/height).
+	lineAspect: {
+		table: 'weather',
+		mark: 'line',
+		x: { field: 'date', type: 'temporal' },
+		y: { field: 'temp_c', type: 'quantitative' },
+		aspect: 4,
+		title: 'Temperature'
+	},
+	// A square frame, as for a scatter of two lengths.
+	scatterAspect: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: WARBLERS },
+		mark: 'point',
+		x: { field: 'wing_mm', type: 'quantitative', scale: { zero: false } },
+		y: { field: 'mass_g', type: 'quantitative', scale: { zero: false } },
+		aspect: 1
+	},
 	lineSum: {
 		table: 'effort',
 		mark: 'line',

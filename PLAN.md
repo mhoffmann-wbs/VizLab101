@@ -365,7 +365,25 @@ One item per module, each with one example first (more go to the backlog below).
       `right.set_ylim(bottom=0)`, seaborn `pointplot` (16.92), Altair `mark_point` keeps the 0 (0–22)
       until `zero=False` (17–20.5), all pinned. plotly's bar axis from 0 (0–21.22) was checked in the
       browser via `_fullLayout.yaxis.range`
-- [ ] `perception/aspect-ratio`, `overplotting`
+- [x] `perception/aspect-ratio`: captures per day as a centred 29-day mean (`banking.ts`, from
+      change-over-time's `days.ts`) in a frame you shape from 1 : 2 to 8 : 1 (log slider; the frame
+      keeps its shape inside the column). First a judgement in the tall frame: does autumn passage
+      build up or end faster? The end: 29 June (2.0 a day) → 2 October (56.1) in 95 days, +0.57 a day,
+      then to 13.8 by 1 November, −1.41 a day, 2.5 times as steep; the stretches stand at 78° / 85°
+      in the tall frame, 56° / 75° banked to 45° (Cleveland's median absolute slope in frame units:
+      1.52 : 1), 16° / 35° at 8 : 1, furthest apart (25°) at 3.6 : 1. A switch to the daily counts
+      (bank at 4.28 : 1). Python: banking in pandas (`diff().abs()` over the ranges, `median()`), three
+      matplotlib figures with `set_box_aspect` (median angles 72°, 45°, 11°), pinned; TryThis (daily
+      counts 4.28, 7-day mean 2.13) pinned in .venv. Then captures per day banked (4.3 : 1) in all four
+      libraries. For that the engine learned `aspect` (the plotting area's width / height, `plotSizes`):
+      matplotlib `figsize` + `set_box_aspect`, seaborn `set_size_inches` + `set_box_aspect`, plotly
+      `width`/`height` with the margins set, Altair `properties(width=, height=)` (render sizes
+      Altair's frame from it, so its ticks match); figspec reads each library's frame (`aspect`), the
+      crosscheck compares it to 1 %; corpus specs `lineAspect`, `scatterAspect`. Found on the way:
+      plotly express sets the top margin to 60 px when there is no title, so plotly's
+      `width`/`height` alone don't give a known frame (the code sets the margins; plotly.js drew
+      640 × 149 px, checked in the browser via `_fullLayout._size`)
+- [ ] `perception/overplotting`
 - [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
       `contrast-and-labels`
 
@@ -394,6 +412,11 @@ One item per module, each with one example first (more go to the backlog below).
   a target-absent answer as in the original experiment; the same search in a real chart (find the one
   net whose line rises among twelve, by colour vs. by dash style); a scatter where the redstarts are
   drawn first and the robins hide them
+- `perception/aspect-ratio`: Cleveland's sunspot-like two-scale banking (the daily counts and the
+  29-day mean as two banked charts, stacked); slope judgement as an experiment (two segments, which
+  is steeper, in frames of different shape, error by angle); `ax.set_aspect("equal")` where it is
+  right (nets on the island map, wing against tail in mm); banking by the average orientation instead
+  of the median
 - `perception/bars-start-at-zero`: the differences themselves as bars (mass above the fat-0 mean,
   from 0); a line chart of mean mass by hour after sunrise, where a cut axis is fine; a "lie factor"
   readout (Tufte); horizontal bars with a cut x axis

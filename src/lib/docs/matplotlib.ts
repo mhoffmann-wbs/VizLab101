@@ -26,11 +26,14 @@ const apis = [
 	'axes.Axes.set_xlabel',
 	'axes.Axes.set_ylabel',
 	'axes.Axes.set_ylim',
+	'axes.Axes.set_box_aspect',
+	'axes.Axes.set_aspect',
 	'axes.Axes.legend',
 	'axes.Axes.annotate',
 	'figure.Figure.savefig',
 	'figure.Figure.colorbar',
-	'figure.Figure.tight_layout'
+	'figure.Figure.tight_layout',
+	'figure.Figure.set_size_inches'
 ] as const;
 
 const guides = {

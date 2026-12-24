@@ -1,8 +1,9 @@
 // ChartSpec → matplotlib (object-oriented API). matplotlib knows no columns or aggregates: pandas
 // prepares the numbers, a loop over groups gives one artist per colour, labels are set by hand.
-import { barChannels, isHorizontal, type ChartSpec } from '../spec.ts';
+import { barChannels, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
 import {
 	aggregated,
+	aspectNote,
 	binRange,
 	col,
 	dfName,
@@ -159,6 +160,12 @@ export function matplotlib(spec: ChartSpec): Generated {
 		if (color) code.push(`ax.legend(title=${py(t.color!)})`);
 	}
 
+	if (spec.aspect) {
+		const [w, h] = plotSizes(spec.aspect).matplotlib.figsize;
+		const i = code.indexOf('fig, ax = plt.subplots()');
+		code[i] = `fig, ax = plt.subplots(figsize=(${w}, ${h}))`;
+		code.push(`ax.set_box_aspect(1 / ${spec.aspect})  # ${aspectNote(spec.aspect)}`);
+	}
 	if (!column) {
 		if (x.scale?.type === 'log') code.push('ax.set_xscale("log")');
 		if (y.scale?.type === 'log') code.push('ax.set_yscale("log")');

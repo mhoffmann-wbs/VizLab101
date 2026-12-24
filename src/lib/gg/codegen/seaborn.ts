@@ -2,9 +2,10 @@
 // figure-level function (relplot, displot), which returns a FacetGrid `g`. Where seaborn's default
 // differs from the spec (error bars on barplot, "Count" with a capital C, category order) the code
 // says so explicitly.
-import { barChannels, isHorizontal, type ChartSpec } from '../spec.ts';
+import { barChannels, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
 import {
 	aggregated,
+	aspectNote,
 	binRange,
 	col,
 	dfName,
@@ -102,6 +103,13 @@ export function seaborn(spec: ChartSpec): Generated {
 	if (x.field && t.x !== x.field) setLabelAfter(code, grid, 'x', t.x);
 	if (mark !== 'line' && y.field && !y.aggregate && t.y !== y.field)
 		setLabelAfter(code, grid, 'y', t.y);
+	if (spec.aspect) {
+		const [w, h] = plotSizes(spec.aspect).matplotlib.figsize;
+		code.push(
+			`ax.figure.set_size_inches(${w}, ${h})`,
+			`ax.set_box_aspect(1 / ${spec.aspect})  # ${aspectNote(spec.aspect)}`
+		);
+	}
 	const target = grid ? 'g' : 'ax';
 	if (x.scale?.type === 'log') code.push(`${target}.set(xscale="log")`);
 	if (y.scale?.type === 'log') code.push(`${target}.set(yscale="log")`);
