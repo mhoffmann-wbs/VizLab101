@@ -22,6 +22,7 @@ const apis = [
 	'axes.Axes.tick_params',
 	'axes.Axes.set_xlabel',
 	'axes.Axes.set_ylabel',
+	'axes.Axes.set_ylim',
 	'axes.Axes.legend',
 	'axes.Axes.annotate',
 	'figure.Figure.savefig',

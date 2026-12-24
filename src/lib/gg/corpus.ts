@@ -138,6 +138,27 @@ export const corpus: Record<string, ChartSpec> = {
 		y: { aggregate: 'count', type: 'quantitative' },
 		color: { field: 'age', type: 'nominal' }
 	},
+	// A looked-up column (strategy from species) and a derived one (the month of caught_at), stacked.
+	barStackedMonth: {
+		table: 'captures',
+		lookup: { table: 'species', on: 'species', key: 'code', field: 'strategy' },
+		derive: { as: 'month', month: 'caught_at' },
+		mark: 'bar',
+		x: { field: 'month', type: 'ordinal' },
+		y: { aggregate: 'count', type: 'quantitative' },
+		color: { field: 'strategy', type: 'nominal' }
+	},
+	// 100 % stacked: each month's bar as shares of its captures.
+	barNormalized: {
+		table: 'captures',
+		lookup: { table: 'species', on: 'species', key: 'code', field: 'strategy' },
+		derive: { as: 'month', month: 'caught_at' },
+		mark: 'bar',
+		x: { field: 'month', type: 'ordinal' },
+		y: { aggregate: 'count', type: 'quantitative', stack: 'normalize' },
+		color: { field: 'strategy', type: 'nominal' },
+		title: 'Captures per month by strategy'
+	},
 	histogram: {
 		table: 'captures',
 		filter: { field: 'species', oneOf: WARBLERS },

@@ -90,6 +90,12 @@ export function plotly(spec: ChartSpec): Generated {
 		}
 	}
 	if (color) args.push(`color=${py(color.field!)}`);
+	// Stacked bars: plotly orders the colours (bottom to top) and the bars as they first appear in the
+	// data, and a colour missing from the first bar comes last: sort both.
+	if (color && fn === 'bar') {
+		const sortedOf = (f: string) => `${py(f)}: sorted(${col(source, f)}.unique())`;
+		args.push(`category_orders={${sortedOf(x.field!)}, ${sortedOf(color.field!)}}`);
+	}
 	if (column) {
 		args.push(`facet_col=${py(column.field!)}`);
 		args.push(

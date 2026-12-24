@@ -118,6 +118,20 @@ export function rowsOf(spec: ChartSpec): Row[] {
 			})
 		)
 	);
+	const lk = spec.lookup;
+	if (lk) {
+		const other = skerryholm.find((d) => d.name === lk.table)!;
+		const [ik, iv] = [lk.key, lk.field].map((n) => other.columns.findIndex((c) => c.name === n));
+		const map = new Map(other.rows.map((r) => [r[ik], r[iv]]));
+		for (const r of rows) r[lk.field] = map.get(r[lk.on] as Cell) ?? null;
+	}
+	const dv = spec.derive;
+	if (dv)
+		for (const r of rows) {
+			const v = r[dv.month];
+			const d = v instanceof Date ? v : typeof v === 'string' ? parseUtc(v) : null;
+			r[dv.as] = d ? d.getUTCMonth() + 1 : null;
+		}
 	for (const f of filtersOf(spec))
 		rows = rows.filter((r) => {
 			const v = r[f.field];
@@ -303,7 +317,7 @@ function panelOf(
 		const sortedGroups = color ? sortedKeys(rows.map((r) => r[color.field!])) : [undefined];
 		const groups = style === 'altair' ? [...sortedGroups].reverse() : sortedGroups;
 		for (const c of cats) {
-			let base = 0;
+			const segs: { g: string | undefined; v: number }[] = [];
 			for (const g of groups) {
 				const rs = rows.filter(
 					(r) => key(r[cat.field!]) === c && (g === undefined || key(r[color!.field!]) === g)
@@ -313,8 +327,14 @@ function panelOf(
 					val.aggregate!,
 					rs.map((r) => (val.field ? num(r[val.field]) : null))
 				);
-				panel.bars.push({ x: c, y0: base, y1: base + v, group: g });
-				base += v;
+				segs.push({ g, v });
+			}
+			// stack: 'normalize' divides each segment by its bar's total (shares that sum to 1).
+			const total = val.stack === 'normalize' ? segs.reduce((a, d) => a + d.v, 0) : 1;
+			let base = 0;
+			for (const { g, v } of segs) {
+				panel.bars.push({ x: c, y0: base, y1: base + v / total, group: g });
+				base += v / total;
 			}
 		}
 	} else if (mark === 'rect') {
@@ -456,6 +476,11 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 		? band(y)
 		: continuousAxis(y, all.y, style, height, nbins.y, ySticky, false, blank);
 	yAxis.title = yTitle(spec);
+	// 100 % stacked bars: matplotlib's code sets the limits to the shares' range, 0 to 1.
+	if (y.stack === 'normalize' && style === 'matplotlib') {
+		yAxis.domain = [0, 1];
+		yAxis.ticks = mplTicks(0, 1, { nbins: nbins.y });
+	}
 
 	const out: Rendered = {
 		spec,

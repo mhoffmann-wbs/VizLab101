@@ -34,7 +34,16 @@ const apis = [
 	'api.typing.SeriesGroupBy.corr',
 	'api.typing.SeriesGroupBy.sum',
 	'Series.round',
-	'to_datetime'
+	'to_datetime',
+	'crosstab',
+	'Series.map',
+	'Series.dt.month',
+	'DataFrame.set_index',
+	'DataFrame.astype',
+	'DataFrame.unstack',
+	'DataFrame.div',
+	'DataFrame.sum',
+	'api.typing.SeriesGroupBy.transform'
 ] as const;
 
 const guides = {

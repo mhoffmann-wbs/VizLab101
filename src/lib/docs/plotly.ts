@@ -15,6 +15,7 @@ const apis = [
 	'express.ecdf',
 	'graph_objects.Figure',
 	'graph_objects.Figure#update_layout',
+	'graph_objects.Figure#update_xaxes',
 	'graph_objects.Figure#update_yaxes',
 	'graph_objects.Figure#update_traces',
 	'graph_objects.Figure#add_annotation'

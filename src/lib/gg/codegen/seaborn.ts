@@ -8,6 +8,7 @@ import {
 	binRange,
 	col,
 	dfName,
+	numericField,
 	preamble,
 	py,
 	sortValues,
@@ -59,8 +60,12 @@ export function seaborn(spec: ChartSpec): Generated {
 		setLabel('y', t.y); // histplot says "Count"
 	} else if (mark === 'bar' && color) {
 		// Stacked: histplot counts (or sums with weights=) per category; it keeps the data's order.
+		// Numbers as text, or histplot would bin them; multiple="fill" scales each bar to 1.
 		const weights = y.aggregate === 'sum' ? `, weights=${py(y.field!)}` : '';
-		call = `ax = sns.histplot(${df}.sort_values(${py(x.field!)}), x=${py(x.field!)}${hue}${weights}, multiple="stack", shrink=0.8)`;
+		const asText = numericField(spec, x.field!) ? `.astype({${py(x.field!)}: str})` : '';
+		const multiple = y.stack === 'normalize' ? 'fill' : 'stack';
+		const hueOrder = `, hue_order=sorted(${col(df, color.field!)}.dropna().unique(), reverse=True)`;
+		call = `ax = sns.histplot(${df}.sort_values(${py(x.field!)})${asText}, x=${py(x.field!)}${hue}${hueOrder}${weights}, multiple="${multiple}", shrink=0.8)`;
 		setLabel('y', t.y);
 	} else if (mark === 'bar') {
 		const { cat, val } = barChannels(spec);
@@ -111,8 +116,12 @@ function setLabelAfter(code: string[], grid: boolean, axis: 'x' | 'y', text: str
 /** Comments for options a reader wouldn't guess from seaborn's defaults. */
 function notes(call: string): string[] {
 	const out: string[] = [];
-	if (call.includes('order=sorted('))
+	if (call.includes(', order=sorted('))
 		out.push('# seaborn orders categories as they appear in the data: sort them');
+	if (call.includes('reverse=True'))
+		out.push(
+			'# histplot stacks the first hue level on top: reverse the order to put it at the bottom'
+		);
 	if (call.includes('errorbar=None'))
 		out.push('# without errorbar=None seaborn adds a 95 % confidence interval');
 	return out;

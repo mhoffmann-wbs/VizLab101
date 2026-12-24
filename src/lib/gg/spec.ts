@@ -31,6 +31,11 @@ export interface PositionChannel extends Channel {
 	bin?: { step: number; start?: number };
 	scale?: { type?: 'linear' | 'log'; zero?: boolean };
 	/**
+	 * Stacked bars (colour), on the value channel: `normalize` scales each bar to 1, so the segments
+	 * show shares of the bar (a 100 % stacked bar).
+	 */
+	stack?: 'normalize';
+	/**
 	 * Bar charts, on the category channel: order the bars by their value instead of by name
 	 * (descending: the largest first, i.e. left, or at the top of horizontal bars).
 	 */
@@ -42,8 +47,28 @@ export interface ColorChannel extends Channel {
 	aggregate?: Aggregate;
 }
 
+/**
+ * A column looked up in another table by key, as `df[field] = df[on].map(other.set_index(key)[field])`:
+ * e.g. each capture's `strategy` from `species` (captures.species = species.code).
+ */
+export interface Lookup {
+	table: TableName;
+	on: string;
+	key: string;
+	field: string;
+}
+
+/** A column computed from a date column: its month, 1–12 (`df[as] = df[month].dt.month`). */
+export interface Derived {
+	as: string;
+	month: string;
+}
+
 export interface ChartSpec {
 	table: TableName;
+	/** Added before the filters: a column from another table, then a computed one. */
+	lookup?: Lookup;
+	derive?: Derived;
 	/** Keep only the rows that pass every filter, applied in order. */
 	filter?: Filter | Filter[];
 	mark: MarkType;
@@ -87,8 +112,9 @@ export function barChannels(spec: ChartSpec): { cat: PositionChannel; val: Posit
  * The title an axis or legend shows unless the spec sets one: the field name, "count" for a count, the
  * field name for any other aggregate (so `mean(mass_g)` reads "mass_g", as seaborn and plotly label it).
  */
-export function defaultTitle(c: Channel & { aggregate?: Aggregate }): string {
+export function defaultTitle(c: Channel & { aggregate?: Aggregate; stack?: 'normalize' }): string {
 	if (c.title) return c.title;
+	if (c.stack === 'normalize') return 'share';
 	if (c.aggregate === 'count') return 'count';
 	return c.field ?? '';
 }
@@ -110,6 +136,7 @@ export function validate(spec: ChartSpec): string[] {
 	need(color, 'color');
 	need(column, 'column');
 	if (x.aggregate && y.aggregate) errors.push('aggregate on one axis only');
+	if (x.stack || (y.stack && mark !== 'bar')) errors.push('stack: on y of a vertical bar chart');
 	if (x.aggregate && mark !== 'bar')
 		errors.push('aggregate goes on y (x only for horizontal bars)');
 	if (y.bin) errors.push('bin goes on x');
@@ -152,6 +179,7 @@ export function validate(spec: ChartSpec): string[] {
 				if (!y.aggregate) errors.push('bar: y needs an aggregate');
 				if (color && !(y.aggregate === 'count' || y.aggregate === 'sum'))
 					errors.push('bar: stacking needs count or sum');
+				if (y.stack && !color) errors.push('stack: only on bars with color');
 				if (column) errors.push('bar: no column facet');
 			}
 			break;
@@ -187,7 +215,9 @@ export function fieldsOf(spec: ChartSpec): string[] {
 	return [...new Set(fs.filter((f): f is string => !!f))];
 }
 
-/** Temporal fields: read with `parse_dates` in pandas, as Date in the page. */
+/** Temporal fields: read with `parse_dates` in pandas, as Date in the page (and a derive's date). */
 export function temporalFields(spec: ChartSpec): string[] {
-	return [spec.x, spec.y].filter((c) => c.type === 'temporal' && c.field).map((c) => c.field!);
+	const fs = [spec.x, spec.y].filter((c) => c.type === 'temporal' && c.field).map((c) => c.field!);
+	if (spec.derive && !fs.includes(spec.derive.month)) fs.push(spec.derive.month);
+	return fs;
 }

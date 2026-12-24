@@ -291,7 +291,23 @@ One item per module, each with one example first (more go to the backlog below).
       (`LibraryPanels`, codegen of `spec`). For that the engine learned a second filter kind, `lt`
       (`df[df[field] < lt]`), and a list of filters applied in order (`filtersOf`); corpus spec
       `scatterFiltered`
-- [ ] `choosing/composition`, `change-over-time`, `chart-chooser`
+- [x] `choosing/composition`: captures per month by migration strategy (`months.ts`, counts from the
+      engine's render) as stacked, 100 % stacked and grouped bars; three questions (busiest month →
+      stacked, October 1,394; residents above half → 100 %, June 66 % and July 65 %; short-distance in
+      April or September → grouped, 444 vs 530, segments floating from 89 and 414). You switch the
+      layout and click the month; the verdict names the layout that answers it at a glance. Python:
+      seaborn `histplot` with `multiple="stack" / "fill" / "dodge"` in one figure, every bar pinned
+      against months.ts, `crosstab` printed; TryThis (`normalize="index"`, `"layer"`, Altair without
+      `stack="normalize"`) pinned in .venv. Then the 100 % bars in all four libraries (`LibraryPanels`).
+      The engine learned for this: `lookup` (a column from another table, `Series.map` on
+      `set_index`), `derive` (the month of a date, `.dt.month`) and `stack: 'normalize'` (matplotlib
+      `div` by row sums + `set_ylim(0, 1)`, seaborn `multiple="fill"`, plotly shares in pandas, Altair
+      `stack="normalize"`); two corpus specs. Found on the way: seaborn's histplot stacks the first hue
+      level on top (the code reverses `hue_order`); plotly stacks colours and orders bars as they first
+      appear in the data (a colour missing from the first bar goes last: `category_orders` for both);
+      figspec now reads categories of shared Axes from the axis's unit mapping (`sharex` hides the
+      inner tick labels)
+- [ ] `choosing/change-over-time`, `chart-chooser`
 - [ ] `perception/preattentive`, `bars-start-at-zero`, `aspect-ratio`, `overplotting`
 - [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
       `contrast-and-labels`
@@ -325,6 +341,10 @@ One item per module, each with one example first (more go to the backlog below).
 - `choosing/relationship`: fat score (0–8) against mass, where the dots stack in columns (strip or box
   per fat class instead); the same paradox for wing vs. mass across all 25 species (r 0.94, driven by
   the thrushes); the swapped willow warbler as the one dot far off both clouds
+- `choosing/composition`: one pie vs. one stacked bar vs. three bars for the year (58 / 34 / 8 %);
+  totals as labels on the 100 % bars; the same months by habitat (nets) instead of strategy
+- gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
+  third layout can go into the four-library panel too
 - gg engine: a regression line layer (matplotlib `np.polyfit`, seaborn `regplot`/`lmplot`, plotly
   `trendline="ols"` needs statsmodels, Altair `transform_regression`), so the per-species lines can go
   into the four-library panel too

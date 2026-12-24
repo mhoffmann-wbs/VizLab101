@@ -91,6 +91,9 @@ export function matplotlib(spec: ChartSpec): Generated {
 		if (color) {
 			code.push(
 				`table = ${df}.groupby([${py(x.field!)}, ${py(color.field!)}])${value}.unstack(fill_value=0)`,
+				...(y.stack === 'normalize'
+					? ['table = table.div(table.sum(axis=1), axis=0)  # each bar as shares that sum to 1']
+					: []),
 				'',
 				'fig, ax = plt.subplots()',
 				'bottom = 0',
@@ -113,6 +116,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 			else code.push(`ax.bar(values.index${asText}, values.values)`);
 		}
 		code.push(`ax.set_xlabel(${py(t.x)})`, `ax.set_ylabel(${py(t.y)})`);
+		if (y.stack === 'normalize') code.push('ax.set_ylim(0, 1)');
 	} else if (mark === 'rect') {
 		const c = spec.color!;
 		const table =

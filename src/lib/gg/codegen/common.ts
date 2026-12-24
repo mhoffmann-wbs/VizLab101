@@ -40,6 +40,14 @@ export function preamble(spec: ChartSpec, imports: string[]): string[] {
 		'',
 		`${df} = pd.read_csv("${spec.table}.csv"${parse})`
 	];
+	const lk = spec.lookup;
+	if (lk)
+		lines.push(
+			`${lk.table} = pd.read_csv("${lk.table}.csv")`,
+			`${col(df, lk.field)} = ${col(df, lk.on)}.map(${lk.table}.set_index(${py(lk.key)})[${py(lk.field)}])`
+		);
+	if (spec.derive)
+		lines.push(`${col(df, spec.derive.as)} = ${col(df, spec.derive.month)}.dt.month`);
 	for (const f of filtersOf(spec))
 		lines.push(
 			'oneOf' in f
@@ -51,6 +59,13 @@ export function preamble(spec: ChartSpec, imports: string[]): string[] {
 
 /** The column holding an aggregated value: "count" for a count, else the field itself. */
 export const valueColumn = (spec: ChartSpec) => {
+	const { val } = barChannels(spec);
+	if (val.stack === 'normalize') return 'share';
+	return val.aggregate === 'count' ? 'count' : val.field!;
+};
+
+/** The aggregated column before `stack: 'normalize'` turns it into shares. */
+const rawValueColumn = (spec: ChartSpec) => {
 	const { val } = barChannels(spec);
 	return val.aggregate === 'count' ? 'count' : val.field!;
 };
@@ -76,9 +91,14 @@ export function aggregated(spec: ChartSpec): string {
 	const agg = val.aggregate;
 	if (!agg) return `data = ${df}.sort_values(${py(cat.field!)})`;
 	const sorted = sortValues(spec, valueColumn(spec));
-	if (agg === 'count')
-		return `data = ${df}.groupby(${by}).size().reset_index(name="count")${sorted}`;
-	return `data = ${df}.groupby(${by}, as_index=False)[${py(val.field!)}].${agg}()${sorted}`;
+	const data =
+		agg === 'count'
+			? `data = ${df}.groupby(${by}).size().reset_index(name="count")${sorted}`
+			: `data = ${df}.groupby(${by}, as_index=False)[${py(val.field!)}].${agg}()${sorted}`;
+	if (val.stack !== 'normalize') return data;
+	// Each bar's segments as shares of the bar.
+	const v = py(rawValueColumn(spec));
+	return `${data}\ndata["share"] = data[${v}] / data.groupby(${py(cat.field!)})[${v}].transform("sum")`;
 }
 
 /** Hard-coded bin edges of a histogram as start, stop (exclusive) and step. */

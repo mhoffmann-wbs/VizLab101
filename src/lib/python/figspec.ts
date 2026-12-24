@@ -96,6 +96,11 @@ def _fs_mpl_axis(ax, which, fig):
     fixed = isinstance(axis.get_major_locator(), FixedLocator) and isinstance(axis.get_major_formatter(), (FixedFormatter, FuncFormatter))
     if "StrCategory" in name or fixed:
         lo, hi = min(lim), max(lim)
+        mapping = getattr(axis.units, "_mapping", None) if "StrCategory" in name else None
+        if mapping and not any(texts):
+            # Shared axes (sharex/sharey) hide the inner Axes' tick labels: take the categories from
+            # the axis's unit mapping (category → position) instead.
+            locs, texts = list(mapping.values()), [str(k) for k in mapping]
         pairs = [(l, t) for l, t in zip(locs, texts) if lo - 1e-9 <= l <= hi + 1e-9]
         # Drawing order: x left to right, y top to bottom (display coordinates).
         if which == "x":

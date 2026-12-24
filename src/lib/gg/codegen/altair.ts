@@ -98,7 +98,8 @@ export function altair(spec: ChartSpec): Generated {
 		);
 		return { ok: true, code: code.join('\n') };
 	}
-	enc.push(`y=${channel('Y', y, t.y, sortBy(y, 'x'))}`);
+	const yExtra = y.stack === 'normalize' ? ['stack="normalize"'] : [];
+	enc.push(`y=${channel('Y', y, t.y, [...yExtra, ...sortBy(y, 'x')])}`);
 	if (color) enc.push(`color=${channel('Color', color, t.color!)}`);
 	if (column) enc.push(`column=${channel('Column', column, column.title ?? column.field!)}`);
 	const props = spec.title ? `.properties(title=${py(spec.title)})` : '';
