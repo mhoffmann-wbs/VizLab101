@@ -57,6 +57,8 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 
 	const ticks: Record<'x' | 'y', number[] | undefined> = { x: undefined, y: undefined };
 	const yScale = view.scale('y') as { invert?: (p: number) => number };
+	type Box = NonNullable<FigMark['boxes']>[number];
+	const boxes = new Map<string, Box>();
 	const xScale = view.scale('x') as { invert?: (p: number) => number };
 	// Horizontal bars: the categories on y, the aggregate on x.
 	const horizontal = mark === 'bar' && !!xEnc.aggregate;
@@ -83,14 +85,39 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 			const items = (node.items ?? []).filter(
 				(i) => i.defined !== false && Number.isFinite(i.x ?? 0) && Number.isFinite(i.y ?? 0)
 			);
+			if (mark === 'boxplot') {
+				// A composite mark: the box is a rect whose datum holds the quartiles, the whiskers are
+				// rules (their datum holds the ends), the outliers are symbols.
+				const f = xEnc.field!;
+				const g = enc.y?.field;
+				const group = (d: Record<string, unknown>) => (g ? str(d[g]) : '');
+				for (const i of items) {
+					const d = i.datum!;
+					const b = (boxes.get(group(d)) ?? [group(d), NaN, NaN, NaN, NaN, NaN, 0]) as Box;
+					if (node.marktype === 'rect' && `mid_box_${f}` in d)
+						[b[1], b[2], b[3]] = [
+							Number(d[`lower_box_${f}`]),
+							Number(d[`mid_box_${f}`]),
+							Number(d[`upper_box_${f}`])
+						];
+					else if (node.marktype === 'rule' && `lower_whisker_${f}` in d)
+						[b[4], b[5]] = [Number(d[`lower_whisker_${f}`]), Number(d[`upper_whisker_${f}`])];
+					else if (node.marktype === 'symbol') b[6] += 1;
+					boxes.set(group(d), b);
+				}
+				return;
+			}
 			if (node.marktype === 'symbol') {
 				const m = marks.get('point') ?? { kind: 'point', n: 0 };
 				m.n! += items.length;
 				marks.set('point', m);
 			} else if (node.marktype === 'line' && items.length) {
-				const m = marks.get('line') ?? { kind: 'line', n: 0, lengths: [] };
+				const m = marks.get('line') ?? { kind: 'line', n: 0, lengths: [], points: [] };
 				m.n! += 1;
 				m.lengths!.push(items.length);
+				m.points!.push(
+					items.map((i) => [Number(xScale.invert!(i.x!)), Number(yScale.invert!(i.y!))])
+				);
 				marks.set('line', m);
 			} else if (node.marktype === 'rect' && mark === 'rect') {
 				const m = marks.get('rect') ?? { kind: 'rect', n: 0, cells: [] };
@@ -137,6 +164,7 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	const root = (view.scenegraph() as unknown as { root: Node }).root;
 	const single = new Map<string, FigMark>();
 	collect(root, single);
+	if (boxes.size) single.set('box', { kind: 'box', n: boxes.size, boxes: [...boxes.values()] });
 	if (!column) panels.push({ marks: [...single.values()] });
 
 	const axis = (which: 'x' | 'y'): VegaAxis => {

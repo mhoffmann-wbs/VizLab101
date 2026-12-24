@@ -5,6 +5,14 @@ import type { Rendered } from './render.ts';
 export function describe(r: Rendered, lang: Lang): string {
 	const { spec } = r;
 	const mark = spec.mark === 'bar' && spec.x.bin ? 'histogram' : spec.mark;
+	if (spec.mark === 'density' || spec.mark === 'ecdf') {
+		const one = t(lang, 'gg.alt.one', { mark: t(lang, `gg.mark.${mark}`), x: r.x.title });
+		return r.title ? `${r.title}. ${one}` : one;
+	}
+	if (spec.mark === 'boxplot') {
+		const box = t(lang, 'gg.alt.box', { x: r.x.title, y: r.y.title });
+		return r.title ? `${r.title}. ${box}` : box;
+	}
 	// "of the values against the categories": a horizontal bar chart has them the other way round.
 	const [x, y] = r.horizontal ? [r.y.title, r.x.title] : [r.x.title, r.y.title];
 	let text = t(lang, 'gg.alt', { mark: t(lang, `gg.mark.${mark}`), x, y });

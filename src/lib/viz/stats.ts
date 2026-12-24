@@ -15,6 +15,20 @@ export function quantile(xs: ArrayLike<number>, q: number, isSorted = false): nu
 	return s[lo] + (h - lo) * (s[hi] - s[lo]);
 }
 
+/**
+ * Quantile as plotly.js computes a box's median and quartiles (`quartilemethod="linear"`, its default):
+ * position q·n − 0.5 (Hyndman–Fan type 5), not NumPy's (n − 1)·q. Read from plotly.js's box calc.
+ */
+export function plotlyQuantile(xs: ArrayLike<number>, q: number, isSorted = false): number {
+	if (!xs.length) return NaN;
+	const s = isSorted ? xs : sorted(xs);
+	const t = q * s.length - 0.5;
+	if (t < 0) return s[0];
+	if (t > s.length - 1) return s[s.length - 1];
+	const lo = Math.floor(t);
+	return s[lo] + (t - lo) * (s[Math.ceil(t)] - s[lo]);
+}
+
 export function median(xs: ArrayLike<number>): number {
 	return quantile(xs, 0.5);
 }
@@ -51,12 +65,18 @@ export interface BoxStats {
 /**
  * Box-plot statistics as `matplotlib.cbook.boxplot_stats(xs, whis=1.5)`, which both `plt.boxplot` and
  * `sns.boxplot` draw: quartiles by NumPy's linear rule; a whisker ends at the most extreme value inside its
- * fence (or at the quartile when there is none).
+ * fence (or at the quartile when there is none). Vega-Lite's boxplot does the same. `rule: 'plotly'`
+ * takes plotly.js's quartiles (`plotlyQuantile`); its whiskers follow the same 1.5·IQR rule.
  */
-export function boxStats(xs: ArrayLike<number>, whis = 1.5): BoxStats {
+export function boxStats(
+	xs: ArrayLike<number>,
+	whis = 1.5,
+	rule: 'numpy' | 'plotly' = 'numpy'
+): BoxStats {
 	const s = sorted(xs);
-	const q1 = quantile(s, 0.25, true);
-	const q3 = quantile(s, 0.75, true);
+	const qf = rule === 'plotly' ? plotlyQuantile : quantile;
+	const q1 = qf(s, 0.25, true);
+	const q3 = qf(s, 0.75, true);
 	const iqr = q3 - q1;
 	const lowerFence = q1 - whis * iqr;
 	const upperFence = q3 + whis * iqr;
@@ -66,7 +86,7 @@ export function boxStats(xs: ArrayLike<number>, whis = 1.5): BoxStats {
 	const whiskerHigh = high === undefined || high < q3 ? q3 : high;
 	return {
 		q1,
-		median: quantile(s, 0.5, true),
+		median: qf(s, 0.5, true),
 		q3,
 		iqr,
 		lowerFence,

@@ -8,7 +8,8 @@
 		innerHeight = 0,
 		format = (v: string) => v,
 		label,
-		rotate = false
+		rotate = false,
+		labelOffset = 40
 	}: {
 		scale: BandScale;
 		orient?: 'bottom' | 'left';
@@ -18,6 +19,8 @@
 		label?: string;
 		/** Tilt bottom labels by 40° when they are long. */
 		rotate?: boolean;
+		/** Left axis: how far left of the axis the title sits (px). */
+		labelOffset?: number;
 	} = $props();
 
 	const [r0, r1] = $derived(scale.range());
@@ -48,7 +51,7 @@
 		{#if label}
 			<text
 				class="label"
-				transform="translate({-40},{(r0 + r1) / 2}) rotate(-90)"
+				transform="translate({-labelOffset},{(r0 + r1) / 2}) rotate(-90)"
 				text-anchor="middle"
 			>
 				{label}

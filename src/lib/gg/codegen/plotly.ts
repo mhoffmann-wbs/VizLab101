@@ -10,6 +10,7 @@ import {
 	numericField,
 	preamble,
 	py,
+	withoutMissing,
 	titles,
 	valueColumn,
 	type Generated
@@ -41,6 +42,28 @@ export function plotly(spec: ChartSpec): Generated {
 		return { ok: true, code: code.join('\n') };
 	}
 
+	if (mark === 'density')
+		return {
+			ok: false,
+			reason:
+				'plotly express has no density curve (figure_factory.create_distplot needs SciPy, which the browser does not load): use seaborn or Altair.'
+		};
+	if (mark === 'boxplot' || mark === 'ecdf') {
+		const title = spec.title ? `, title=${py(spec.title)}` : '';
+		code.push('');
+		if (mark === 'boxplot')
+			code.push(
+				'# plotly.js computes the quartiles itself, by its own rule (not NumPy’s)',
+				`fig = px.box(${df}, x=${py(x.field!)}, y=${py(y.field!)}, category_orders={${py(y.field!)}: sorted(${col(df, y.field!)}.dropna().unique())}${title})`
+			);
+		else
+			code.push(
+				`fig = px.ecdf(${withoutMissing(spec, x.field!)}, x=${py(x.field!)}${title})`,
+				`fig.update_yaxes(title_text=${py(t.y)})`
+			);
+		code.push('fig.show()');
+		return { ok: true, code: code.join('\n') };
+	}
 	if (mark === 'point') fn = 'scatter';
 	else if (mark === 'line') {
 		fn = 'line';

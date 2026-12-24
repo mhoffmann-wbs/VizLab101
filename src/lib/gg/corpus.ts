@@ -141,6 +141,44 @@ export const corpus: Record<string, ChartSpec> = {
 		y: { aggregate: 'count', type: 'quantitative' },
 		column: { field: 'age', type: 'nominal' }
 	},
+	// One box per species; WILWA has the swapped 8.2 mm wing as an outlier. plotly.js computes its
+	// quartiles by another rule (crosscheck: render with quantiles 'plotly').
+	boxWing: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: WARBLERS },
+		mark: 'boxplot',
+		x: { field: 'wing_mm', type: 'quantitative', scale: { zero: false } },
+		y: { field: 'species', type: 'nominal' }
+	},
+	boxMass: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: ['ROBIN', 'GOLDC', 'WREN'] },
+		mark: 'boxplot',
+		x: { field: 'mass_g', type: 'quantitative' },
+		y: { field: 'species', type: 'nominal' },
+		title: 'Mass per species'
+	},
+	density: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: ['WHITE', 'LESWH'] },
+		mark: 'density',
+		x: { field: 'wing_mm', type: 'quantitative', scale: { zero: false } },
+		y: { type: 'quantitative' }
+	},
+	ecdf: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: ['WHITE', 'LESWH'] },
+		mark: 'ecdf',
+		x: { field: 'wing_mm', type: 'quantitative', scale: { zero: false } },
+		y: { type: 'quantitative' }
+	},
+	ecdfDistance: {
+		table: 'recoveries',
+		mark: 'ecdf',
+		x: { field: 'distance_km', type: 'quantitative' },
+		y: { type: 'quantitative', title: 'share of recoveries' },
+		title: 'Distance of recoveries'
+	},
 	heatmapCount: {
 		table: 'captures',
 		mark: 'rect',

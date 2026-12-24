@@ -21,6 +21,7 @@ const guides = {
 	'encodings/channel_options': { title: 'Channel Options' },
 	'marks/index': { title: 'Marks', covers: ['mark_point', 'mark_bar', 'mark_line', 'mark_area'] },
 	'marks/bar': { title: 'Bar', covers: ['mark_bar'] },
+	'marks/boxplot': { title: 'Box Plot', covers: ['mark_boxplot'] },
 	'marks/point': { title: 'Point', covers: ['mark_point'] },
 	'marks/line': { title: 'Line', covers: ['mark_line'] },
 	customization: { title: 'Customizing Visualizations', covers: ['properties'] },

@@ -55,6 +55,28 @@ export function matplotlib(spec: ChartSpec): Generated {
 	if (x.bin && ![binRange(spec).start, binRange(spec).step].every(Number.isInteger))
 		imports.push('import numpy as np');
 	const code = preamble(spec, imports);
+	if (mark === 'density')
+		return {
+			ok: false,
+			reason:
+				'matplotlib has no density estimate of its own (pandas’ plot.kde needs SciPy, which the browser does not load): use seaborn or Altair.'
+		};
+	if (mark === 'boxplot' || mark === 'ecdf') {
+		code.push('');
+		if (mark === 'boxplot')
+			code.push(
+				`groups = [(name, group.dropna()) for name, group in ${df}.groupby(${py(y.field!)})[${py(x.field!)}]]`,
+				'',
+				'fig, ax = plt.subplots()',
+				'ax.boxplot([g for _, g in groups], orientation="horizontal", tick_labels=[name for name, _ in groups])',
+				'ax.invert_yaxis()  # boxplot puts the first box at the bottom: put it on top'
+			);
+		else code.push('fig, ax = plt.subplots()', `ax.ecdf(${col(df, x.field!)}.dropna())`);
+		code.push(`ax.set_xlabel(${py(t.x)})`, `ax.set_ylabel(${py(t.y)})`);
+		if (spec.title) code.push(`ax.set_title(${py(spec.title)})`);
+		code.push('plt.show()');
+		return { ok: true, code: code.join('\n') };
+	}
 	const needsData = mark === 'line';
 	if (needsData) code.push(aggregated(spec));
 	const source = needsData ? 'data' : df;

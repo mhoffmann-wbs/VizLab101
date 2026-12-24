@@ -17,6 +17,7 @@ const apis = [
 	'axes.Axes.hist',
 	'axes.Axes.pie',
 	'axes.Axes.boxplot',
+	'axes.Axes.ecdf',
 	'axes.Axes.set_title',
 	'axes.Axes.tick_params',
 	'axes.Axes.set_xlabel',

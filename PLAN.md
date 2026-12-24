@@ -264,8 +264,21 @@ One item per module, each with one example first (more go to the backlog below).
       answers "typical" fastest (median 70 mm), but there are two humps (Lesser 65, Common 72 mm).
       Python: one seaborn figure with five Axes (`sharex=True`), pinned against whitethroats.ts (KDE
       grid to 1e-9, box stats, histogram bars); TryThis (`hue="species"`, `bw_adjust=2` → one peak at
-      71 mm, `y="species"` → two boxes) pinned in .venv. One library on purpose: the grammar engine
-      has no box, density or ECDF marks yet
+      71 mm, `y="species"` → two boxes) pinned in .venv. Then one box per species in all four libraries
+      (`LibraryPanels`, codegen of `boxSpec`). For that the engine learned three marks: `boxplot` (x the
+      values, y the groups; matplotlib `boxplot(orientation="horizontal")` + `invert_yaxis`, seaborn
+      `boxplot`, plotly `px.box` + `category_orders`, Altair `mark_boxplot`), `ecdf` (`ax.ecdf`,
+      `ecdfplot`, `px.ecdf`, Altair `cume_dist()` window + step line) and `density` (seaborn `kdeplot`;
+      Altair `transform_density` with seaborn's bandwidth and grid; matplotlib and plotly refuse: no KDE
+      without SciPy). figspec reads boxes off the artists (matplotlib's outline lines, seaborn's
+      patches) and plotly's from its rule, and gives every line its points; `vega.ts` reads the
+      composite box. Five corpus specs; the crosscheck compares boxes number by number, densities
+      point by point, ECDFs by where the steps end. Found on the way: plotly.js computes box quartiles
+      at p·n − 0.5 (Hyndman–Fan 5), not NumPy's (n − 1)·p (goldcrest mass q3 6.225 vs 6.2; checked in
+      the browser via `calcdata`; `plotlyQuantile`, render's `quantiles: 'plotly'`); plotly express
+      already reverses `category_orders` on a y axis (first on top), so no `autorange="reversed"`
+      there; Vega's density with `steps=n` gives n + 1 points; seaborn's KDE x axis keeps its 5 %
+      margins (only y sticks to 0)
 - [ ] `choosing/relationship`, `composition`, `change-over-time`, `chart-chooser`
 - [ ] `perception/preattentive`, `bars-start-at-zero`, `aspect-ratio`, `overplotting`
 - [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
@@ -293,11 +306,12 @@ One item per module, each with one example first (more go to the backlog below).
 - `perception/encoding-ranking`: a "length vs position" pair as a second experiment (stacked bars: compare
   the middle segments); slope (two lines) as a sixth encoding; a 3D pie as the worst case (chapter 10 link)
 - `choosing/distribution`: a violin as a sixth view; the same five views for the robin's mass with
-  the 192 g decimal slip (what an outlier does to each); the four libraries side by side once the
-  engine has box/density marks
+  the 192 g decimal slip (what an outlier does to each); a data set where plotly's box differs
+  (decimal masses) to show the quartile rules side by side
 - `choosing/comparison`: a dot plot (Cleveland) next to the bars, without the zero; grouped vs. stacked
   bars for two factors (age within species); top 10 + "other"
-- gg engine: horizontal stacked bars and `sort` with colour, size and shape channels, `timeUnit` (captures per month), area and box-plot
+- gg engine: density/ECDF with colour (hue) and facets; a single box without groups; violins;
+  horizontal stacked bars and `sort` with colour, size and shape channels, `timeUnit` (captures per month), area and box-plot
   marks, facets for aggregated bars and heatmaps, row facets
 
 ## Open questions

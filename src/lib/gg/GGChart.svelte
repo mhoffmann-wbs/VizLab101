@@ -7,6 +7,7 @@
 	import AxisX from '#lib/viz/AxisX.svelte';
 	import AxisY from '#lib/viz/AxisY.svelte';
 	import Bars from '#lib/viz/Bars.svelte';
+	import BoxPlot from '#lib/viz/BoxPlot.svelte';
 	import Chart from '#lib/viz/Chart.svelte';
 	import Legend from '#lib/viz/Legend.svelte';
 	import Line from '#lib/viz/Line.svelte';
@@ -71,6 +72,13 @@
 		return ticks.filter((_, i) => i % k === 0);
 	}
 
+	/** An ECDF's points (share up to each distinct x) as a step line. */
+	function steps(pts: { x: number; y: number }[]) {
+		const out = pts.length ? [{ x: pts[0].x, y: 0 }] : [];
+		for (const p of pts) out.push({ x: p.x, y: out.at(-1)!.y }, { x: p.x, y: p.y });
+		return out;
+	}
+
 	const cb = $derived(r.colorbar);
 	const fill = (v: number) =>
 		sampleColormap(VIRIDIS, cb ? (v - cb.domain[0]) / (cb.domain[1] - cb.domain[0] || 1) : 0);
@@ -110,7 +118,7 @@
 				<Chart
 					{height}
 					label={multi ? `${label} (${r.spec.column?.field} = ${p.value})` : label}
-					margin={{ top: 12, right: 12, bottom: 46, left: r.y.kind === 'band' ? 64 : 56 }}
+					margin={{ top: 12, right: 12, bottom: 46, left: r.y.kind === 'band' ? 76 : 56 }}
 				>
 					{#snippet children({ innerWidth, innerHeight })}
 						{@const x = scale(r.x, [0, innerWidth])}
@@ -160,6 +168,22 @@
 								band={x.s}
 								scale={y.s}
 							/>
+						{:else if r.spec.mark === 'boxplot' && x.kind === 'cont' && yBand.kind === 'band'}
+							{#each p.boxes as b (b.group)}
+								<BoxPlot
+									stats={b.stats}
+									xScale={x.s}
+									y={(yBand.s(b.group) ?? 0) + yBand.s.bandwidth() / 2}
+									height={Math.min(36, yBand.s.bandwidth() * 0.8)}
+								/>
+							{/each}
+						{:else if (r.spec.mark === 'density' || r.spec.mark === 'ecdf') && x.kind === 'cont' && y.kind === 'cont'}
+							<Line
+								points={r.spec.mark === 'ecdf' ? steps(p.series[0].points) : p.series[0].points}
+								xScale={x.s}
+								yScale={y.s}
+								width={1.75}
+							/>
 						{:else if r.horizontal && x.kind === 'cont' && yBand.kind === 'band'}
 							<Bars
 								data={p.bars.map((b) => ({ key: b.x as string, base: b.y0, value: b.y1 }))}
@@ -202,7 +226,7 @@
 							/>
 						{/if}
 						{#if yBand.kind === 'band' && i === 0}
-							<AxisBand scale={yBand.s} orient="left" label={r.y.title} />
+							<AxisBand scale={yBand.s} orient="left" label={r.y.title} labelOffset={62} />
 						{/if}
 					{/snippet}
 				</Chart>

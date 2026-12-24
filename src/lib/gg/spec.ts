@@ -6,7 +6,15 @@
 /** Measurement level of a field, as Vega-Lite names it. */
 export type FieldType = 'quantitative' | 'nominal' | 'ordinal' | 'temporal';
 export type Aggregate = 'count' | 'sum' | 'mean' | 'median';
-export type MarkType = 'point' | 'line' | 'bar' | 'rect';
+export type MarkType = 'point' | 'line' | 'bar' | 'rect' | 'boxplot' | 'density' | 'ecdf';
+
+/**
+ * Marks that summarise one quantitative column on x themselves: a box per group on y (`boxplot`), a
+ * kernel density estimate (`density`, seaborn's: Scott's rule, 3 bandwidths past the data, 200 points)
+ * or the share of values up to each x (`ecdf`). For density and ecdf, y names the computed value and
+ * has no field.
+ */
+export const DISTRIBUTION_MARKS: MarkType[] = ['boxplot', 'density', 'ecdf'];
 export type TableName = 'species' | 'nets' | 'captures' | 'effort' | 'weather' | 'recoveries';
 
 export interface Channel {
@@ -49,6 +57,14 @@ export interface ChartSpec {
 
 export const isDiscrete = (c: Channel) => c.type === 'nominal' || c.type === 'ordinal';
 
+/** The y title of a spec: density and ecdf name their computed value. */
+export function yTitle(spec: ChartSpec): string {
+	if (spec.y.title) return spec.y.title;
+	if (spec.mark === 'density') return 'density';
+	if (spec.mark === 'ecdf') return 'proportion';
+	return defaultTitle(spec.y);
+}
+
 /** Horizontal bars: the aggregate on x, the categories on y. */
 export const isHorizontal = (spec: ChartSpec) => spec.mark === 'bar' && !!spec.x.aggregate;
 
@@ -78,6 +94,7 @@ export function validate(spec: ChartSpec): string[] {
 		if (c && !c.field && !('aggregate' in c && c.aggregate === 'count'))
 			errors.push(`${name} needs a field`);
 	};
+	if (DISTRIBUTION_MARKS.includes(mark)) return validateDistribution(spec);
 	need(x, 'x');
 	need(y, 'y');
 	need(color, 'color');
@@ -135,6 +152,22 @@ export function validate(spec: ChartSpec): string[] {
 			if (column) errors.push('rect: no column facet');
 			break;
 	}
+	return errors;
+}
+
+function validateDistribution(spec: ChartSpec): string[] {
+	const { mark, x, y, color, column } = spec;
+	const errors: string[] = [];
+	if (!x.field || x.type !== 'quantitative' || x.aggregate || x.bin)
+		errors.push(`${mark}: x is one quantitative field`);
+	if (x.sort || y.sort) errors.push(`${mark}: no sort`);
+	if (x.scale?.type === 'log') errors.push(`${mark}: no log scale`);
+	if (color || column) errors.push(`${mark}: no color or column`);
+	if (mark === 'boxplot') {
+		if (!y.field || !isDiscrete(y) || y.aggregate)
+			errors.push('boxplot: y is the groups (nominal)');
+	} else if (y.field || y.aggregate || y.type !== 'quantitative' || y.scale)
+		errors.push(`${mark}: y is computed (quantitative, no field)`);
 	return errors;
 }
 

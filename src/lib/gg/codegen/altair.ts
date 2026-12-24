@@ -2,7 +2,20 @@
 // goes in as it is; aggregates and bins live in the encoding. Where Altair's default title differs
 // ("Count of Records", "Mean of mass_g", "wing_mm (binned)") the code sets the spec's title.
 import type { ChartSpec, Channel, FieldType, PositionChannel } from '../spec.ts';
-import { binRange, dfName, preamble, py, titles, type Generated } from './common.ts';
+import { kde } from '#lib/viz/kde.ts';
+import { rowsOf } from '../render.ts';
+import {
+	binRange,
+	dfName,
+	preamble,
+	py,
+	titles,
+	withoutMissing,
+	type Generated
+} from './common.ts';
+
+/** A number with six significant digits, as a Python literal. */
+const sig = (v: number) => String(+v.toPrecision(6));
 
 const SHORT: Record<FieldType, string> = {
 	quantitative: 'Q',
@@ -47,6 +60,44 @@ export function altair(spec: ChartSpec): Generated {
 	const sortBy = (c: typeof x, other: 'x' | 'y') =>
 		c.sort ? [`sort=${py(`${c.sort === 'descending' ? '-' : ''}${other}`)}`] : [];
 	enc.push(`x=${channel('X', x, t.x, [...xExtra, ...sortBy(x, 'y')])}`);
+	if (mark === 'density' || mark === 'ecdf') {
+		// The computed column: "density" or "proportion", titled as the spec says.
+		const name = mark === 'density' ? 'density' : 'proportion';
+		enc.push(
+			name === t.y ? `y=${py(`${name}:Q`)}` : `y=alt.Y(${py(`${name}:Q`)}, title=${py(t.y)})`
+		);
+		const f = x.field!;
+		let call: string;
+		let args: string;
+		if (mark === 'density') {
+			const values = rowsOf(spec)
+				.map((r) => r[f])
+				.filter((v): v is number => typeof v === 'number');
+			const k = kde(values);
+			const [lo, hi] = [k.grid[0].x, k.grid.at(-1)!.x];
+			code.push(
+				'',
+				'# seaborn’s bandwidth (Scott’s rule) and grid, 3 bandwidths past the data: Vega would',
+				'# estimate a narrower bandwidth of its own. steps=199 gives 200 points (Vega adds one).'
+			);
+			call = 'transform_density';
+			args = `${py(f)}, as_=[${py(f)}, ${py(name)}], bandwidth=${sig(k.bandwidth)}, extent=[${sig(lo)}, ${sig(hi)}], steps=${k.grid.length - 1}`;
+		} else {
+			code.push('');
+			call = 'transform_window';
+			args = `${name}="cume_dist()", sort=[{"field": ${py(f)}}]`;
+		}
+		const markCall = mark === 'ecdf' ? 'mark_line(interpolate="step-after")' : 'mark_line()';
+		const props = spec.title ? `.properties(title=${py(spec.title)})` : '';
+		code.push(
+			`alt.Chart(${withoutMissing(spec, f)}).${call}(`,
+			`    ${args}`,
+			`).${markCall}.encode(`,
+			...enc.map((e) => `    ${e},`),
+			`)${props}`
+		);
+		return { ok: true, code: code.join('\n') };
+	}
 	enc.push(`y=${channel('Y', y, t.y, sortBy(y, 'x'))}`);
 	if (color) enc.push(`color=${channel('Color', color, t.color!)}`);
 	if (column) enc.push(`column=${channel('Column', column, column.title ?? column.field!)}`);

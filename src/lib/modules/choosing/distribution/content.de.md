@@ -1,6 +1,7 @@
 <script>
 	import Lesson from './Lesson.svelte';
 	import examples from './examples.ts';
+	import LibraryPanels from '#lib/python/LibraryPanels.svelte';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
 	import DocLink from '#lib/ui/DocLink.svelte';
 	import TryThis from '#lib/ui/TryThis.svelte';
@@ -58,6 +59,27 @@ gibt außerdem `describe()` aus (<DocLink lib="pandas" api="Series.describe" />)
 
 <PythonPanel code={examples.fiveViews} />
 
+## Eine Box pro Gruppe, in vier Bibliotheken
+
+Boxplots sind dafür gemacht, Gruppen zu vergleichen. Hier ist eine Box pro Art, in allen vier
+Bibliotheken:
+
+- matplotlibs <DocLink lib="matplotlib" api="axes.Axes.boxplot" /> nimmt eine Liste von Werten pro Box,
+  also teilt pandas die Flügel zuerst nach Art auf. `orientation="horizontal"` legt die Boxen hin, und wie
+  bei liegenden Balken landet die erste Box unten, also dreht der Code die Achse um.
+- seaborns <DocLink lib="seaborn" api="boxplot" /> und plotlys <DocLink lib="plotly" api="express.box" />
+  teilen selbst nach `y="species"` auf. In plotly listet `category_orders` die Gruppen von oben nach unten.
+- In Altair ist die Box eine eigene Markierung, `mark_boxplot` (<DocLink lib="altair" guide="marks/boxplot" label="mark_boxplot" />),
+  und Vega berechnet ihre Zahlen im Browser.
+
+Alle vier zeichnen dieselben zwei Boxen: die Klappergrasmücken von 63 bis 66 mm um einen Median von 65,
+die Dorngrasmücken von 70 bis 74 mm um 72. Ein Unterschied steckt im Code: plotly.js berechnet die
+Quartile nach einer eigenen Regel, an Position p·n − 0,5 der sortierten Werte, wo NumPy (und damit
+matplotlib, seaborn und Vega) (n − 1)·p nimmt. Bei ganzen Millimetern macht das hier keinen Unterschied,
+aber bei anderen Daten kann plotlys Box etwas breiter oder schmaler sein.
+
+<LibraryPanels code={examples.boxes} />
+
 <TryThis>
 
 - Ergänze im Aufruf von `histplot` das Argument `hue="species"` und führe den Code aus. Die Balken teilen
@@ -67,6 +89,8 @@ gibt außerdem `describe()` aus (<DocLink lib="pandas" api="Series.describe" />)
   71 mm. Eine zu stark geglättete Dichtekurve verbirgt genau das, was das Histogramm zeigt.
 - Ändere den Boxplot in `sns.boxplot(wings, x="wing_mm", y="species", ax=axes[3])`. Jetzt gibt es zwei
   Boxen, mit Medianen von 65 und 72 mm. Eine Box pro Gruppe ist der Zweck von Boxplots.
+- Fahre im **plotly**-Panel der Boxen mit der Maus über die Box der Klappergrasmücken. plotly zeigt, was
+  es berechnet hat: die Zäune (fences) bei 59 und 69 mm (die Enden der Whisker), q1 63, Median 65, q3 66.
 
 </TryThis>
 

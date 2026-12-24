@@ -25,7 +25,21 @@ export default {
 		{ lib: 'seaborn', api: 'kdeplot' },
 		{ lib: 'seaborn', api: 'boxplot' },
 		{ lib: 'seaborn', api: 'ecdfplot' },
-		{ lib: 'seaborn', guide: 'tutorial/distributions' }
+		{ lib: 'seaborn', guide: 'tutorial/distributions' },
+		{ lib: 'pandas', api: 'DataFrame.groupby' },
+		{ lib: 'pandas', api: 'Series.dropna' },
+		{ lib: 'pandas', api: 'Series.unique' },
+		{ lib: 'matplotlib', api: 'axes.Axes.boxplot' },
+		{ lib: 'matplotlib', api: 'axes.Axes.invert_yaxis' },
+		{ lib: 'matplotlib', api: 'axes.Axes.set_xlabel' },
+		{ lib: 'matplotlib', api: 'axes.Axes.set_ylabel' },
+		{ lib: 'plotly', api: 'express.box' },
+		{ lib: 'altair', api: 'toplevel/Chart' },
+		{ lib: 'altair', guide: 'marks/boxplot' },
+		{ lib: 'altair', guide: 'encodings/index' },
+		{ lib: 'altair', api: 'channels/X' },
+		{ lib: 'altair', api: 'core/Scale' },
+		{ lib: 'altair', guide: 'customization' }
 	],
 	related: ['why-look/first-look', 'choosing/comparison']
 } satisfies ModuleMetaInput;

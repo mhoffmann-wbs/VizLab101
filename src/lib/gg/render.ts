@@ -3,6 +3,8 @@
 // ticks) or matplotlib's (5 % margins, sticky 0 for bars, AutoLocator). GGChart.svelte draws it;
 // crosscheck.test.ts compares it with the real figures.
 import { skerryholm, type Cell } from '#lib/data/index.ts';
+import { kde } from '#lib/viz/kde.ts';
+import { boxStats, type BoxStats } from '#lib/viz/stats.ts';
 import { mplLimits, mplTicks, vegaTickCount } from '#lib/viz/ticks.ts';
 import { scaleLinear, scaleLog } from 'd3';
 import {
@@ -11,6 +13,7 @@ import {
 	isDiscrete,
 	isHorizontal,
 	validate,
+	yTitle,
 	type Aggregate,
 	type ChartSpec,
 	type PositionChannel
@@ -45,13 +48,21 @@ export interface Cell2 {
 	value: number;
 }
 
+export interface Box {
+	/** The group (a category on the y axis). */
+	group: string;
+	stats: BoxStats;
+}
+
 export interface Panel {
 	/** The facet value; undefined without facets. */
 	value?: string;
 	points: Point[];
+	/** Lines; a density's grid; an ECDF's steps (each distinct x with the share up to it). */
 	series: Series[];
 	bars: BarRect[];
 	cells: Cell2[];
+	boxes: Box[];
 }
 
 export interface AxisLayout {
@@ -85,6 +96,8 @@ export interface RenderOptions {
 	height?: number;
 	/** matplotlib's AutoLocator bins per axis (9 on a default figure; see mplNbins). */
 	nbins?: { x: number; y: number };
+	/** Box quartiles: NumPy's rule (matplotlib, seaborn, Vega-Lite) or plotly.js's (`plotlyQuantile`). */
+	quantiles?: 'numpy' | 'plotly';
 }
 
 // ---- data -------------------------------------------------------------------------------------------
@@ -208,15 +221,34 @@ function panelOf(
 	rows: Row[],
 	value: string | undefined,
 	edges: number[],
-	style: Style
+	style: Style,
+	quantiles: 'numpy' | 'plotly' = 'numpy'
 ): Panel {
 	const { mark, x, y, color } = spec;
-	const panel: Panel = { value, points: [], series: [], bars: [], cells: [] };
+	const panel: Panel = { value, points: [], series: [], bars: [], cells: [], boxes: [] };
+	const values = (rs: Row[]) =>
+		rs.map((r) => num(r[x.field!])).filter((v): v is number => v !== null);
 	const group = (r: Row) =>
 		color && mark !== 'rect' ? (key(r[color.field!]) ?? undefined) : undefined;
 	const hasGroup = (r: Row) => !color || mark === 'rect' || key(r[color.field!]) !== null;
 
-	if (mark === 'point') {
+	if (mark === 'boxplot') {
+		const byGroup = groupBy(rows, (r) => key(r[y.field!]));
+		for (const g of sortedKeys(rows.map((r) => r[y.field!]))) {
+			const vs = values(byGroup.get(g)!);
+			if (vs.length) panel.boxes.push({ group: g, stats: boxStats(vs, 1.5, quantiles) });
+		}
+	} else if (mark === 'density') {
+		panel.series.push({ points: kde(values(rows)).grid });
+	} else if (mark === 'ecdf') {
+		// The share of values ≤ x at each distinct x: where every library's steps end up.
+		const vs = values(rows).sort((a, b) => a - b);
+		const points: { x: number; y: number }[] = [];
+		vs.forEach((v, i) => {
+			if (vs[i + 1] !== v) points.push({ x: v, y: (i + 1) / vs.length });
+		});
+		panel.series.push({ points });
+	} else if (mark === 'point') {
 		for (const r of rows) {
 			const px = num(r[x.field!]);
 			const py = num(r[y.field!]);
@@ -341,7 +373,13 @@ function continuousAxis(
 export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 	const errors = validate(spec);
 	if (errors.length) throw new Error(errors.join('; '));
-	const { style = 'altair', width = 300, height = 300, nbins = { x: 9, y: 9 } } = opts;
+	const {
+		style = 'altair',
+		width = 300,
+		height = 300,
+		nbins = { x: 9, y: 9 },
+		quantiles = 'numpy'
+	} = opts;
 	const rows = rowsOf(spec);
 	const { x, y, color, column, mark } = spec;
 
@@ -361,13 +399,17 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 					style
 				)
 			)
-		: [panelOf(spec, rows, undefined, edges, style)];
+		: [panelOf(spec, rows, undefined, edges, style, quantiles)];
 
 	const all = {
 		x: panels.flatMap((p) => [
 			...p.points.map((d) => d.x),
 			...p.series.flatMap((s) => s.points.map((d) => d.x)),
-			...p.bars.flatMap((b) => (Array.isArray(b.x) ? b.x : []))
+			...p.bars.flatMap((b) => (Array.isArray(b.x) ? b.x : [])),
+			...p.boxes.flatMap((b) => [
+				Math.min(b.stats.whiskerLow, ...b.stats.outliers),
+				Math.max(b.stats.whiskerHigh, ...b.stats.outliers)
+			])
 		]),
 		y: panels.flatMap((p) => [
 			...p.points.map((d) => d.y),
@@ -387,18 +429,27 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 	const band = (c: PositionChannel): AxisLayout => ({
 		title: defaultTitle(c),
 		kind: 'band',
-		domain: isBar && !x.bin ? barOrder(spec, rows) : sortedKeys(rows.map((r) => r[c.field!])),
+		domain:
+			isBar && !x.bin
+				? barOrder(spec, rows)
+				: mark === 'boxplot'
+					? panels[0].boxes.map((b) => b.group)
+					: sortedKeys(rows.map((r) => r[c.field!])),
 		ticks: []
 	});
 
+	// matplotlib: a density's y starts at 0 (seaborn's sticky edge); an ECDF's y runs exactly 0 to 1.
+	const xSticky = horizontal ? [0] : [];
+	const ySticky = isBar || mark === 'density' ? [0] : mark === 'ecdf' ? [0, 1] : [];
 	const xAxis = isDiscrete(x)
 		? band(x)
-		: continuousAxis(x, all.x, style, width, nbins.x, horizontal ? [0] : [], !!x.bin, blank);
+		: continuousAxis(x, all.x, style, width, nbins.x, xSticky, !!x.bin, blank);
 	// Vega-Lite ticks a binned axis at every bin edge (and hides labels that would overlap).
 	if (x.bin && style === 'altair') xAxis.ticks = edges;
 	const yAxis = isDiscrete(y)
 		? band(y)
-		: continuousAxis(y, all.y, style, height, nbins.y, isBar ? [0] : [], false, blank);
+		: continuousAxis(y, all.y, style, height, nbins.y, ySticky, false, blank);
+	yAxis.title = yTitle(spec);
 
 	const out: Rendered = {
 		spec,

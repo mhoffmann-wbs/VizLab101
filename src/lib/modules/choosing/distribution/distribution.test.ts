@@ -2,6 +2,10 @@
 // whitethroats.ts computes them (the hand-built charts), the same numbers from pandas, matplotlib and
 // seaborn in .venv (the panel), and what the TryThis edits do.
 import { describe, expect, it } from 'vitest';
+import type { TopLevelSpec } from 'vega-lite';
+import { codegen, LIBRARIES } from '#lib/gg/codegen/index.ts';
+import { render } from '#lib/gg/render.ts';
+import { vegaFigure } from '#lib/gg/vega.ts';
 import type { FigSpec } from '#lib/python/figspec.ts';
 import { hasVenvPython, runFigures, runSnippet } from '#lib/python/testing.ts';
 import { kde } from '#lib/viz/kde.ts';
@@ -15,6 +19,7 @@ import {
 	PEAKS,
 	SHORTER_THAN,
 	WINGS,
+	boxSpec,
 	ecdf,
 	shareShorter
 } from './whitethroats.ts';
@@ -88,6 +93,34 @@ describe('the wings', () => {
 		const p = peaksOf(kde(WINGS, { bwAdjust: 2 }).grid);
 		expect(p).toHaveLength(1);
 		expect(Math.round(p[0])).toBe(71);
+	});
+});
+
+/** One box per species: [group, q1, median, q3, whisker ends, outliers]. */
+const BOXES = [
+	['LESWH', 63, 65, 66, 59, 69, 0],
+	['WHITE', 70, 72, 74, 67, 78, 0]
+];
+
+describe('one box per species', () => {
+	it.each(LIBRARIES)('%s: the snippet is what the grammar engine writes for boxSpec', (lib) => {
+		const g = codegen(boxSpec, lib);
+		expect(g.ok && g.code).toBe(examples.boxes[lib]);
+	});
+
+	it('the boxes; plotly.js’s quartile rule gives the same boxes for these wings', () => {
+		for (const quantiles of ['numpy', 'plotly'] as const) {
+			const boxes = render(boxSpec, { quantiles }).panels[0].boxes.map(({ group, stats: b }) => [
+				group,
+				b.q1,
+				b.median,
+				b.q3,
+				b.whiskerLow,
+				b.whiskerHigh,
+				b.outliers.length
+			]);
+			expect(boxes).toEqual(BOXES);
+		}
 	});
 });
 
@@ -177,5 +210,24 @@ print(len(axes[3].get_yticklabels()))`);
 		expect(out).toContain('LESWH 65.0');
 		expect(out).toContain('WHITE 72.0');
 		expect(out.trim().split('\n').at(-1)).toBe('2');
+	});
+
+	it.each(['matplotlib', 'seaborn', 'plotly'] as const)(
+		'%s draws the two boxes, LESWH on top',
+		(lib) => {
+			const fs = runFigures(examples.boxes[lib]).figures[0].figspec as FigSpec;
+			expect(fs.title).toBe('Wing length per species');
+			expect(fs.y.categories).toEqual(['LESWH', 'WHITE']);
+			const boxes = fs.panels[0].marks.find((m) => m.kind === 'box')!.boxes!;
+			expect([...boxes].sort((a, b) => (a[0] < b[0] ? -1 : 1))).toEqual(BOXES);
+		}
+	);
+
+	it('Altair draws the two boxes, LESWH on top (Vega)', async () => {
+		const f = runFigures(examples.boxes.altair).figures[0] as { spec: string };
+		const v = await vegaFigure(JSON.parse(f.spec) as TopLevelSpec);
+		expect(v.y.domain).toEqual(['LESWH', 'WHITE']);
+		const boxes = v.panels[0].marks.find((m) => m.kind === 'box')!.boxes!;
+		expect([...boxes].sort((a, b) => (a[0] < b[0] ? -1 : 1))).toEqual(BOXES);
 	});
 });

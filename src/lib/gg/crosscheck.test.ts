@@ -23,10 +23,9 @@ const NAMES = Object.keys(corpus);
 /** Runs every spec's code for one library in one process; figure + figspec (+ spec text) per spec. */
 function runAll(lib: Library): Record<string, { figspec: FigSpec; spec?: string; error?: string }> {
 	const jobs = Object.fromEntries(
-		NAMES.map((n) => {
+		NAMES.flatMap((n) => {
 			const g = codegen(corpus[n], lib);
-			if (!g.ok) throw new Error(`${n}: ${g.reason}`);
-			return [n, g.code];
+			return g.ok ? [[n, g.code]] : [];
 		})
 	);
 	const driver = String.raw`
@@ -77,24 +76,101 @@ function expectedMarks(r: Rendered, p: Panel): FigMark[] {
 		}
 		case 'rect':
 			return [{ kind: 'rect', n: p.cells.length, cells: p.cells.map((c) => [c.x, c.y, c.value]) }];
+		case 'boxplot':
+			return [
+				{
+					kind: 'box',
+					n: p.boxes.length,
+					boxes: p.boxes.map(({ group, stats: b }) => [
+						group,
+						b.q1,
+						b.median,
+						b.q3,
+						b.whiskerLow,
+						b.whiskerHigh,
+						b.outliers.length
+					])
+				}
+			];
+		case 'density':
+		case 'ecdf': {
+			const pts = p.series[0].points.map((q) => [q.x, q.y] as [number, number]);
+			return [{ kind: 'line', n: 1, lengths: [pts.length], points: [pts] }];
+		}
 	}
+}
+
+/** An ECDF line, however a library steps it: the highest share at each distinct x. */
+function ecdfSteps(points: [number, number][]): [number, number][] {
+	const top = new Map<number, number>();
+	for (const [x, y] of points) top.set(x, Math.max(y, top.get(x) ?? -Infinity));
+	return [...top].sort((a, b) => a[0] - b[0]);
 }
 
 const barKey = (b: NonNullable<FigMark['bars']>[number]) =>
 	`${Array.isArray(b[0]) ? b[0][0].toFixed(6).padStart(16) : b[0]}|${b[1].toFixed(3).padStart(14)}`;
 
-function compareMarks(actual: FigMark[], expected: FigMark[], what: string) {
+function compareMarks(actual: FigMark[], expected: FigMark[], what: string, mark?: string) {
 	expect(actual.map((m) => m.kind).sort(), `${what} kinds`).toEqual(
 		expected.map((m) => m.kind).sort()
 	);
 	for (const e of expected) {
 		const a = actual.find((m) => m.kind === e.kind)!;
 		if (e.kind === 'point') expect(a.n, `${what} points`).toBe(e.n);
-		if (e.kind === 'line')
+		if (e.kind === 'line' && mark === 'ecdf') {
+			// Each library steps differently (n + 1 points, one per value, …): compare where the steps end.
+			const as = ecdfSteps(a.points![0]);
+			const es = e.points![0];
+			expectClose(
+				as.map((q) => q[0]),
+				es.map((q) => q[0]),
+				`${what} ecdf x`,
+				1e-6
+			);
+			expectClose(
+				as.map((q) => q[1]),
+				es.map((q) => q[1]),
+				`${what} ecdf y`,
+				1e-6
+			);
+		} else if (e.kind === 'line') {
 			expect(
 				[...a.lengths!].sort((p, q) => p - q),
 				`${what} line lengths`
 			).toEqual([...e.lengths!].sort((p, q) => p - q));
+			// A density: the curve itself (Altair gets seaborn's bandwidth and grid to six digits).
+			if (mark === 'density') {
+				const ap = a.points![0];
+				const ep = e.points![0];
+				expectClose(
+					ap.map((q) => q[0]),
+					ep.map((q) => q[0]),
+					`${what} density x`,
+					1e-5
+				);
+				const peak = Math.max(...ep.map((q) => q[1]));
+				ap.forEach((q, i) =>
+					expect(
+						Math.abs(q[1] - ep[i][1]) <= 1e-4 * peak,
+						`${what} density y[${i}]: ${q[1]} vs ${ep[i][1]}`
+					).toBe(true)
+				);
+			}
+		}
+		if (e.kind === 'box') {
+			const key = (b: NonNullable<FigMark['boxes']>[number]) => b[0];
+			const as = sortBy(a.boxes!, key);
+			const es = sortBy(e.boxes!, key);
+			expect(as.map(key), `${what} box groups`).toEqual(es.map(key));
+			as.forEach((b, i) => {
+				expectClose(
+					b.slice(1, 6) as number[],
+					es[i].slice(1, 6) as number[],
+					`${what} box ${b[0]}`
+				);
+				expect(b[6], `${what} box ${b[0]} outliers`).toBe(es[i][6]);
+			});
+		}
 		if (e.kind === 'bar') {
 			const as = sortBy(a.bars!, barKey);
 			const es = sortBy(e.bars!, barKey);
@@ -144,11 +220,26 @@ function compareStructure(fs: FigSpec, r: Rendered, lib: Library) {
 	).toEqual(r.panels.map((p) => p.value ?? ''));
 }
 
+/** What a library refuses to write, on purpose (codegen returns a reason). */
+const REFUSED: Record<Library, string[]> = {
+	matplotlib: ['density'],
+	seaborn: [],
+	plotly: ['density'],
+	altair: []
+};
+
+describe('gg codegen: what each library refuses', () => {
+	it.each(LIBRARIES)('%s', (lib) => {
+		const refused = NAMES.filter((n) => !codegen(corpus[n], lib).ok);
+		expect(refused).toEqual(REFUSED[lib]);
+	});
+});
+
 describe.skipIf(!hasVenvPython())('gg crosscheck: every corpus spec in every library', () => {
 	for (const lib of LIBRARIES) {
 		describe(lib, () => {
 			const results = runAll(lib);
-			it.each(NAMES)(`%s`, async (name) => {
+			it.each(NAMES.filter((n) => !REFUSED[lib].includes(n)))(`%s`, async (name) => {
 				const res = results[name];
 				expect(res.error, res.error).toBeUndefined();
 				const fs = res.figspec;
@@ -158,7 +249,8 @@ describe.skipIf(!hasVenvPython())('gg crosscheck: every corpus spec in every lib
 					x: fs.x.inches ? mplNbins(fs.x.inches, 'x') : 9,
 					y: fs.y.inches ? mplNbins(fs.y.inches, 'y') : 9
 				};
-				const r = render(corpus[name], { style, nbins });
+				const quantiles = lib === 'plotly' ? 'plotly' : 'numpy';
+				const r = render(corpus[name], { style, nbins, quantiles });
 				compareStructure(fs, r, lib);
 
 				if (lib === 'altair') {
@@ -168,7 +260,7 @@ describe.skipIf(!hasVenvPython())('gg crosscheck: every corpus spec in every lib
 						'vega panels'
 					).toEqual(r.panels.map((p) => p.value ?? ''));
 					vf.panels.forEach((p, i) =>
-						compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`)
+						compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, r.spec.mark)
 					);
 					for (const a of ['x', 'y'] as const) {
 						if (r[a].kind === 'band') expect(vf[a].domain, `${a} domain`).toEqual(r[a].domain);
@@ -177,7 +269,7 @@ describe.skipIf(!hasVenvPython())('gg crosscheck: every corpus spec in every lib
 					}
 				} else {
 					fs.panels.forEach((p, i) =>
-						compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`)
+						compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, r.spec.mark)
 					);
 					if (lib !== 'plotly')
 						for (const a of ['x', 'y'] as const)

@@ -1,6 +1,7 @@
 <script>
 	import Lesson from './Lesson.svelte';
 	import examples from './examples.ts';
+	import LibraryPanels from '#lib/python/LibraryPanels.svelte';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
 	import DocLink from '#lib/ui/DocLink.svelte';
 	import TryThis from '#lib/ui/TryThis.svelte';
@@ -54,6 +55,26 @@ seaborn tutorial on distributions covers all of them
 
 <PythonPanel code={examples.fiveViews} />
 
+## One box per group, in four libraries
+
+Box plots are made for comparing groups. Here is one box per species, in all four libraries:
+
+- matplotlib's <DocLink lib="matplotlib" api="axes.Axes.boxplot" /> takes one list of values per box,
+  so pandas splits the wings by species first. `orientation="horizontal"` lays the boxes down, and as
+  with horizontal bars the first box goes to the bottom, so the code turns the axis round.
+- seaborn's <DocLink lib="seaborn" api="boxplot" /> and plotly's <DocLink lib="plotly" api="express.box" />
+  split by `y="species"` themselves. In plotly, `category_orders` lists the groups from the top down.
+- Altair's box is a mark of its own, `mark_boxplot` (<DocLink lib="altair" guide="marks/boxplot" label="mark_boxplot" />),
+  and Vega computes its numbers in the browser.
+
+All four draw the same two boxes: the Lesser Whitethroats from 63 to 66 mm around a median of 65, the
+Common Whitethroats from 70 to 74 mm around 72. One difference is hidden in the code: plotly.js computes
+the quartiles by its own rule, at position p·n − 0.5 of the sorted values where NumPy (and so matplotlib,
+seaborn and Vega) uses (n − 1)·p. For whole millimetres it makes no difference here, but on other data
+plotly's box can be a little wider or narrower.
+
+<LibraryPanels code={examples.boxes} />
+
 <TryThis>
 
 - Add `hue="species"` to the `histplot` call and run it. The bars split by species: the Lesser
@@ -63,6 +84,8 @@ seaborn tutorial on distributions covers all of them
   curve that is smoothed too much hides the very thing the histogram shows.
 - Change the box plot to `sns.boxplot(wings, x="wing_mm", y="species", ax=axes[3])`. Now there are two
   boxes, with medians of 65 and 72 mm. One box per group is how box plots are meant to be used.
+- In the **plotly** box panel, hover over the box of the Lesser Whitethroats. plotly lists what it
+  computed: the fences at 59 and 69 mm (the whisker ends), q1 63, median 65, q3 66.
 
 </TryThis>
 

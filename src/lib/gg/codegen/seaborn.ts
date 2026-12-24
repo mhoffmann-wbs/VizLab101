@@ -33,7 +33,15 @@ export function seaborn(spec: ChartSpec): Generated {
 		fix.push(grid ? `g.set_${axis}labels(${py(text)})` : `ax.set_${axis}label(${py(text)})`);
 	let call: string;
 
-	if (mark === 'point') {
+	if (mark === 'boxplot') {
+		call = `ax = sns.boxplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}, order=sorted(${col(df, y.field!)}.dropna().unique()))`;
+	} else if (mark === 'density') {
+		call = `ax = sns.kdeplot(${df}, x=${py(x.field!)})`;
+		setLabel('y', t.y); // kdeplot says "Density"
+	} else if (mark === 'ecdf') {
+		call = `ax = sns.ecdfplot(${df}, x=${py(x.field!)})`;
+		setLabel('y', t.y); // ecdfplot says "Proportion"
+	} else if (mark === 'point') {
 		call = grid
 			? `g = sns.relplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue}${col_})`
 			: `ax = sns.scatterplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue})`;

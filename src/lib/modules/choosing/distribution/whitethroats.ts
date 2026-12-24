@@ -3,6 +3,7 @@
 // (seaborn's KDE), five numbers (box plot, matplotlib's Tukey whiskers) and the running share (ECDF).
 // distribution.test.ts pins every number against seaborn, matplotlib and pandas in .venv.
 import { skerryholm } from '#lib/data/index.ts';
+import type { ChartSpec } from '#lib/gg/spec.ts';
 import { kde } from '#lib/viz/kde.ts';
 import { boxStats } from '#lib/viz/stats.ts';
 
@@ -47,3 +48,13 @@ export const shareShorter = WINGS.filter((w) => w < SHORTER_THAN).length / WINGS
 export const PEAKS = DENSITY.grid
 	.filter((p, i, g) => i > 0 && i < g.length - 1 && p.y > g[i - 1].y && p.y > g[i + 1].y)
 	.map((p) => p.x);
+
+/** The four-library panel: one box per species (the grammar engine writes the code). */
+export const boxSpec: ChartSpec = {
+	table: 'captures',
+	filter: { field: 'species', oneOf: SPECIES },
+	mark: 'boxplot',
+	x: { field: 'wing_mm', type: 'quantitative', scale: { zero: false } },
+	y: { field: 'species', type: 'nominal' },
+	title: 'Wing length per species'
+};

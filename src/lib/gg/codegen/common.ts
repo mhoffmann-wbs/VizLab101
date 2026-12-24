@@ -1,7 +1,7 @@
 // Pieces every library's code shares: Python literals, reading the table, the filter, and the pandas
 // aggregation that matplotlib, seaborn and plotly need before drawing (Altair aggregates in the spec).
 import { binEdges, rowsOf } from '../render.ts';
-import { barChannels, defaultTitle, temporalFields, type ChartSpec } from '../spec.ts';
+import { barChannels, defaultTitle, temporalFields, yTitle, type ChartSpec } from '../spec.ts';
 
 export type Library = 'matplotlib' | 'seaborn' | 'plotly' | 'altair';
 
@@ -79,6 +79,13 @@ export function binRange(spec: ChartSpec): { start: number; end: number; step: n
 	return { start: edges[0], end: edges.at(-1)!, step: spec.x.bin!.step };
 }
 
+/** `df`, or `df.dropna(subset=[field])` when the field has missing values (an ECDF must not count them). */
+export function withoutMissing(spec: ChartSpec, field: string): string {
+	const df = dfName(spec);
+	const missing = rowsOf(spec).some((r) => r[field] === null || r[field] === undefined);
+	return missing ? `${df}.dropna(subset=[${py(field)}])` : df;
+}
+
 /** Is the field numeric in the data (plotly then draws a continuous axis unless told otherwise)? */
 export function numericField(spec: ChartSpec, field: string): boolean {
 	return rowsOf(spec).some((r) => typeof r[field] === 'number');
@@ -86,6 +93,6 @@ export function numericField(spec: ChartSpec, field: string): boolean {
 
 export const titles = (spec: ChartSpec) => ({
 	x: defaultTitle(spec.x),
-	y: defaultTitle(spec.y),
+	y: yTitle(spec),
 	color: spec.color ? defaultTitle(spec.color) : undefined
 });

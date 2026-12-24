@@ -7,7 +7,7 @@
 // sends to plotly.js; histograms are binned here with plotly's rule). An Altair chart is only a spec:
 // Vega computes its numbers in the browser, so its figspec has structure only (see gg/vega.ts).
 
-export type MarkKind = 'point' | 'line' | 'bar' | 'area' | 'rect' | 'arc';
+export type MarkKind = 'point' | 'line' | 'bar' | 'area' | 'rect' | 'arc' | 'box';
 
 export interface FigAxis {
 	label: string;
@@ -32,6 +32,13 @@ export interface FigMark {
 	bars?: [string | [number, number], number, number][];
 	/** Lines: the number of points of each, in drawing order. */
 	lengths?: number[];
+	/** Lines: the [x, y] points of each (finite ones; time in ms), in drawing order. */
+	points?: [number, number][][];
+	/**
+	 * Boxes: [group, q1, median, q3, lower whisker end, upper whisker end, outliers], one per box, along
+	 * the value axis (x for horizontal boxes).
+	 */
+	boxes?: [string, number, number, number, number, number, number][];
 	/** Arcs (pie wedges): each wedge's share of the circle, 0–1, in drawing order. */
 	shares?: number[];
 	/** Rect cells: [x category, y category, value]. */
@@ -111,6 +118,92 @@ def _fs_mpl_axis(ax, which, fig):
         out["ticks"] = ticks
     return out
 
+def _fs_points(x, y):
+    import numpy as np
+    def ms(a):
+        a = np.asarray(a)
+        if a.dtype.kind == "M":
+            return a.astype("datetime64[ms]").astype(float)
+        try:
+            return a.astype(float)
+        except (TypeError, ValueError):
+            return None
+    fx, fy = ms(x), ms(y)
+    if fx is None or fy is None:
+        return []
+    ok = np.isfinite(fx) & np.isfinite(fy)
+    return [[float(a), float(b)] for a, b in zip(fx[ok], fy[ok])]
+def _fs_mpl_boxes(ax, xa, ya):
+    # Box plots (plt.boxplot, sns.boxplot) are drawn as plain artists: a rectangle per box (a closed
+    # 5-point line, or a patch with patch_artist / in seaborn), whiskers along the value axis from the
+    # box to their ends, a median across the box, fliers as a marker-only line. Read them back from that.
+    import numpy as np
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import PathPatch, Rectangle
+    from matplotlib.path import Path
+    if ya["scale"] == "band" and xa["scale"] != "band":
+        v, c, cat = 0, 1, ya
+    elif xa["scale"] == "band" and ya["scale"] != "band":
+        v, c, cat = 1, 0, xa
+    else:
+        return [], set()
+    def rect(pts):
+        pts = np.asarray(pts, dtype=float)
+        if len(pts) < 4 or not np.isfinite(pts).all():
+            return None
+        xs, ys = np.unique(np.round(pts[:, 0], 9)), np.unique(np.round(pts[:, 1], 9))
+        if len(xs) != 2 or len(ys) != 2:
+            return None
+        return pts[:, 0].min(), pts[:, 0].max(), pts[:, 1].min(), pts[:, 1].max()
+    rects = []
+    used = set()
+    for line in ax.lines:
+        xy = np.column_stack([np.asarray(d, dtype=float) for d in line.get_data()]) if len(line.get_xdata()) == 5 else None
+        r = rect(xy) if xy is not None and np.allclose(xy[0], xy[-1]) else None
+        if r:
+            rects.append(r)
+            used.add(id(line))
+    for p in ax.patches:
+        if isinstance(p, PathPatch) and not isinstance(p, Rectangle):
+            path = p.get_path()
+            verts = path.vertices if path.codes is None else path.vertices[path.codes != Path.CLOSEPOLY]
+            r = rect(verts)
+            if r:
+                rects.append(r)
+    two = [l for l in ax.lines if id(l) not in used and len(l.get_xdata()) == 2 and l.get_linestyle() not in ("None", "")]
+    marked = [l for l in ax.lines if l.get_marker() not in ("None", "", None) and l.get_linestyle() in ("None", "")]
+    out = []
+    for r in rects:
+        lo, hi = (r[0], r[1]) if v == 0 else (r[2], r[3])
+        c0, c1 = (r[2], r[3]) if v == 0 else (r[0], r[1])
+        cc, w = (c0 + c1) / 2, c1 - c0
+        med, wlo, whi, nfl = None, lo, hi, 0
+        for l in two:
+            pts = np.column_stack([np.asarray(d, dtype=float) for d in l.get_data()])
+            if abs(pts[0, v] - pts[1, v]) < 1e-9 and abs(abs(pts[0, c] - pts[1, c]) - w) < 1e-6 * max(1, w) and abs((pts[0, c] + pts[1, c]) / 2 - cc) < 1e-6:
+                if lo - 1e-9 <= pts[0, v] <= hi + 1e-9:
+                    med = float(pts[0, v])
+                    used.add(id(l))
+            elif abs(pts[0, c] - cc) < 1e-6 and abs(pts[1, c] - cc) < 1e-6:
+                a, b = sorted(pts[:, v])
+                if abs(b - lo) < 1e-9 * max(1, abs(lo)):
+                    wlo = float(a)
+                    used.add(id(l))
+                elif abs(a - hi) < 1e-9 * max(1, abs(hi)):
+                    whi = float(b)
+                    used.add(id(l))
+            elif abs(pts[0, v] - pts[1, v]) < 1e-9 and abs((pts[0, c] + pts[1, c]) / 2 - cc) < 1e-6:
+                used.add(id(l))  # a cap
+        for l in marked:
+            pts = np.column_stack([np.asarray(d, dtype=float) for d in l.get_data()]) if len(l.get_xdata()) else np.zeros((0, 2))
+            near = np.abs(pts[:, c] - cc) <= w / 2 + 1e-9 if len(pts) else np.zeros(0, bool)
+            if len(pts) == 0 or near.all():
+                nfl += int(near.sum())
+                if len(pts) == 0 or near.any():
+                    used.add(id(l))
+        name = _fs_nearest(cat["_locs"], cat["categories"], cc) if cat["categories"] else ""
+        out.append([name, float(lo), med if med is not None else float("nan"), float(hi), wlo, whi, nfl])
+    return out, used
 def _fs_nearest(locs, cats, v):
     i = min(range(len(locs)), key=lambda k: abs(locs[k] - v))
     return cats[i]
@@ -171,14 +264,21 @@ def _fs_mpl_marks(ax, xa, ya):
                 cells.append([_fs_nearest(xa["_locs"], xa["categories"], cx), _fs_nearest(ya["_locs"], ya["categories"], cy), float(arr[i, j])])
         m = marks.setdefault("rect", {"kind": "rect", "cells": []})
         m["cells"] += cells
+    boxes, used = _fs_mpl_boxes(ax, xa, ya)
+    if boxes:
+        marks["box"] = {"kind": "box", "n": len(boxes), "boxes": boxes}
     lengths = []
+    points = []
     for line in ax.lines:
+        if id(line) in used:
+            continue
         x, y = (np.asarray(d, dtype=float) if np.asarray(d).dtype.kind in "fiu" else np.asarray(d) for d in line.get_data())
         n = len(x)
         if n >= 2:
             lengths.append(n)
+            points.append(_fs_points(x, y))
     if lengths:
-        marks["line"] = {"kind": "line", "n": len(lengths), "lengths": lengths}
+        marks["line"] = {"kind": "line", "n": len(lengths), "lengths": lengths, "points": points}
     from matplotlib.patches import Wedge
     wedges = [p for p in ax.patches if isinstance(p, Wedge)]
     if wedges:
@@ -293,6 +393,8 @@ def _fs_plotly(fig):
                     s = _fs_label(v)
                     if s not in cats:
                         cats.append(s)
+            if lay.get("categoryarray") is not None and lay.get("categoryorder") in (None, "array"):
+                cats = [_fs_label(v) for v in lay["categoryarray"]]
             if lay.get("autorange") == "reversed" or name.startswith("y"):
                 # plotly draws the first y category at the bottom unless the axis is reversed (px.imshow).
                 cats = cats if lay.get("autorange") == "reversed" else cats[::-1]
@@ -341,9 +443,10 @@ def _fs_plotly(fig):
                     m = marks.setdefault("point", {"kind": "point", "n": 0})
                     m["n"] += int(sum(ok))
                 if "lines" in mode:
-                    m = marks.setdefault("line", {"kind": "line", "n": 0, "lengths": []})
+                    m = marks.setdefault("line", {"kind": "line", "n": 0, "lengths": [], "points": []})
                     m["n"] += 1
                     m["lengths"].append(int(sum(ok)))
+                    m["points"].append(_fs_points(np.asarray(x)[ok], np.asarray(y)[ok]))
             elif typ == "bar":
                 m = marks.setdefault("bar", {"kind": "bar", "n": 0, "bars": []})
                 # orientation "h": the categories in y, the values in x.
@@ -358,6 +461,32 @@ def _fs_plotly(fig):
                     if barmode in ("relative", "stack"):
                         stack[k] = base + yv
                 m["n"] = len(m["bars"])
+            elif typ == "box":
+                # plotly.js computes the box itself: quartiles at position p·n − 0.5 (its "linear"
+                # quartilemethod), whiskers at the most extreme values within 1.5·IQR.
+                horizontal = tr.get("orientation") == "h"
+                vals = np.asarray(x if horizontal else y, dtype=float)
+                grp = y if horizontal else x
+                grp = [_fs_label(g) for g in grp] if grp is not None and len(grp) == len(vals) else [""] * len(vals)
+                m = marks.setdefault("box", {"kind": "box", "n": 0, "boxes": []})
+                for g in dict.fromkeys(grp):
+                    a = np.sort(vals[(np.asarray(grp) == g) & ~np.isnan(vals)])
+                    if not len(a):
+                        continue
+                    def q(p):
+                        t = p * len(a) - 0.5
+                        if t < 0:
+                            return float(a[0])
+                        if t > len(a) - 1:
+                            return float(a[-1])
+                        lo = int(math.floor(t))
+                        return float(a[lo] + (t - lo) * (a[int(math.ceil(t))] - a[lo]))
+                    q1, med, q3 = q(0.25), q(0.5), q(0.75)
+                    lf, uf = q1 - 1.5 * (q3 - q1), q3 + 1.5 * (q3 - q1)
+                    wlo = min(q1, float(a[a >= lf].min()))
+                    whi = max(q3, float(a[a <= uf].max()))
+                    m["boxes"].append([g, q1, med, q3, wlo, whi, int(((a < wlo) | (a > whi)).sum())])
+                m["n"] = len(m["boxes"])
             elif typ == "histogram":
                 xb = tr.get("xbins") or {}
                 start, end, size = xb.get("start"), xb.get("end"), xb.get("size")
@@ -466,7 +595,7 @@ def _fs_altair(chart):
             return {"label": title(ch), "scale": "time"}
         return {"label": title(ch), "scale": "log" if ch.get("scale", {}).get("type") == "log" else "linear"}
     out = {"library": "vegalite", "x": axis(enc.get("x", {})), "y": axis(enc.get("y", {}))}
-    kind = {"point": "point", "circle": "point", "square": "point", "line": "line", "bar": "bar", "rect": "rect", "area": "area", "arc": "arc"}.get(mark, mark)
+    kind = {"point": "point", "circle": "point", "square": "point", "line": "line", "bar": "bar", "rect": "rect", "area": "area", "arc": "arc", "boxplot": "box"}.get(mark, mark)
     col = enc.get("column")
     if col:
         out["panels"] = [{"title": v, "marks": [{"kind": kind}]} for v in values(col["field"])]
