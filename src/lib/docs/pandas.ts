@@ -26,6 +26,7 @@ const apis = [
 	'api.typing.DataFrameGroupBy.size',
 	'api.typing.DataFrameGroupBy.agg',
 	'api.typing.SeriesGroupBy.corr',
+	'api.typing.SeriesGroupBy.sum',
 	'Series.round',
 	'to_datetime'
 ] as const;

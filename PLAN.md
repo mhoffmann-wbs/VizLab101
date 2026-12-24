@@ -238,7 +238,13 @@ One item per module, each with one example first (more go to the backlog below).
       hump (all above q3), the histogram hides the swapped 8.2 mm wing and the 192 g robin (bars one bird
       tall; only the axis reaching 200 gives the robin away). Found on the way: figspec leaves out empty
       histogram bins (matplotlib draws no patch there)
-- [ ] `why-look/questions-to-charts`
+- [x] `why-look/questions-to-charts`: five questions, one per kind of chapter 1, three sound candidate
+      charts each (grammar engine specs in `questions.ts`, drawn with `GGChart`); you pick one, then each
+      says which question it does answer. The wrong ones answer neighbouring questions (net-hours vs.
+      captures per net, mean wing vs. its spread). Python: the change-over-time answer (net-hours per day)
+      in all four libraries = codegen of `answerSpec`, pinned and run (240 days each, Altair via Vega).
+      Chose the line over the wing/mass scatter because plotly would draw 4,499 points as WebGL (open
+      question)
 - [ ] `choosing/comparison`, `distribution`, `relationship`, `composition`, `change-over-time`,
       `chart-chooser`
 - [ ] `perception/preattentive`, `bars-start-at-zero`, `aspect-ratio`, `overplotting`
@@ -259,6 +265,8 @@ One item per module, each with one example first (more go to the backlog below).
 
 - `why-look/first-look`: `df.plot.box()` as a third view; a log count axis that makes the one-bird bars
   visible; `describe(include="all")` for the text columns
+- `why-look/questions-to-charts`: a sixth question you write yourself, answered in the builder (Phase 5);
+  a "which question does this chart answer?" reverse round
 - `why-look/same-stats`: the Datasaurus Dozen (same stats, a dinosaur among them) as a second puzzle;
   drag a point and watch r and the line follow; `describe()` of the four nets side by side
 
