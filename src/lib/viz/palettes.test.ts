@@ -12,6 +12,7 @@ import {
 	TAB10,
 	TABLEAU10,
 	VIRIDIS,
+	lightness,
 	sampleColormap
 } from './palettes.ts';
 
@@ -79,4 +80,15 @@ it("tableau10 is Vega's scheme and what a nominal colour gets in Vega-Lite", asy
 	// Vega sorts a nominal domain alphabetically.
 	expect(view.scale('color').domain()).toEqual(['dune', 'garden', 'reed']);
 	expect(view.scale('color').range()).toEqual(TABLEAU10);
+});
+
+it('lightness is CIELAB L* (D65): the published values of black, white, grey and the primaries', () => {
+	const L = (hex: string) => Math.round(lightness(hex) * 100) / 100;
+	expect([L('#000000'), L('#ffffff')]).toEqual([0, 100]);
+	expect(L('#808080')).toBeCloseTo(53.59, 1);
+	expect([L('#ff0000'), L('#00ff00'), L('#0000ff')].map((v) => Math.round(v * 10) / 10)).toEqual([
+		53.2, 87.7, 32.3
+	]);
+	// Very dark colours sit on the linear part of the L* curve.
+	expect(lightness('#010101')).toBeCloseTo(0.27, 2);
 });

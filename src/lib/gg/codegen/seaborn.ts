@@ -3,6 +3,7 @@
 // differs from the spec (error bars on barplot, "Count" with a capital C, category order) the code
 // says so explicitly.
 import { barChannels, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
+import { rowsOf } from '../render.ts';
 import {
 	aggregated,
 	aspectNote,
@@ -19,6 +20,9 @@ import {
 	valueColumn,
 	type Generated
 } from './common.ts';
+
+/** Above this many categories a heatmap axis gets `xticklabels=True` (seaborn would thin them out). */
+const MANY_LABELS = 20;
 
 export function seaborn(spec: ChartSpec): Generated {
 	const { mark, x, y, color, column } = spec;
@@ -97,7 +101,12 @@ export function seaborn(spec: ChartSpec): Generated {
 				? `pd.crosstab(${col(df, y.field!)}, ${col(df, x.field!)})`
 				: `${df}.pivot_table(index=${py(y.field!)}, columns=${py(x.field!)}, values=${py(c.field!)}, aggfunc="mean")`;
 		code.push(`table = ${table}`);
-		call = `ax = sns.heatmap(table, cmap="viridis", cbar_kws={"label": ${py(t.color!)}})`;
+		// With many columns or rows seaborn labels only some of them ("auto"): label every one.
+		const many = [x, y].map(
+			(ch) => new Set(rowsOf(spec).map((r) => r[ch.field!])).size > MANY_LABELS
+		);
+		const ticks = many.map((m, i) => (m ? `, ${'xy'[i]}ticklabels=True` : '')).join('');
+		call = `ax = sns.heatmap(table, cmap="viridis"${ticks}, cbar_kws={"label": ${py(t.color!)}})`;
 	}
 
 	code.push('', ...notes(call), call, ...fix);

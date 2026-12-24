@@ -421,8 +421,23 @@ One item per module, each with one example first (more go to the backlog below).
       labels on a number line, so an ordinal axis gets `update_xaxes(type="category")`. Found on the
       way: `Colorbar.set_ticklabels` has no docs page of its own (the code labels the bar with
       `cbar.ax.set_yticks(..., labels=)`)
-- [ ] `colour/perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
-      `contrast-and-labels`
+- [x] `colour/perceptual-uniformity`: the year's temperature as a calendar (12 × 31, 365 days,
+      `temperature.ts`; 1.0 °C on 28 February to 17.8 °C on 3 August) in jet or viridis, in colour or
+      in grey (each colour's CIELAB L*, `lightness` in `palettes.ts`, pinned against published values),
+      with a temperature slider that outlines the days at that temperature and the "lookalikes": days
+      ≥ 5 °C away within 2 L* (jet at 17.8 °C: three February days at 2.0–2.3 °C; at 17.2 °C: 21;
+      viridis: never). Below, the lightness of both maps against temperature, drawn in the map's own
+      colours (jet 13 → 90 at 7.3 °C → 96 at 11.7 °C → 26; viridis 15 → 91). Python: both calendars and
+      both L* curves in matplotlib (`lightness()` on 8-bit colours, so it equals the lesson's to 1e-9;
+      every day's colour pinned against imshow); TryThis turbo (one peak, L* 91 at 9.2 °C, ends 12 and 24) and magma (0 → 98). Then the calendar in all four libraries in viridis. The engine learned
+      several derived columns (`derive` takes a list) and the day of the month (`dayOfMonth` →
+      `.dt.day`): corpus spec `calendarMean`; seaborn heatmaps with more than 20 rows or columns get
+      `xticklabels=True` (seaborn's "auto" labels every other day). Found on the way: the libraries'
+      default sequential maps (viridis, rocket, plasma, yellowgreenblue) all change evenly in lightness
+      (pinned); Vega has no jet ("rainbow" rises and falls too); `pyplot.colormaps` has no API page
+      (the colormaps guide covers it); matplotlib's `cmap(..., bytes=True)` truncates where hex colours
+      round; `L*` in markdown prose must be written `L\*`
+- [ ] `colour/colour-vision-deficiency`, `grey-plus-one`, `contrast-and-labels`
 
 ### Phase 4 – Chapters 4–7 (grammar, matplotlib, seaborn, interactive)
 
@@ -483,6 +498,9 @@ One item per module, each with one example first (more go to the backlog below).
   wind bring the long-distance migrants?); seaborn's `color_palette` kinds side by side
   (`"deep"`, `"rocket"`, `"vlag"`); "no data" in a colour of its own (`set_facecolor`) when white is a
   palette's middle
+- `colour/perceptual-uniformity`: turbo and cividis as more maps in the lesson; ΔE between
+  neighbouring degrees (how big a 1 °C step looks along each map); the same calendar as 12 monthly
+  lines for comparison; jet on a diverging quantity (the 29-day temperature anomaly)
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer (matplotlib `np.polyfit`, seaborn `regplot`/`lmplot`, plotly

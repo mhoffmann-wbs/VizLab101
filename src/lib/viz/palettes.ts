@@ -142,3 +142,16 @@ export function sampleColormap(colors: string[], t: number): string {
 	const i = Number.isNaN(t) ? 0 : Math.min(n - 1, Math.max(0, Math.floor(t * n)));
 	return colors[i];
 }
+
+/**
+ * Perceived lightness of a colour: CIELAB L*, 0 (black) to 100 (white), D65 white as sRGB defines it.
+ * A colormap reads as an order (and survives greyscale) when L* rises or falls steadily along it.
+ */
+export function lightness(hex: string): number {
+	const lin = [1, 3, 5].map((i) => {
+		const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+		return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+	});
+	const y = 0.2126729 * lin[0] + 0.7151522 * lin[1] + 0.072175 * lin[2];
+	return y > 216 / 24389 ? 116 * Math.cbrt(y) - 16 : (24389 / 27) * y;
+}

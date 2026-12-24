@@ -66,19 +66,27 @@ export interface Lookup {
 }
 
 /**
- * A column computed from a date column: its month, 1–12 (`df[as] = df[month].dt.month`), or its day,
- * the date at midnight (`df[as] = df[day].dt.normalize()`; temporal, one value per calendar day).
+ * A column computed from a date column: its month, 1–12 (`df[as] = df[month].dt.month`), its day of
+ * the month, 1–31 (`df[as] = df[dayOfMonth].dt.day`; with the month, the two axes of a calendar), or
+ * its day, the date at midnight (`df[as] = df[day].dt.normalize()`; temporal, one value per calendar
+ * day).
  */
-export type Derived = { as: string; month: string } | { as: string; day: string };
+export type Derived =
+	{ as: string; month: string } | { as: string; dayOfMonth: string } | { as: string; day: string };
 
 /** The date column a derived column is computed from. */
-export const derivedFrom = (d: Derived) => ('month' in d ? d.month : d.day);
+export const derivedFrom = (d: Derived) =>
+	'month' in d ? d.month : 'dayOfMonth' in d ? d.dayOfMonth : d.day;
+
+/** The spec's derived columns as a list, in the order they are computed. */
+export const derivesOf = (spec: ChartSpec): Derived[] =>
+	spec.derive ? (Array.isArray(spec.derive) ? spec.derive : [spec.derive]) : [];
 
 export interface ChartSpec {
 	table: TableName;
 	/** Added before the filters: a column from another table, then a computed one. */
 	lookup?: Lookup;
-	derive?: Derived;
+	derive?: Derived | Derived[];
 	/** Keep only the rows that pass every filter, applied in order. */
 	filter?: Filter | Filter[];
 	mark: MarkType;
@@ -265,10 +273,10 @@ export function fieldsOf(spec: ChartSpec): string[] {
 
 /** Temporal fields read with `parse_dates` in pandas (a derive's source, not the derived column). */
 export function temporalFields(spec: ChartSpec): string[] {
-	const dv = spec.derive;
+	const dvs = derivesOf(spec);
 	const fs = [spec.x, spec.y]
-		.filter((c) => c.type === 'temporal' && c.field && c.field !== dv?.as)
+		.filter((c) => c.type === 'temporal' && c.field && !dvs.some((d) => d.as === c.field))
 		.map((c) => c.field!);
-	if (dv && !fs.includes(derivedFrom(dv))) fs.push(derivedFrom(dv));
+	for (const dv of dvs) if (!fs.includes(derivedFrom(dv))) fs.push(derivedFrom(dv));
 	return fs;
 }

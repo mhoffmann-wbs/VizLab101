@@ -10,6 +10,7 @@ import { scaleLinear, scaleLog } from 'd3';
 import {
 	barChannels,
 	derivedFrom,
+	derivesOf,
 	defaultTitle,
 	filtersOf,
 	isDiscrete,
@@ -131,13 +132,13 @@ export function rowsOf(spec: ChartSpec): Row[] {
 		const map = new Map(other.rows.map((r) => [r[ik], r[iv]]));
 		for (const r of rows) r[lk.field] = map.get(r[lk.on] as Cell) ?? null;
 	}
-	const dv = spec.derive;
-	if (dv)
+	for (const dv of derivesOf(spec))
 		for (const r of rows) {
 			const v = r[derivedFrom(dv)];
 			const d = v instanceof Date ? v : typeof v === 'string' ? parseUtc(v) : null;
 			if (!d) r[dv.as] = null;
 			else if ('month' in dv) r[dv.as] = d.getUTCMonth() + 1;
+			else if ('dayOfMonth' in dv) r[dv.as] = d.getUTCDate();
 			else r[dv.as] = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 		}
 	for (const f of filtersOf(spec))

@@ -274,6 +274,18 @@ export const corpus: Record<string, ChartSpec> = {
 		y: { field: 'ringer', type: 'nominal' },
 		color: { aggregate: 'count', type: 'quantitative' }
 	},
+	// A calendar: two parts of one date (month, day of the month) as the axes, one value per cell.
+	calendarMean: {
+		table: 'weather',
+		derive: [
+			{ as: 'month', month: 'date' },
+			{ as: 'day', dayOfMonth: 'date' }
+		],
+		mark: 'rect',
+		x: { field: 'day', type: 'ordinal' },
+		y: { field: 'month', type: 'ordinal' },
+		color: { field: 'temp_c', type: 'quantitative', aggregate: 'mean' }
+	},
 	heatmapMean: {
 		table: 'captures',
 		filter: { field: 'species', oneOf: WARBLERS },

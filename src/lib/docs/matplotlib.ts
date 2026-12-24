@@ -41,7 +41,10 @@ const apis = [
 
 const guides = {
 	'users/explain/quick_start': { title: 'Quick start guide' },
-	'users/explain/colors/colormaps': { title: 'Choosing Colormaps in Matplotlib' },
+	'users/explain/colors/colormaps': {
+		title: 'Choosing Colormaps in Matplotlib',
+		covers: ['colormaps']
+	},
 	'gallery/lines_bars_and_markers/marker_reference': { title: 'Marker reference' }
 } as const;
 

@@ -4,6 +4,7 @@ import { binEdges, rowsOf, shapeMap } from '../render.ts';
 import {
 	barChannels,
 	defaultTitle,
+	derivesOf,
 	filtersOf,
 	temporalFields,
 	yTitle,
@@ -47,12 +48,13 @@ export function preamble(spec: ChartSpec, imports: string[]): string[] {
 			`${lk.table} = pd.read_csv("${lk.table}.csv")`,
 			`${col(df, lk.field)} = ${col(df, lk.on)}.map(${lk.table}.set_index(${py(lk.key)})[${py(lk.field)}])`
 		);
-	const dv = spec.derive;
-	if (dv)
+	for (const dv of derivesOf(spec))
 		lines.push(
 			'month' in dv
 				? `${col(df, dv.as)} = ${col(df, dv.month)}.dt.month`
-				: `${col(df, dv.as)} = ${col(df, dv.day)}.dt.normalize()`
+				: 'dayOfMonth' in dv
+					? `${col(df, dv.as)} = ${col(df, dv.dayOfMonth)}.dt.day`
+					: `${col(df, dv.as)} = ${col(df, dv.day)}.dt.normalize()`
 		);
 	for (const f of filtersOf(spec))
 		lines.push(

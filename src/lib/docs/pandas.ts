@@ -8,6 +8,7 @@ const BASE = 'https://pandas.pydata.org/docs/';
 const apis = [
 	'read_csv',
 	'DataFrame',
+	'Series',
 	'DataFrame.head',
 	'DataFrame.describe',
 	'DataFrame.groupby',
@@ -69,7 +70,10 @@ const apis = [
 	'Series.idxmax',
 	'DataFrame.idxmax',
 	'DataFrame.loc',
-	'api.typing.SeriesGroupBy.first'
+	'api.typing.SeriesGroupBy.first',
+	'DataFrame.pivot_table',
+	'Series.dt.day',
+	'Series.iloc'
 ] as const;
 
 const guides = {
