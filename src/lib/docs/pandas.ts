@@ -15,6 +15,7 @@ const apis = [
 	'DataFrame.hist',
 	'DataFrame.boxplot',
 	'DataFrame.corr',
+	'DataFrame.round',
 	'Series.plot',
 	'Series.value_counts',
 	'Series.sort_index',
@@ -22,6 +23,9 @@ const apis = [
 	'Series.unique',
 	'Series.reset_index',
 	'api.typing.DataFrameGroupBy.size',
+	'api.typing.DataFrameGroupBy.agg',
+	'api.typing.SeriesGroupBy.corr',
+	'Series.round',
 	'to_datetime'
 ] as const;
 

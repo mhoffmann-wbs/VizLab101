@@ -135,7 +135,8 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   a corpus spec whenever the engine learns something; where libraries really differ (stack order, log of 0),
   `render.ts` follows the target style and says so in a comment.
 - **`src/lib/data/`**: `skerryholm.ts` generates the dataset (one source → visuals, CSVs for Pyodide, test
-  fixtures), with `data.test.ts` checking that pandas reads every CSV with the expected shape.
+  fixtures), with `data.test.ts` checking that pandas reads every CSV with the expected shape. `quartet.ts`
+  (Anscombe's quartet as four nets, `quartet.csv`) is a constructed teaching table next to the six.
 - **Theme**: CSS tokens in `src/app.css` (light/dark), including the categorical `--series-1…8` palette and their
   `-ink` variants. Never use raw hex in components (exception: the white card behind library figures in
   `FigureView`, which each library draws on). In tile art, `art.css` colours _descendants_ of `.art`, so put

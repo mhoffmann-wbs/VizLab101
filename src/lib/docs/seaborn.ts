@@ -16,6 +16,7 @@ const apis = [
 	'scatterplot',
 	'lineplot',
 	'regplot',
+	'lmplot',
 	'displot',
 	'catplot',
 	'relplot',
@@ -32,6 +33,7 @@ const guides = {
 	'tutorial/distributions': { title: 'Visualizing distributions of data' },
 	'tutorial/categorical': { title: 'Visualizing categorical data' },
 	'tutorial/relational': { title: 'Visualizing statistical relationships' },
+	'tutorial/regression': { title: 'Estimating regression fits' },
 	'tutorial/color_palettes': { title: 'Choosing color palettes' },
 	'tutorial/objects_interface': { title: 'The seaborn.objects interface' }
 } as const;

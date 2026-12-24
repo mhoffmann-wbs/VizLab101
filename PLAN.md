@@ -35,6 +35,9 @@ visuals, the CSVs in the Pyodide working directory and the test fixtures.
 | `weather`    | 365              | `date`, `wind_dir`, `wind_kn`, `temp_c`, `rain_mm`, `visibility_km`                                                                                                             |
 | `recoveries` | ~60              | `ring`, `found_on`, `lat`, `lon`, `distance_km`, `days`, `how`                                                                                                                  |
 
+Besides the six tables, `quartet.csv` (`data/quartet.ts`, 44 rows) holds Anscombe's quartet as the
+warden's puzzle for `why-look/same-stats`: constructed numbers, labelled as such in the text.
+
 Patterns to plant for the EDA chapter (each one listed at the top of the generator file and checked in
 `data.test.ts`):
 
@@ -220,6 +223,23 @@ course in PracticeHub.
 
 ### Phase 3 – Chapters 0–3 (why look, choosing, perception, colour)
 
+One item per module, each with one example first (more go to the backlog below).
+
+- [x] `why-look/same-stats`: Anscombe's quartet as the warden's puzzle (`data/quartet.ts` →
+      `quartet.csv`, four nets A–D, wind at dawn vs. birds per 10 net-hours; constructed and said so, not
+      part of the six tables). Lesson: the fitted line only, then the mornings; click a morning to leave it
+      out and the table recomputes (`summary.ts`, pinned against pandas `corr`/`std` and `np.polyfit`
+      for every leave-one-out). Python: `groupby().agg(["mean", "std"])`, grouped `corr`, seaborn
+      `lmplot(col="net", col_wrap=2, ci=None)`. Found on the way: in A it is the 13 kn morning, not the
+      calmest, that moves r most (0.82 → 0.89)
+- [ ] `why-look/first-look`
+- [ ] `why-look/questions-to-charts`
+- [ ] `choosing/comparison`, `distribution`, `relationship`, `composition`, `change-over-time`,
+      `chart-chooser`
+- [ ] `perception/preattentive`, `bars-start-at-zero`, `aspect-ratio`, `overplotting`
+- [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
+      `contrast-and-labels`
+
 ### Phase 4 – Chapters 4–7 (grammar, matplotlib, seaborn, interactive)
 
 ### Phase 5 – Chart builder sandbox (+ Python scratchpad)
@@ -231,6 +251,9 @@ course in PracticeHub.
 ### Phase 8 – Glossary, chapter art, sibling links, polish, a11y, deploy
 
 ## Additional examples (backlog)
+
+- `why-look/same-stats`: the Datasaurus Dozen (same stats, a dinosaur among them) as a second puzzle;
+  drag a point and watch r and the line follow; `describe()` of the four nets side by side
 
 - `perception/encoding-ranking`: a "length vs position" pair as a second experiment (stacked bars: compare
   the middle segments); slope (two lines) as a sixth encoding; a 3D pie as the worst case (chapter 10 link)
