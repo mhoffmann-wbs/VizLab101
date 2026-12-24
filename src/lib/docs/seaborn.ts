@@ -13,6 +13,8 @@ const apis = [
 	'violinplot',
 	'stripplot',
 	'countplot',
+	'barplot',
+	'pointplot',
 	'scatterplot',
 	'lineplot',
 	'regplot',

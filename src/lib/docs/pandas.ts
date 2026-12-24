@@ -33,6 +33,7 @@ const apis = [
 	'api.typing.DataFrameGroupBy.agg',
 	'api.typing.SeriesGroupBy.corr',
 	'api.typing.SeriesGroupBy.sum',
+	'api.typing.SeriesGroupBy.mean',
 	'Series.round',
 	'to_datetime',
 	'crosstab',
@@ -56,7 +57,8 @@ const apis = [
 	'Series.nunique',
 	'DataFrame.nunique',
 	'DataFrame.apply',
-	'Series.astype'
+	'Series.astype',
+	'Index.astype'
 ] as const;
 
 const guides = {

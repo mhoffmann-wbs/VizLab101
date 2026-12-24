@@ -355,7 +355,17 @@ One item per module, each with one example first (more go to the backlog below).
       `scatterShapes`. Found on the way: every library has its own default shapes and order. seaborn
       gives ROBIN a circle and REDST an X, plotly a circle and a diamond (both in order of appearance),
       Vega circle and square (sorted), matplotlib a circle for every call; all pinned as TryThis
-- [ ] `perception/bars-start-at-zero`, `aspect-ratio`, `overplotting`
+- [x] `perception/bars-start-at-zero`: mean mass of the robins by fat score 0–4 (`robins.ts`, means
+      from the engine's render: 17.07 → 20.16 g, 1.18 times, +18 %; fat 5–6 left out with `fat < 5`,
+      7 birds). Lesson: bars or dots, a slider for where the y axis starts (0–17 g), and first a guess
+      from bars cut at 16.5 g, where the fat-4 bar is 6.4 times as long (43 times at 17 g). The readout
+      appears only after the guess. Python: bars, bars cut with `set_ylim(16.5, 20.5)`, and dots
+      (`plot(..., "o")`) in three matplotlib Axes; the limits are pinned (bars 0–21.17, sticky at 0;
+      dots 16.92–20.31 with margins at both ends). Then the bars in all four libraries; TryThis
+      `right.set_ylim(bottom=0)`, seaborn `pointplot` (16.92), Altair `mark_point` keeps the 0 (0–22)
+      until `zero=False` (17–20.5), all pinned. plotly's bar axis from 0 (0–21.22) was checked in the
+      browser via `_fullLayout.yaxis.range`
+- [ ] `perception/aspect-ratio`, `overplotting`
 - [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
       `contrast-and-labels`
 
@@ -384,6 +394,9 @@ One item per module, each with one example first (more go to the backlog below).
   a target-absent answer as in the original experiment; the same search in a real chart (find the one
   net whose line rises among twelve, by colour vs. by dash style); a scatter where the redstarts are
   drawn first and the robins hide them
+- `perception/bars-start-at-zero`: the differences themselves as bars (mass above the fat-0 mean,
+  from 0); a line chart of mean mass by hour after sunrise, where a cut axis is fine; a "lie factor"
+  readout (Tufte); horizontal bars with a cut x axis
 - `choosing/distribution`: a violin as a sixth view; the same five views for the robin's mass with
   the 192 g decimal slip (what an outlier does to each); a data set where plotly's box differs
   (decimal masses) to show the quartile rules side by side
