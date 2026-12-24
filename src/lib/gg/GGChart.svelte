@@ -17,6 +17,7 @@
 	import { band, categorical, type BandScale } from '#lib/viz/scales.ts';
 	import type { ContinuousScale } from '#lib/viz/scales.ts';
 	import { describe } from './describe.ts';
+	import { SHAPES } from './spec.ts';
 	import type { AxisLayout, Rendered } from './render.ts';
 
 	let {
@@ -25,11 +26,10 @@
 		height = 300
 	}: { rendered: Rendered; lang: Lang; height?: number } = $props();
 
-	const SHAPES: Shape[] = ['circle', 'triangle', 'square', 'diamond', 'cross'];
 	const r = $derived(rendered);
 	const entries = $derived(r.legend?.entries ?? []);
 	const colorOf = $derived(categorical(entries));
-	const shapeOf = (g: string | undefined) =>
+	const shapeOf = (g: string | undefined): Shape =>
 		SHAPES[Math.max(0, entries.indexOf(g ?? '')) % SHAPES.length];
 	const label = $derived(describe(r, lang));
 	const multi = $derived(r.panels.length > 1);

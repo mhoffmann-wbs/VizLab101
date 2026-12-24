@@ -10,6 +10,8 @@ import {
 	numericField,
 	preamble,
 	py,
+	shapeDict,
+	SYMBOLS,
 	withoutMissing,
 	titles,
 	valueColumn,
@@ -90,6 +92,8 @@ export function plotly(spec: ChartSpec): Generated {
 		}
 	}
 	if (color) args.push(`color=${py(color.field!)}`);
+	if (spec.shape)
+		args.push(`symbol=${py(spec.shape.field!)}`, `symbol_map=${shapeDict(spec, SYMBOLS)}`);
 	// Stacked bars: plotly orders the colours (bottom to top) and the bars as they first appear in the
 	// data, and a colour missing from the first bar comes last: sort both.
 	if (color && fn === 'bar') {

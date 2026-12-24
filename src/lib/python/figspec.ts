@@ -39,6 +39,11 @@ export interface FigMark {
 	 * the value axis (x for horizontal boxes).
 	 */
 	boxes?: [string, number, number, number, number, number, number][];
+	/**
+	 * Points: how many are drawn with each shape (circle, triangle, square, diamond, cross; others by
+	 * the library's own name).
+	 */
+	shapes?: Record<string, number>;
 	/** Arcs (pie wedges): each wedge's share of the circle, 0–1, in drawing order. */
 	shares?: number[];
 	/** Rect cells: [x category, y category, value]. */
@@ -71,6 +76,25 @@ def _fs_clean(v):
     if isinstance(v, np.integer):
         return int(v)
     return v
+
+_FS_SYMBOLS = {"triangle-up": "triangle", "0": "circle", "1": "square", "2": "diamond", "3": "cross", "5": "triangle"}
+_FS_MARKERS = {"o": "circle", "^": "triangle", "s": "square", "D": "diamond", "P": "cross", "X": "x", "v": "triangle-down", "d": "thin_diamond", "*": "star", "p": "pentagon", "h": "hexagon"}
+
+def _fs_shape(path):
+    """The name of a matplotlib marker path (scatter and seaborn store them in marker units)."""
+    import numpy as np
+    from matplotlib.markers import MarkerStyle
+    def norm(v):
+        v = np.asarray(v, dtype=float)
+        s = np.abs(v).max()
+        return v / s if s else v
+    v = norm(path.vertices)
+    for code, name in _FS_MARKERS.items():
+        ms = MarkerStyle(code)
+        ref = norm(ms.get_path().transformed(ms.get_transform()).vertices)
+        if ref.shape == v.shape and np.allclose(ref, v, atol=1e-6):
+            return name
+    return "other"
 
 def _fs_label(v):
     import numpy as np, pandas as pd
@@ -232,8 +256,15 @@ def _fs_mpl_marks(ax, xa, ya):
             if off.size and ax.get_yscale() == "log":
                 ok &= np.ma.getdata(off)[:, 1] > 0
             n = int(ok.sum())
-            m = marks.setdefault("point", {"kind": "point", "n": 0})
+            m = marks.setdefault("point", {"kind": "point", "n": 0, "shapes": {}})
             m["n"] += n
+            # One path for every point, or one per point (seaborn's style=).
+            paths = c.get_paths()
+            names = [_fs_shape(p) for p in paths] if paths else []
+            for i in np.flatnonzero(ok):
+                if names:
+                    k = names[i] if len(names) > 1 else names[0]
+                    m["shapes"][k] = m["shapes"].get(k, 0) + 1
         elif isinstance(c, QuadMesh):
             arr = np.ma.masked_invalid(np.ma.asarray(c.get_array()))
             coords = c.get_coordinates()
@@ -445,8 +476,14 @@ def _fs_plotly(fig):
                     if layout.get(ax_name, {}).get("type") == "log":
                         ok &= np.asarray(v, dtype=float) > 0
                 if "markers" in mode:
-                    m = marks.setdefault("point", {"kind": "point", "n": 0})
+                    m = marks.setdefault("point", {"kind": "point", "n": 0, "shapes": {}})
                     m["n"] += int(sum(ok))
+                    sym = (tr.get("marker") or {}).get("symbol", "circle")
+                    syms = list(sym) if isinstance(sym, (list, tuple, np.ndarray)) else [sym] * len(ok)
+                    for s_, keep in zip(syms, ok):
+                        if keep:
+                            k = _FS_SYMBOLS.get(str(s_), str(s_))
+                            m["shapes"][k] = m["shapes"].get(k, 0) + 1
                 if "lines" in mode:
                     m = marks.setdefault("line", {"kind": "line", "n": 0, "lengths": [], "points": []})
                     m["n"] += 1

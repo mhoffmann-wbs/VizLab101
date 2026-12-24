@@ -8,9 +8,11 @@ import {
 	binRange,
 	col,
 	dfName,
+	MPL_MARKERS,
 	numericField,
 	preamble,
 	py,
+	shapeDict,
 	sortValues,
 	titles,
 	valueColumn,
@@ -22,7 +24,9 @@ export function seaborn(spec: ChartSpec): Generated {
 	const t = titles(spec);
 	const df = dfName(spec);
 	const code = preamble(spec, ['import seaborn as sns']);
-	const hue = color ? `, hue=${py(color.field!)}` : '';
+	const hue =
+		(color ? `, hue=${py(color.field!)}` : '') +
+		(spec.shape ? `, style=${py(spec.shape.field!)}, markers=${shapeDict(spec, MPL_MARKERS)}` : '');
 	// Figure-level functions order facets as the data does: sort them, as the other libraries do.
 	const col_ = column
 		? `, col=${py(column.field!)}, col_order=sorted(${col(mark === 'line' ? 'data' : df, column.field!)}.dropna().unique())`

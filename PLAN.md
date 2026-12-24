@@ -339,7 +339,23 @@ One item per module, each with one example first (more go to the backlog below).
       its own specs through it: all 35 candidates pass in every library that writes them. Found on the
       way: the density x tolerance was relative to each x and failed for a grid crossing 0 (the
       swapped 8.2 mm wing); it is now relative to the grid's size
-- [ ] `perception/preattentive`, `bars-start-at-zero`, `aspect-ratio`, `overplotting`
+- [x] `perception/preattentive`: visual search (after Treisman & Gelade): one redstart among 10, 30 or
+      60 robins as dots, differing by colour, by shape, or by colour + shape together (a conjunction:
+      half the robins orange circles, half blue triangles; `search.ts`, seeded in the test). You click
+      the quarter it sits in (the quarters are buttons, so Tab + Enter works too); the table keeps your
+      median time per feature and number of birds, and the ms each extra bird adds. Python: the 618
+      robins and redstarts of `choosing/relationship` in three matplotlib Axes, the redstarts by colour
+      (`tab:orange`), by shape (`"^"`) and by both, colours and default size `s=36` pinned; TryThis
+      `s=80`. Then the redundant encoding (colour and shape on species) in all four libraries. For that
+      the engine learned a `shape` channel (points only, on the colour's field; `SHAPES` in sorted
+      order, the ones GGChart already drew next to colour): matplotlib a `markers` dict per group,
+      seaborn `style=` + `markers={…}`, plotly `symbol=` + `symbol_map`, Altair `alt.Shape` with a
+      scale range. figspec counts the points per shape (matplotlib marker paths, seaborn's per-point
+      paths, plotly's `marker.symbol`, Vega's symbol items); the crosscheck compares them; corpus spec
+      `scatterShapes`. Found on the way: every library has its own default shapes and order. seaborn
+      gives ROBIN a circle and REDST an X, plotly a circle and a diamond (both in order of appearance),
+      Vega circle and square (sorted), matplotlib a circle for every call; all pinned as TryThis
+- [ ] `perception/bars-start-at-zero`, `aspect-ratio`, `overplotting`
 - [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
       `contrast-and-labels`
 
@@ -364,6 +380,10 @@ One item per module, each with one example first (more go to the backlog below).
 
 - `perception/encoding-ranking`: a "length vs position" pair as a second experiment (stacked bars: compare
   the middle segments); slope (two lines) as a sixth encoding; a 3D pie as the worst case (chapter 10 link)
+- `perception/preattentive`: size and orientation as more features (a larger bird, a tilted mark);
+  a target-absent answer as in the original experiment; the same search in a real chart (find the one
+  net whose line rises among twelve, by colour vs. by dash style); a scatter where the redstarts are
+  drawn first and the robins hide them
 - `choosing/distribution`: a violin as a sixth view; the same five views for the robin's mass with
   the 192 g decimal slip (what an outlier does to each); a data set where plotly's box differs
   (decimal masses) to show the quartile rules side by side
@@ -386,6 +406,7 @@ One item per module, each with one example first (more go to the backlog below).
 - gg engine: a regression line layer (matplotlib `np.polyfit`, seaborn `regplot`/`lmplot`, plotly
   `trendline="ols"` needs statsmodels, Altair `transform_regression`), so the per-species lines can go
   into the four-library panel too
+- gg engine: `shape` on a field of its own (not the colour's), with facets, and a `size` channel
 - gg engine: density/ECDF with colour (hue) and facets; a single box without groups; violins;
   horizontal stacked bars and `sort` with colour, size and shape channels, `timeUnit` (captures per month), area and box-plot
   marks, facets for aggregated bars and heatmaps, row facets

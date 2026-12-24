@@ -6,9 +6,11 @@ import {
 	binRange,
 	col,
 	dfName,
+	MPL_MARKERS,
 	numericField,
 	preamble,
 	py,
+	shapeDict,
 	sortValues,
 	titles,
 	valueColumn,
@@ -21,7 +23,13 @@ function draw(spec: ChartSpec, df: string): string[] {
 	const t = titles(spec);
 	const lines: string[] = [];
 	if (mark === 'point') {
-		if (color)
+		if (spec.shape)
+			lines.push(
+				`markers = ${shapeDict(spec, MPL_MARKERS)}`,
+				`for name, group in ${df}.groupby(${py(color!.field!)}):`,
+				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}, marker=markers[name], label=name)`
+			);
+		else if (color)
 			lines.push(
 				`for name, group in ${df}.groupby(${py(color.field!)}):`,
 				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}, label=name)`

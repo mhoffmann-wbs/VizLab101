@@ -12,6 +12,7 @@ const apis = [
 	'channels/X',
 	'channels/Y',
 	'channels/Color',
+	'channels/Shape',
 	'core/Scale',
 	'api/selection_interval'
 ] as const;

@@ -63,8 +63,12 @@ function expectClose(actual: number[], expected: number[], what: string, rel = 1
 /** The marks a rendered panel shows, in figspec form. */
 function expectedMarks(r: Rendered, p: Panel): FigMark[] {
 	switch (r.spec.mark) {
-		case 'point':
-			return [{ kind: 'point', n: p.points.length }];
+		case 'point': {
+			if (!r.spec.shape) return [{ kind: 'point', n: p.points.length }];
+			const shapes: Record<string, number> = {};
+			for (const q of p.points) shapes[q.shape!] = (shapes[q.shape!] ?? 0) + 1;
+			return [{ kind: 'point', n: p.points.length, shapes }];
+		}
 		case 'line':
 			return [{ kind: 'line', n: p.series.length, lengths: p.series.map((s) => s.points.length) }];
 		case 'bar': {
@@ -116,6 +120,7 @@ function compareMarks(actual: FigMark[], expected: FigMark[], what: string, mark
 	for (const e of expected) {
 		const a = actual.find((m) => m.kind === e.kind)!;
 		if (e.kind === 'point') expect(a.n, `${what} points`).toBe(e.n);
+		if (e.kind === 'point' && e.shapes) expect(a.shapes, `${what} shapes`).toEqual(e.shapes);
 		if (e.kind === 'line' && mark === 'ecdf') {
 			// Each library steps differently (n + 1 points, one per value, …): compare where the steps end.
 			const as = ecdfSteps(a.points![0]);

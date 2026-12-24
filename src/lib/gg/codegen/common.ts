@@ -1,13 +1,14 @@
 // Pieces every library's code shares: Python literals, reading the table, the filter, and the pandas
 // aggregation that matplotlib, seaborn and plotly need before drawing (Altair aggregates in the spec).
-import { binEdges, rowsOf } from '../render.ts';
+import { binEdges, rowsOf, shapeMap } from '../render.ts';
 import {
 	barChannels,
 	defaultTitle,
 	filtersOf,
 	temporalFields,
 	yTitle,
-	type ChartSpec
+	type ChartSpec,
+	type ShapeName
 } from '../spec.ts';
 
 export type Library = 'matplotlib' | 'seaborn' | 'plotly' | 'altair';
@@ -132,3 +133,31 @@ export const titles = (spec: ChartSpec) => ({
 	y: yTitle(spec),
 	color: spec.color ? defaultTitle(spec.color) : undefined
 });
+
+/** A shape channel as a Python dict, category → the library's name for its shape. */
+export function shapeDict(spec: ChartSpec, names: Record<ShapeName, string>): string {
+	const entries = [...shapeMap(spec)].map(([c, sh]) => `${py(c)}: ${py(names[sh])}`);
+	return `{${entries.join(', ')}}`;
+}
+
+/** The library's names for a shape channel's shapes, in the order of its sorted categories. */
+export function shapeList(spec: ChartSpec, names: Record<ShapeName, string>): string {
+	return py([...shapeMap(spec).values()].map((sh) => names[sh]));
+}
+
+/** matplotlib (and seaborn) marker codes. */
+export const MPL_MARKERS: Record<ShapeName, string> = {
+	circle: 'o',
+	triangle: '^',
+	square: 's',
+	diamond: 'D',
+	cross: 'P'
+};
+/** plotly.js and Vega symbol names (the same five). */
+export const SYMBOLS: Record<ShapeName, string> = {
+	circle: 'circle',
+	triangle: 'triangle-up',
+	square: 'square',
+	diamond: 'diamond',
+	cross: 'cross'
+};

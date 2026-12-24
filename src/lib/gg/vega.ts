@@ -108,8 +108,13 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 				return;
 			}
 			if (node.marktype === 'symbol') {
-				const m = marks.get('point') ?? { kind: 'point', n: 0 };
+				const m = marks.get('point') ?? { kind: 'point', n: 0, shapes: {} };
 				m.n! += items.length;
+				for (const i of items) {
+					const raw = String((i as { shape?: string }).shape ?? 'circle');
+					const k = raw === 'triangle-up' ? 'triangle' : raw;
+					m.shapes![k] = (m.shapes![k] ?? 0) + 1;
+				}
 				marks.set('point', m);
 			} else if (node.marktype === 'line' && items.length) {
 				const m = marks.get('line') ?? { kind: 'line', n: 0, lengths: [], points: [] };

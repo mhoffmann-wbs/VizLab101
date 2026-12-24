@@ -32,6 +32,17 @@ export const corpus: Record<string, ChartSpec> = {
 		y: { field: 'mass_g', type: 'quantitative', scale: { zero: false } },
 		color: { field: 'species', type: 'nominal' }
 	},
+	// Colour and shape on one field (a redundant encoding): circle, triangle, square, stated in the code.
+	scatterShapes: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: WARBLERS },
+		mark: 'point',
+		x: { field: 'wing_mm', type: 'quantitative', scale: { zero: false } },
+		y: { field: 'mass_g', type: 'quantitative', scale: { zero: false } },
+		color: { field: 'species', type: 'nominal' },
+		shape: { field: 'species', type: 'nominal' },
+		title: 'Three warblers by colour and shape'
+	},
 	scatterLogMass: {
 		table: 'captures',
 		mark: 'point',

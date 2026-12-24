@@ -1,7 +1,13 @@
 // ChartSpec → Altair: the closest of the four to the spec itself (Altair is a grammar of graphics). Data
 // goes in as it is; aggregates and bins live in the encoding. Where Altair's default title differs
 // ("Count of Records", "Mean of mass_g", "wing_mm (binned)") the code sets the spec's title.
-import type { ChartSpec, Channel, FieldType, PositionChannel } from '../spec.ts';
+import {
+	defaultTitle,
+	type ChartSpec,
+	type Channel,
+	type FieldType,
+	type PositionChannel
+} from '../spec.ts';
 import { kde } from '#lib/viz/kde.ts';
 import { rowsOf } from '../render.ts';
 import {
@@ -9,6 +15,8 @@ import {
 	dfName,
 	preamble,
 	py,
+	shapeList,
+	SYMBOLS,
 	titles,
 	withoutMissing,
 	type Generated
@@ -101,6 +109,11 @@ export function altair(spec: ChartSpec): Generated {
 	const yExtra = y.stack === 'normalize' ? ['stack="normalize"'] : [];
 	enc.push(`y=${channel('Y', y, t.y, [...yExtra, ...sortBy(y, 'x')])}`);
 	if (color) enc.push(`color=${channel('Color', color, t.color!)}`);
+	// The shapes in the order of the sorted categories (Altair's own order starts circle, square).
+	if (spec.shape)
+		enc.push(
+			`shape=${channel('Shape', spec.shape, defaultTitle(spec.shape), [`scale=alt.Scale(range=${shapeList(spec, SYMBOLS)})`])}`
+		);
 	if (column) enc.push(`column=${channel('Column', column, column.title ?? column.field!)}`);
 	const props = spec.title ? `.properties(title=${py(spec.title)})` : '';
 	code.push(

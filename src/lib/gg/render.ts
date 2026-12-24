@@ -14,11 +14,13 @@ import {
 	filtersOf,
 	isDiscrete,
 	isHorizontal,
+	SHAPES,
 	validate,
 	yTitle,
 	type Aggregate,
 	type ChartSpec,
-	type PositionChannel
+	type PositionChannel,
+	type ShapeName
 } from './spec.ts';
 
 export type Row = Record<string, Cell | Date>;
@@ -28,6 +30,8 @@ export interface Point {
 	x: number;
 	y: number;
 	group?: string;
+	/** With a shape channel: the group's shape. */
+	shape?: ShapeName;
 }
 export interface Series {
 	group?: string;
@@ -237,6 +241,14 @@ export function barOrder(spec: ChartSpec, rows: Row[]): string[] {
 		.map((d) => d.n);
 }
 
+/** A shape channel's categories (sorted) and their shapes; throws when there are more than `SHAPES`. */
+export function shapeMap(spec: ChartSpec, rows: Row[] = rowsOf(spec)): Map<string, ShapeName> {
+	const cats = sortedKeys(rows.map((r) => r[spec.shape!.field!]));
+	if (cats.length > SHAPES.length)
+		throw new Error(`shape: ${cats.length} categories, at most ${SHAPES.length}`);
+	return new Map(cats.map((c, i) => [c, SHAPES[i]]));
+}
+
 // ---- panels -----------------------------------------------------------------------------------------
 
 function panelOf(
@@ -282,6 +294,10 @@ function panelOf(
 				(x.scale?.type !== 'log' || px > 0) &&
 				(y.scale?.type !== 'log' || py > 0);
 			if (drawable && hasGroup(r)) panel.points.push({ x: px, y: py, group: group(r) });
+		}
+		if (spec.shape) {
+			const shapes = shapeMap(spec, rows);
+			for (const p of panel.points) p.shape = shapes.get(p.group!);
 		}
 		// Vega-Lite keeps a 0 in a log domain ([0, …]): every position is then NaN and the chart is empty.
 		if (style === 'altair' && logBlank(spec, rows)) panel.points = [];

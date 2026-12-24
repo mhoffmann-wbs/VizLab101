@@ -15,6 +15,13 @@ export type MarkType = 'point' | 'line' | 'bar' | 'rect' | 'boxplot' | 'density'
  * has no field.
  */
 export const DISTRIBUTION_MARKS: MarkType[] = ['boxplot', 'density', 'ecdf'];
+/**
+ * The point shapes of a shape channel, given to its categories in sorted order (GGChart draws the
+ * same ones next to colour, so colour is never the only signal). Each library has its own name for
+ * each, and its own default order: the code states the shapes.
+ */
+export const SHAPES = ['circle', 'triangle', 'square', 'diamond', 'cross'] as const;
+export type ShapeName = (typeof SHAPES)[number];
 export type TableName = 'species' | 'nets' | 'captures' | 'effort' | 'weather' | 'recoveries';
 
 export interface Channel {
@@ -78,6 +85,11 @@ export interface ChartSpec {
 	x: PositionChannel;
 	y: PositionChannel;
 	color?: ColorChannel;
+	/**
+	 * Points only, on the colour's field: each category also gets its own shape (`SHAPES`), a
+	 * redundant encoding that still reads without colour.
+	 */
+	shape?: Channel;
 	/** Small multiples: one panel per value, side by side. */
 	column?: Channel;
 	title?: string;
@@ -128,7 +140,7 @@ export function defaultTitle(c: Channel & { aggregate?: Aggregate; stack?: 'norm
  */
 export function validate(spec: ChartSpec): string[] {
 	const errors: string[] = [];
-	const { mark, x, y, color, column } = spec;
+	const { mark, x, y, color, column, shape } = spec;
 	const need = (c: Channel | undefined, name: string) => {
 		if (c && !c.field && !('aggregate' in c && c.aggregate === 'count'))
 			errors.push(`${name} needs a field`);
@@ -152,6 +164,9 @@ export function validate(spec: ChartSpec): string[] {
 		if (c.sort && !(mark === 'bar' && isDiscrete(c) && other.aggregate && !color))
 			errors.push('sort: only on the categories of a bar chart without colour');
 	if (column && !isDiscrete(column)) errors.push('column must be nominal or ordinal');
+	if (shape && (mark !== 'point' || !color || shape.field !== color.field || !isDiscrete(shape)))
+		errors.push('shape: only on points, on the same (nominal) field as color');
+	if (shape && column) errors.push('shape: no column facet');
 	if (color && mark !== 'rect' && !isDiscrete(color))
 		errors.push('color must be nominal or ordinal');
 	if (color?.aggregate && mark !== 'rect') errors.push('only rect aggregates its color');
@@ -203,7 +218,7 @@ function validateDistribution(spec: ChartSpec): string[] {
 		errors.push(`${mark}: x is one quantitative field`);
 	if (x.sort || y.sort) errors.push(`${mark}: no sort`);
 	if (x.scale?.type === 'log') errors.push(`${mark}: no log scale`);
-	if (color || column) errors.push(`${mark}: no color or column`);
+	if (color || column || spec.shape) errors.push(`${mark}: no color, shape or column`);
 	if (mark === 'boxplot') {
 		if (!y.field || !isDiscrete(y) || y.aggregate)
 			errors.push('boxplot: y is the groups (nominal)');
