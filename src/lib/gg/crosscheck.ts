@@ -71,8 +71,16 @@ function expectedMarks(r: Rendered, p: Panel): FigMark[] {
 			for (const q of p.points) shapes[q.shape!] = (shapes[q.shape!] ?? 0) + 1;
 			return [{ kind: 'point', n: p.points.length, shapes }];
 		}
-		case 'line':
-			return [{ kind: 'line', n: p.series.length, lengths: p.series.map((s) => s.points.length) }];
+		case 'line': {
+			const line: FigMark = {
+				kind: 'line',
+				n: p.series.length,
+				lengths: p.series.map((s) => s.points.length)
+			};
+			// A highlight: the grey lines, then the highlighted one, in drawing order.
+			if (r.spec.color?.highlight) line.colors = p.series.map((s) => s.color!);
+			return [line];
+		}
 		case 'bar': {
 			const bars = p.bars
 				.filter((b) => b.y1 !== b.y0)
@@ -146,6 +154,7 @@ function compareMarks(actual: FigMark[], expected: FigMark[], what: string, mark
 				[...a.lengths!].sort((p, q) => p - q),
 				`${what} line lengths`
 			).toEqual([...e.lengths!].sort((p, q) => p - q));
+			if (e.colors) expect(a.colors, `${what} line colours, in drawing order`).toEqual(e.colors);
 			// A density: the curve itself (Altair gets seaborn's bandwidth and grid to six digits).
 			if (mark === 'density') {
 				const ap = a.points![0];

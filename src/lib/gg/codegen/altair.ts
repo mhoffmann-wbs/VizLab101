@@ -3,6 +3,7 @@
 // ("Count of Records", "Mean of mass_g", "wing_mm (binned)") the code sets the spec's title.
 import {
 	defaultTitle,
+	HIGHLIGHT_GREY,
 	plotSizes,
 	type ChartSpec,
 	type Channel,
@@ -118,7 +119,10 @@ export function altair(spec: ChartSpec): Generated {
 			: palette
 				? [`scale=alt.Scale(domain=${py([...palette.keys()])}, range=${py([...palette.values()])})`]
 				: [];
-	if (color) enc.push(`color=${channel('Color', color, t.color!, colorScale)}`);
+	const hl = color?.highlight;
+	// A highlight: one line per category (detail), coloured by the layer it is drawn in.
+	if (hl) enc.push(`detail=${py(`${color!.field}:${SHORT[color!.type]}`)}`);
+	else if (color) enc.push(`color=${channel('Color', color, t.color!, colorScale)}`);
 	// The shapes in the order of the sorted categories (Altair's own order starts circle, square).
 	if (spec.shape)
 		enc.push(
@@ -133,6 +137,24 @@ export function altair(spec: ChartSpec): Generated {
 	}
 	if (spec.title) propList.push(`title=${py(spec.title)}`);
 	const props = propList.length ? `.properties(${propList.join(', ')})` : '';
+	if (hl) {
+		// Two layers of one base chart: the other lines in grey, then the highlighted one on top.
+		const f = color!.field!;
+		const datum = /^[A-Za-z_]\w*$/.test(f) ? `alt.datum.${f}` : `alt.datum[${py(f)}]`;
+		const layer = (name: string, op: string, c: string) =>
+			`${name} = base.transform_filter(${datum} ${op} ${py(hl.value)}).mark_${mark}(color=${py(c)})`;
+		code.push(
+			'',
+			`base = alt.Chart(${dfName(spec)}).encode(`,
+			...enc.map((e) => `    ${e},`),
+			')',
+			`# every ${f} but ${hl.value} in grey first, then ${hl.value} in colour, on top`,
+			layer('others', '!=', HIGHLIGHT_GREY),
+			layer('highlight', '==', hl.color),
+			props ? `(others + highlight)${props}` : 'others + highlight'
+		);
+		return { ok: true, code: code.join('\n') };
+	}
 	code.push(
 		'',
 		`alt.Chart(${dfName(spec)}).mark_${mark}(${spec.opacity !== undefined ? `filled=True, opacity=${spec.opacity}` : ''}).encode(`,

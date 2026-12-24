@@ -73,7 +73,9 @@ const apis = [
 	'api.typing.SeriesGroupBy.first',
 	'DataFrame.pivot_table',
 	'Series.dt.day',
-	'Series.iloc'
+	'Series.iloc',
+	'Series.unstack',
+	'Series.last_valid_index'
 ] as const;
 
 const guides = {

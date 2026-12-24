@@ -58,7 +58,16 @@ export interface ColorChannel extends Channel {
 	 * tableau10), which GGChart doesn't imitate.
 	 */
 	palette?: string[];
+	/**
+	 * Lines only, "grey plus one": the line of one category (`value`) in `color`, every other one in
+	 * `HIGHLIGHT_GREY`. The grey lines are drawn first, the highlighted one last, so it lies on top.
+	 * No legend: the title (or a label at the line) names the one.
+	 */
+	highlight?: { value: string; color: string };
 }
+
+/** The grey of the lines a highlight leaves in the background. */
+export const HIGHLIGHT_GREY = '#bbbbbb';
 
 /**
  * A column looked up in another table by key, as `df[field] = df[on].map(other.set_index(key)[field])`:
@@ -215,6 +224,8 @@ export function validate(spec: ChartSpec): string[] {
 	if (color?.aggregate && mark !== 'rect') errors.push('only rect aggregates its color');
 	if (color?.palette && (mark === 'rect' || !isDiscrete(color)))
 		errors.push('palette: only on a nominal or ordinal color (not rect)');
+	if (color?.highlight && (mark !== 'line' || !isDiscrete(color) || color.palette || column))
+		errors.push('highlight: only on the nominal color of a line chart, without palette or column');
 	for (const c of [x, y])
 		if (c.scale?.type === 'log' && c.type !== 'quantitative') errors.push('log needs quantitative');
 

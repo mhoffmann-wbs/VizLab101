@@ -148,6 +148,19 @@ export function paletteDict(spec: ChartSpec): string {
 	return `{${entries.join(', ')}}`;
 }
 
+/**
+ * "Grey plus one" (`color.highlight`): the rows of the other categories (`others`) and of the
+ * highlighted one (`highlight`), so each can be drawn in its colour, the highlight last.
+ */
+export function highlightSplit(spec: ChartSpec, df: string): string[] {
+	const { field, highlight } = spec.color!;
+	const c = col(df, field!);
+	return [
+		`others = ${df}[${c} != ${py(highlight!.value)}]`,
+		`highlight = ${df}[${c} == ${py(highlight!.value)}]`
+	];
+}
+
 /** The library's names for a shape channel's shapes, in the order of its sorted categories. */
 export function shapeList(spec: ChartSpec, names: Record<ShapeName, string>): string {
 	return py([...shapeMap(spec).values()].map((sh) => names[sh]));

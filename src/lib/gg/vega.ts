@@ -50,10 +50,10 @@ const str = (v: unknown) => (v instanceof Date ? v.toISOString() : String(v));
 export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	const view = new vega.View(vega.parse(compile(vl).spec), { renderer: 'none' });
 	await view.runAsync();
-	const spec = vl as unknown as {
-		mark: string | { type: string };
-		encoding: Record<string, Enc | undefined>;
-	};
+	type Unit = { mark: string | { type: string }; encoding: Record<string, Enc | undefined> };
+	// A layered chart (grey lines + the highlighted one): its first layer's mark and encoding.
+	const top = vl as unknown as Unit & { layer?: Unit[] };
+	const spec = top.layer?.[0] ?? top;
 	const mark = typeof spec.mark === 'string' ? spec.mark : spec.mark.type;
 	const enc = spec.encoding;
 	const xEnc = enc.x ?? {};
@@ -124,9 +124,11 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 				}
 				marks.set('point', m);
 			} else if (node.marktype === 'line' && items.length) {
-				const m = marks.get('line') ?? { kind: 'line', n: 0, lengths: [], points: [] };
+				const m = marks.get('line') ?? { kind: 'line', n: 0, lengths: [], points: [], colors: [] };
 				m.n! += 1;
 				m.lengths!.push(items.length);
+				const stroke = (items[0] as { stroke?: string }).stroke;
+				m.colors!.push(stroke ? rgb(stroke).formatHex() : null);
 				m.points!.push(
 					items.map((i) => [Number(xScale.invert!(i.x!)), Number(yScale.invert!(i.y!))])
 				);

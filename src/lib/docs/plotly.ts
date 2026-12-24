@@ -19,7 +19,8 @@ const apis = [
 	'graph_objects.Figure#update_xaxes',
 	'graph_objects.Figure#update_yaxes',
 	'graph_objects.Figure#update_traces',
-	'graph_objects.Figure#add_annotation'
+	'graph_objects.Figure#add_annotation',
+	'graph_objects.Figure#add_scatter'
 ] as const;
 
 const guides = {

@@ -216,6 +216,21 @@ export const corpus: Record<string, ChartSpec> = {
 		color: { field: 'strategy', type: 'nominal' },
 		title: 'Captures per month by strategy'
 	},
+	// Grey plus one: the first category highlighted, so it has to move to the end (drawn last).
+	lineHighlight: {
+		table: 'captures',
+		lookup: { table: 'species', on: 'species', key: 'code', field: 'strategy' },
+		derive: { as: 'month', month: 'caught_at' },
+		mark: 'line',
+		x: { field: 'month', type: 'quantitative' },
+		y: { aggregate: 'count', type: 'quantitative', title: 'captures' },
+		color: {
+			field: 'strategy',
+			type: 'nominal',
+			highlight: { value: 'long-distance', color: '#D62728' }
+		},
+		title: 'Long-distance migrants peak twice'
+	},
 	// Stated colours (seaborn's "colorblind"), not each library's default cycle.
 	barStackedPalette: {
 		table: 'captures',

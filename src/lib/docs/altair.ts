@@ -27,6 +27,8 @@ const guides = {
 	'marks/line': { title: 'Line', covers: ['mark_line'] },
 	'marks/rect': { title: 'Rect', covers: ['mark_rect'] },
 	customization: { title: 'Customizing Visualizations', covers: ['properties'] },
+	'transform/filter': { title: 'Filter', covers: ['transform_filter'] },
+	compound_charts: { title: 'Layered & Multi-View Charts' },
 	'interactions/index': { title: 'Interactive Charts', covers: ['add_params'] }
 } as const;
 

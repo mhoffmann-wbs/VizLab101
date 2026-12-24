@@ -13,6 +13,7 @@ import {
 	derivesOf,
 	defaultTitle,
 	filtersOf,
+	HIGHLIGHT_GREY,
 	isDiscrete,
 	isHorizontal,
 	plotSizes,
@@ -38,6 +39,10 @@ export interface Point {
 export interface Series {
 	group?: string;
 	points: { x: number; y: number }[];
+	/** A highlight (`color.highlight`): the line's colour, the one's or the grey. */
+	color?: string;
+	/** A highlight: this is the highlighted line (drawn last). */
+	highlighted?: boolean;
 }
 /**
  * One bar along its own axes: `x` is the category (or bin), `y0`–`y1` the value span. For horizontal bars
@@ -91,7 +96,10 @@ export interface Rendered {
 	panels: Panel[];
 	x: AxisLayout;
 	y: AxisLayout;
-	/** Discrete colour: legend title and entries, sorted (and their colours when the spec states a palette). */
+	/**
+	 * Discrete colour: legend title and entries, sorted (and their colours when the spec states a
+	 * palette). None with a highlight: the series carry their colours.
+	 */
 	legend?: { title: string; entries: string[]; colors?: string[] };
 	/** Rect colour: what the cells show and their range. */
 	colorbar?: { title: string; domain: [number, number] };
@@ -314,7 +322,12 @@ function panelOf(
 		if (style === 'altair' && logBlank(spec, rows)) panel.points = [];
 	} else if (mark === 'line') {
 		const byGroup = groupBy(rows.filter(hasGroup), (r) => group(r) ?? '');
-		for (const g of [...byGroup.keys()].sort()) {
+		// A highlight: the grey lines first, the highlighted one last (on top), in every library.
+		const hl = color?.highlight;
+		if (hl && !byGroup.has(hl.value)) throw new Error(`highlight: no ${color!.field} ${hl.value}`);
+		const order = [...byGroup.keys()].sort();
+		if (hl) order.push(...order.splice(order.indexOf(hl.value), 1));
+		for (const g of order) {
 			const rs = byGroup.get(g)!;
 			let pts: { x: number; y: number }[];
 			if (y.aggregate) {
@@ -331,7 +344,12 @@ function panelOf(
 					.map((r) => ({ x: num(r[x.field!]), y: num(r[y.field!]) }))
 					.filter((p): p is { x: number; y: number } => p.x !== null && p.y !== null);
 			pts.sort((a, b) => a.x - b.x);
-			panel.series.push({ group: color ? g : undefined, points: pts });
+			const series: Series = { group: color ? g : undefined, points: pts };
+			if (hl) {
+				series.highlighted = g === hl.value;
+				series.color = series.highlighted ? hl.color.toLowerCase() : HIGHLIGHT_GREY;
+			}
+			panel.series.push(series);
 		}
 	} else if (mark === 'bar' && x.bin) {
 		const xs = rows.map((r) => num(r[x.field!])).filter((v): v is number => v !== null);
@@ -525,7 +543,7 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 		x: xAxis,
 		y: yAxis
 	};
-	if (color && mark !== 'rect') {
+	if (color && mark !== 'rect' && !color.highlight) {
 		const entries = sortedKeys(rows.map((r) => r[color.field!]));
 		out.legend = { title: defaultTitle(color), entries };
 		if (color.palette) {

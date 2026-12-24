@@ -2,12 +2,13 @@
 // first (px.bar draws the numbers it gets). Facet panels follow the data's order, so the code sorts
 // them; a numeric category would get a continuous axis, so the code asks for a category axis.
 import { rowsOf } from '../render.ts';
-import { barChannels, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
+import { barChannels, HIGHLIGHT_GREY, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
 import {
 	aggregated,
 	binRange,
 	col,
 	dfName,
+	highlightSplit,
 	numericField,
 	paletteDict,
 	preamble,
@@ -82,6 +83,10 @@ export function plotly(spec: ChartSpec): Generated {
 		fn = 'line';
 		code.push(aggregated(spec));
 		source = 'data';
+		if (color?.highlight) {
+			code.push(...highlightSplit(spec, 'data'));
+			source = 'others';
+		}
 	} else if (x.bin) fn = 'histogram';
 	else {
 		fn = 'bar';
@@ -102,7 +107,16 @@ export function plotly(spec: ChartSpec): Generated {
 			if (v !== t.y) labels[v] = t.y;
 		}
 	}
-	if (color) args.push(`color=${py(color.field!)}`);
+	const hl = color?.highlight;
+	// A highlight: one grey line per category (line_group), then the highlighted one added last.
+	if (hl) {
+		const v = y.aggregate ? valueColumn(spec) : y.field!;
+		args.push(`line_group=${py(color!.field!)}`);
+		after.push(
+			`fig.update_traces(line_color=${py(HIGHLIGHT_GREY)})`,
+			`fig.add_scatter(x=${col('highlight', x.field!)}, y=${col('highlight', v)}, mode="lines", line_color=${py(hl.color)}, name=${py(hl.value)}, showlegend=False)`
+		);
+	} else if (color) args.push(`color=${py(color.field!)}`);
 	if (color?.palette) args.push(`color_discrete_map=${paletteDict(spec)}`);
 	if (spec.shape)
 		args.push(`symbol=${py(spec.shape.field!)}`, `symbol_map=${shapeDict(spec, SYMBOLS)}`);
@@ -159,6 +173,11 @@ export function plotly(spec: ChartSpec): Generated {
 		'',
 		...(svg
 			? ['# above 1,000 points plotly express switches to WebGL; SVG works in every browser']
+			: []),
+		...(hl
+			? [
+					`# every ${color!.field} but ${hl.value} in grey first, then ${hl.value} in colour, on top`
+				]
 			: []),
 		`fig = px.${fn}(${source}, ${args.join(', ')})`,
 		...after,

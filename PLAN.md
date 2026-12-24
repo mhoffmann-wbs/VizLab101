@@ -460,7 +460,23 @@ One item per module, each with one example first (more go to the backlog below).
       quantitative month on x); seaborn hands out a named palette in order of first appearance, and
       March has no long-distance migrant, so `palette="colorblind"` turns the residents blue (TryThis,
       pinned); `ax.text` can't take a Timestamp, `ax.annotate` can
-- [ ] `colour/grey-plus-one`, `contrast-and-labels`
+- [x] `colour/grey-plus-one`: captures per month for the 12 nets (`nets.ts`, from the engine's render
+      of the four-library spec), in one colour per net (matplotlib's tab10) or as grey plus one: every
+      net grey, the chosen one in colour, wider, drawn last and named at its end; a sentence says in
+      which months it is the top line (N08: May–August; N01: March, April, September–November) or its
+      best place (the dune nets N04–N06 never reach the top five). Python: both views side by side in
+      matplotlib (`groupby().size().unstack()`, NaN where a reed net was closed; `annotate` at
+      `last_valid_index`), every line's colour, width and values pinned; TryThis (`highlight = "N01"`
+      leaves the title wrong; seaborn without `units=`/`estimator=None` averages the greys into one
+      line with a band; Altair without `detail=` sums them into one line) pinned. The engine learned
+      `color.highlight` (lines; `HIGHLIGHT_GREY`, no legend), each library's idiom: matplotlib a loop
+      then the one, seaborn `units=` + `estimator=None` then a second `lineplot`, plotly `line_group=` + `update_traces(line_color=)` + `add_scatter`, Altair a layer of two `transform_filter`s of
+      one base with `detail=`. figspec gives every line its colour (matplotlib, plotly; `vega.ts` from
+      the scene graph) and reads a layered Altair chart by its first layer; the crosscheck compares
+      line colours in drawing order. Corpus spec `lineHighlight`. Found on the way: tab10's eighth
+      colour is grey, so the default cycle paints N08, the net with the story, grey; tab10 repeats
+      after ten (N11 = N01's blue, N12 = N02's orange)
+- [ ] `colour/contrast-and-labels`
 
 ### Phase 4 – Chapters 4–7 (grammar, matplotlib, seaborn, interactive)
 
@@ -516,6 +532,10 @@ One item per module, each with one example first (more go to the backlog below).
   the thrushes); the swapped willow warbler as the one dot far off both clouds
 - `choosing/composition`: one pie vs. one stacked bar vs. three bars for the year (58 / 34 / 8 %);
   totals as labels on the 100 % bars; the same months by habitat (nets) instead of strategy
+- `colour/grey-plus-one`: grey plus a group (the three reed nets in one colour against nine grey);
+  the same highlight on bars (captures per net, N08's bar in colour) and on points (the robins
+  among all species); captures per 100 net-hours, where N08 leads September too (chapter 8 link);
+  a draw-order toggle (the one drawn first, crossed by the greys)
 - `colour/palette-types`: a cyclic palette (`twilight`) for wind direction or hour of day; the
   diverging wind with the strategy colours as a second, categorical calendar beside it (does the east
   wind bring the long-distance migrants?); seaborn's `color_palette` kinds side by side

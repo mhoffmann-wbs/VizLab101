@@ -153,13 +153,14 @@
 							/>
 						{:else if r.spec.mark === 'line' && x.kind === 'cont' && y.kind === 'cont'}
 							{#each p.series as s, k (s.group ?? k)}
+								<!-- A highlight: the series carry their colours; the one is wider (not colour alone). -->
 								<Line
 									points={s.points}
 									xScale={x.s}
 									yScale={y.s}
-									color={s.group ? colorOf(s.group) : undefined}
-									width={1.5}
-									dashed={k % 2 === 1}
+									color={s.color ?? (s.group ? colorOf(s.group) : undefined)}
+									width={s.highlighted ? 2.75 : s.color ? 1.25 : 1.5}
+									dashed={!s.color && k % 2 === 1}
 								/>
 							{/each}
 						{:else if r.spec.mark === 'bar' && x.kind === 'band' && y.kind === 'cont'}

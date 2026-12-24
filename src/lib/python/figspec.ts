@@ -35,6 +35,11 @@ export interface FigMark {
 	/** Lines: the [x, y] points of each (finite ones; time in ms), in drawing order. */
 	points?: [number, number][][];
 	/**
+	 * Lines: the colour of each (hex), in drawing order; null where the figure leaves it to the
+	 * viewer (plotly.js picks a trace's colour itself when the figure has none).
+	 */
+	colors?: (string | null)[];
+	/**
 	 * Boxes: [group, q1, median, q3, lower whisker end, upper whisker end, outliers], one per box, along
 	 * the value axis (x for horizontal boxes).
 	 */
@@ -323,6 +328,8 @@ def _fs_mpl_marks(ax, xa, ya):
         marks["box"] = {"kind": "box", "n": len(boxes), "boxes": boxes}
     lengths = []
     points = []
+    colors = []
+    from matplotlib.colors import to_hex
     for line in ax.lines:
         if id(line) in used:
             continue
@@ -331,8 +338,9 @@ def _fs_mpl_marks(ax, xa, ya):
         if n >= 2:
             lengths.append(n)
             points.append(_fs_points(x, y))
+            colors.append(to_hex(line.get_color()))
     if lengths:
-        marks["line"] = {"kind": "line", "n": len(lengths), "lengths": lengths, "points": points}
+        marks["line"] = {"kind": "line", "n": len(lengths), "lengths": lengths, "points": points, "colors": colors}
     from matplotlib.patches import Wedge
     wedges = [p for p in ax.patches if isinstance(p, Wedge)]
     if wedges:
@@ -368,6 +376,19 @@ def _fs_rgb(color):
     if c.startswith("#"):
         return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
     return tuple(float(v) for v in c[c.index("(") + 1:c.index(")")].split(",")[:3])
+
+def _fs_css_hex(color):
+    """A plotly colour ('#rrggbb', 'rgb(…)', a CSS name) as '#rrggbb'; None when there is none."""
+    if not isinstance(color, str):
+        return None
+    try:
+        return "#" + "".join(f"{round(v):02x}" for v in _fs_rgb(color))
+    except ValueError:
+        from matplotlib.colors import to_hex
+        try:
+            return to_hex(color)
+        except ValueError:
+            return None
 
 def _fs_colorscale_at(stops, t):
     """A plotly colorscale's colour at t: linear in RGB between the two stops around it."""
@@ -542,10 +563,11 @@ def _fs_plotly(fig):
                             k = _FS_SYMBOLS.get(str(s_), str(s_))
                             m["shapes"][k] = m["shapes"].get(k, 0) + 1
                 if "lines" in mode:
-                    m = marks.setdefault("line", {"kind": "line", "n": 0, "lengths": [], "points": []})
+                    m = marks.setdefault("line", {"kind": "line", "n": 0, "lengths": [], "points": [], "colors": []})
                     m["n"] += 1
                     m["lengths"].append(int(sum(ok)))
                     m["points"].append(_fs_points(np.asarray(x)[ok], np.asarray(y)[ok]))
+                    m["colors"].append(_fs_css_hex((tr.get("line") or {}).get("color")))
             elif typ == "bar":
                 m = marks.setdefault("bar", {"kind": "bar", "n": 0, "bars": []})
                 # orientation "h": the categories in y, the values in x.
@@ -648,9 +670,11 @@ def _fs_plotly(fig):
 
 def _fs_altair(chart):
     spec = chart.to_dict()
-    mark = spec.get("mark")
+    # A layered chart (e.g. grey lines + the highlighted one): its first layer's mark and encoding.
+    first = spec["layer"][0] if spec.get("layer") else spec
+    mark = first.get("mark")
     mark = mark.get("type") if isinstance(mark, dict) else mark
-    enc = spec.get("encoding", {})
+    enc = first.get("encoding", {})
     data = spec.get("datasets", {}).get(spec.get("data", {}).get("name"), [])
     def values(field):
         vals = [r.get(field) for r in data if r.get(field) is not None]

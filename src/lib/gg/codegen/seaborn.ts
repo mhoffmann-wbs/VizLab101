@@ -2,7 +2,7 @@
 // figure-level function (relplot, displot), which returns a FacetGrid `g`. Where seaborn's default
 // differs from the spec (error bars on barplot, "Count" with a capital C, category order) the code
 // says so explicitly.
-import { barChannels, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
+import { barChannels, HIGHLIGHT_GREY, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
 import { rowsOf } from '../render.ts';
 import {
 	aggregated,
@@ -10,6 +10,7 @@ import {
 	binRange,
 	col,
 	dfName,
+	highlightSplit,
 	MPL_MARKERS,
 	numericField,
 	paletteDict,
@@ -58,6 +59,17 @@ export function seaborn(spec: ChartSpec): Generated {
 		call = grid
 			? `g = sns.relplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue}${col_}${alpha})`
 			: `ax = sns.scatterplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue}${alpha})`;
+	} else if (mark === 'line' && color?.highlight) {
+		code.push(aggregated(spec), ...highlightSplit(spec, 'data'));
+		const v = y.aggregate ? valueColumn(spec) : y.field!;
+		const xy = `x=${py(x.field!)}, y=${py(v)}`;
+		call = [
+			`# every ${color.field} but ${color.highlight.value} in grey (units: one line each; estimator=None: not averaged)`,
+			`ax = sns.lineplot(others, ${xy}, units=${py(color.field!)}, estimator=None, color=${py(HIGHLIGHT_GREY)})`,
+			`# then ${color.highlight.value} in colour, on top (errorbar=None: no confidence band)`,
+			`sns.lineplot(highlight, ${xy}, color=${py(color.highlight.color)}, errorbar=None, ax=ax)`
+		].join('\n');
+		if (v !== t.y) setLabel('y', t.y);
 	} else if (mark === 'line') {
 		code.push(aggregated(spec));
 		const v = y.aggregate ? valueColumn(spec) : y.field!;
@@ -146,7 +158,8 @@ function notes(call: string): string[] {
 		out.push(
 			'# histplot stacks the first hue level on top: reverse the order to put it at the bottom'
 		);
-	if (call.includes('errorbar=None'))
+	// (a highlight's two calls explain their own options)
+	if (call.includes('errorbar=None') && !call.includes('\n'))
 		out.push('# without errorbar=None seaborn adds a 95 % confidence interval');
 	return out;
 }

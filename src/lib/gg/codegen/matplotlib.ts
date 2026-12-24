@@ -1,12 +1,13 @@
 // ChartSpec → matplotlib (object-oriented API). matplotlib knows no columns or aggregates: pandas
 // prepares the numbers, a loop over groups gives one artist per colour, labels are set by hand.
-import { barChannels, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
+import { barChannels, HIGHLIGHT_GREY, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
 import {
 	aggregated,
 	aspectNote,
 	binRange,
 	col,
 	dfName,
+	highlightSplit,
 	MPL_MARKERS,
 	numericField,
 	paletteDict,
@@ -42,7 +43,15 @@ function draw(spec: ChartSpec, df: string): string[] {
 		else lines.push(`ax.scatter(${col(df, x.field!)}, ${col(df, y.field!)}${alpha})`);
 	} else if (mark === 'line') {
 		const v = y.aggregate ? valueColumn(spec) : y.field!;
-		if (color)
+		const hl = color?.highlight;
+		if (hl)
+			lines.push(
+				`# every ${color!.field} but ${hl.value} in grey first, then ${hl.value} in colour, on top`,
+				`for name, group in others.groupby(${py(color!.field!)}):`,
+				`    ax.plot(${col('group', x.field!)}, ${col('group', v)}, color=${py(HIGHLIGHT_GREY)})`,
+				`ax.plot(${col('highlight', x.field!)}, ${col('highlight', v)}, color=${py(hl.color)})`
+			);
+		else if (color)
 			lines.push(
 				`for name, group in ${df}.groupby(${py(color.field!)}):`,
 				`    ax.plot(${col('group', x.field!)}, ${col('group', v)}${c}, label=name)`
@@ -92,6 +101,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 	}
 	const needsData = mark === 'line';
 	if (needsData) code.push(aggregated(spec));
+	if (color?.highlight) code.push(...highlightSplit(spec, 'data'));
 	const source = needsData ? 'data' : df;
 	code.push('');
 	if (color?.palette) code.push(`colors = ${paletteDict(spec)}`);
@@ -162,7 +172,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 		if (color) code.push(`axes[-1].legend(title=${py(t.color!)})`);
 	} else {
 		code.push('fig, ax = plt.subplots()', ...draw(spec, source), `ax.set_ylabel(${py(t.y)})`);
-		if (color) code.push(`ax.legend(title=${py(t.color!)})`);
+		if (color && !color.highlight) code.push(`ax.legend(title=${py(t.color!)})`);
 	}
 
 	if (spec.aspect) {
