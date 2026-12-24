@@ -46,8 +46,13 @@ export function preamble(spec: ChartSpec, imports: string[]): string[] {
 			`${lk.table} = pd.read_csv("${lk.table}.csv")`,
 			`${col(df, lk.field)} = ${col(df, lk.on)}.map(${lk.table}.set_index(${py(lk.key)})[${py(lk.field)}])`
 		);
-	if (spec.derive)
-		lines.push(`${col(df, spec.derive.as)} = ${col(df, spec.derive.month)}.dt.month`);
+	const dv = spec.derive;
+	if (dv)
+		lines.push(
+			'month' in dv
+				? `${col(df, dv.as)} = ${col(df, dv.month)}.dt.month`
+				: `${col(df, dv.as)} = ${col(df, dv.day)}.dt.normalize()`
+		);
 	for (const f of filtersOf(spec))
 		lines.push(
 			'oneOf' in f

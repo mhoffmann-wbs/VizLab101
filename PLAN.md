@@ -307,7 +307,23 @@ One item per module, each with one example first (more go to the backlog below).
       appear in the data (a colour missing from the first bar goes last: `category_orders` for both);
       figspec now reads categories of shared Axes from the axis's unit mapping (`sharex` hides the
       inner tick labels)
-- [ ] `choosing/change-over-time`, `chart-chooser`
+- [x] `choosing/change-over-time`: captures per day through the season (`days.ts`: 246 days, counts
+      per strategy from the engine's render, days without a capture filled with 0 as `resample("D")`
+      does, centred 7-day means as `rolling(7, center=True)`) in three views: per day, 7-day mean,
+      7-day mean by strategy. Three questions, you pick the day (click, or a keyboard cursor: arrows,
+      Page Up/Down, Enter): busiest day → per day (14 October, the fall, 286; the mean tops out at 97
+      on 13 October); spring peak → 7-day mean (14 May, 26 a day; day to day ±6); long-distance
+      autumn peak → by strategy (27 August, 28 a day, a mere bump in the total). Python: `resample`,
+      `rolling`, `crosstab` + `asfreq`, three matplotlib Axes, every line pinned against days.ts;
+      TryThis (no `center=True` → peak 3 days late; `rolling(29` → one spring hump on 4 May, autumn
+      top 56 on 2 October; `resample` instead of `groupby` → 246 points, 8 at 0) pinned in .venv.
+      Then captures per day in all four libraries (`LibraryPanels`, codegen of `spec`). The engine
+      learned a second derive, `day` (`.dt.normalize()`, temporal; `temporalFields` no longer asks
+      `parse_dates` for a derived column); two corpus specs. Found on the way: a count per day by
+      `groupby` has 238 points, not 246: of the 8 missing days, 6 had every net closed in heavy rain
+      and 2 (23 June, 9 July) had open nets and no bird, so a 0 is right for two and "not measured"
+      for six
+- [ ] `choosing/chart-chooser`
 - [ ] `perception/preattentive`, `bars-start-at-zero`, `aspect-ratio`, `overplotting`
 - [ ] `colour/palette-types`, `perceptual-uniformity`, `colour-vision-deficiency`, `grey-plus-one`,
       `contrast-and-labels`
@@ -336,6 +352,10 @@ One item per module, each with one example first (more go to the backlog below).
 - `choosing/distribution`: a violin as a sixth view; the same five views for the robin's mass with
   the 192 g decimal slip (what an outlier does to each); a data set where plotly's box differs
   (decimal masses) to show the quartile rules side by side
+- `choosing/change-over-time`: captures per 100 net-hours per day (with the effort table, gaps where
+  every net was closed); weekly sums as bars next to the 7-day line (where the week boundaries fall);
+  time of day (captures per hour after sunrise) as a second time axis; Altair's `transform_window` for
+  the rolling mean in the browser
 - `choosing/comparison`: a dot plot (Cleveland) next to the bars, without the zero; grouped vs. stacked
   bars for two factors (age within species); top 10 + "other"
 - `choosing/relationship`: fat score (0–8) against mass, where the dots stack in columns (strip or box

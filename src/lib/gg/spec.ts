@@ -58,11 +58,14 @@ export interface Lookup {
 	field: string;
 }
 
-/** A column computed from a date column: its month, 1–12 (`df[as] = df[month].dt.month`). */
-export interface Derived {
-	as: string;
-	month: string;
-}
+/**
+ * A column computed from a date column: its month, 1–12 (`df[as] = df[month].dt.month`), or its day,
+ * the date at midnight (`df[as] = df[day].dt.normalize()`; temporal, one value per calendar day).
+ */
+export type Derived = { as: string; month: string } | { as: string; day: string };
+
+/** The date column a derived column is computed from. */
+export const derivedFrom = (d: Derived) => ('month' in d ? d.month : d.day);
 
 export interface ChartSpec {
 	table: TableName;
@@ -215,9 +218,12 @@ export function fieldsOf(spec: ChartSpec): string[] {
 	return [...new Set(fs.filter((f): f is string => !!f))];
 }
 
-/** Temporal fields: read with `parse_dates` in pandas, as Date in the page (and a derive's date). */
+/** Temporal fields read with `parse_dates` in pandas (a derive's source, not the derived column). */
 export function temporalFields(spec: ChartSpec): string[] {
-	const fs = [spec.x, spec.y].filter((c) => c.type === 'temporal' && c.field).map((c) => c.field!);
-	if (spec.derive && !fs.includes(spec.derive.month)) fs.push(spec.derive.month);
+	const dv = spec.derive;
+	const fs = [spec.x, spec.y]
+		.filter((c) => c.type === 'temporal' && c.field && c.field !== dv?.as)
+		.map((c) => c.field!);
+	if (dv && !fs.includes(derivedFrom(dv))) fs.push(derivedFrom(dv));
 	return fs;
 }

@@ -9,6 +9,7 @@ import { mplLimits, mplTicks, vegaTickCount } from '#lib/viz/ticks.ts';
 import { scaleLinear, scaleLog } from 'd3';
 import {
 	barChannels,
+	derivedFrom,
 	defaultTitle,
 	filtersOf,
 	isDiscrete,
@@ -128,9 +129,11 @@ export function rowsOf(spec: ChartSpec): Row[] {
 	const dv = spec.derive;
 	if (dv)
 		for (const r of rows) {
-			const v = r[dv.month];
+			const v = r[derivedFrom(dv)];
 			const d = v instanceof Date ? v : typeof v === 'string' ? parseUtc(v) : null;
-			r[dv.as] = d ? d.getUTCMonth() + 1 : null;
+			if (!d) r[dv.as] = null;
+			else if ('month' in dv) r[dv.as] = d.getUTCMonth() + 1;
+			else r[dv.as] = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 		}
 	for (const f of filtersOf(spec))
 		rows = rows.filter((r) => {

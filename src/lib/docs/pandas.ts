@@ -43,7 +43,14 @@ const apis = [
 	'DataFrame.unstack',
 	'DataFrame.div',
 	'DataFrame.sum',
-	'api.typing.SeriesGroupBy.transform'
+	'api.typing.SeriesGroupBy.transform',
+	'DataFrame.resample',
+	'Series.rolling',
+	'DataFrame.rolling',
+	'api.typing.Rolling.mean',
+	'Series.nlargest',
+	'DataFrame.asfreq',
+	'Series.dt.normalize'
 ] as const;
 
 const guides = {

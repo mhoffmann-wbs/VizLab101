@@ -75,6 +75,24 @@ export const corpus: Record<string, ChartSpec> = {
 		y: { field: 'net_hours', type: 'quantitative', aggregate: 'sum' },
 		color: { field: 'net_id', type: 'nominal' }
 	},
+	// A derived day (caught_at at midnight) and a count per day: days without captures have no row.
+	lineCountPerDay: {
+		table: 'captures',
+		derive: { as: 'day', day: 'caught_at' },
+		mark: 'line',
+		x: { field: 'day', type: 'temporal' },
+		y: { aggregate: 'count', type: 'quantitative' },
+		title: 'Captures per day'
+	},
+	lineCountPerDayColour: {
+		table: 'captures',
+		lookup: { table: 'species', on: 'species', key: 'code', field: 'strategy' },
+		derive: { as: 'day', day: 'caught_at' },
+		mark: 'line',
+		x: { field: 'day', type: 'temporal' },
+		y: { aggregate: 'count', type: 'quantitative' },
+		color: { field: 'strategy', type: 'nominal' }
+	},
 	barCount: {
 		table: 'captures',
 		mark: 'bar',
