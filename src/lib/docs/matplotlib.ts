@@ -87,7 +87,18 @@ const apis = [
 	'artist.Artist.get_visible',
 	'lines.Line2D#get_color',
 	'lines.Line2D#get_linewidth',
-	'text#Text.get_fontsize'
+	'text#Text.get_fontsize',
+	'text#Text.get_text',
+	'axes.Axes.set_xticklabels',
+	'axes.Axes.get_xticklabels',
+	'axes.Axes.get_yticklabels',
+	'axis.Axis.set_major_formatter',
+	'axis.Axis.set_major_locator',
+	'axis.Axis.get_major_locator',
+	'axis.Axis.get_major_formatter',
+	'ticker#MultipleLocator',
+	'ticker#FuncFormatter',
+	'ticker#StrMethodFormatter'
 ] as const;
 
 const guides = {
@@ -123,7 +134,10 @@ const guides = {
 		title: 'Customizing Matplotlib with style sheets and rcParams',
 		covers: ['rcParams', 'update', 'library']
 	},
-	'gallery/style_sheets/style_sheets_reference': { title: 'Style sheets reference' }
+	'gallery/style_sheets/style_sheets_reference': { title: 'Style sheets reference' },
+	'users/explain/axes/axes_ticks': { title: 'Axis ticks' },
+	'gallery/ticks/tick-locators': { title: 'Tick locators' },
+	'gallery/ticks/tick-formatters': { title: 'Tick formatters' }
 } as const;
 
 export type MatplotlibApi = (typeof apis)[number];

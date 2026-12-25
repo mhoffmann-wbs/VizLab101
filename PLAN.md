@@ -713,7 +713,27 @@ Altair as the main code.
       page (`lines.Line2D#get_color`), `Text.get_fontsize` as an anchor, `Axes.get_lines`,
       `get_facecolor`, `Axis.get_gridlines`, `get_ticklabels`, `Artist.get_visible` and the guides
       Customizing Matplotlib and the style sheets reference
-- [ ] `matplotlib/ticks-and-formatters`
+- [x] `matplotlib/ticks-and-formatters`: locator (where) and formatter (what), on the captures per
+      month of the three strategies in a figure 2.4–9.6 in wide (3.6 high), the months named four
+      ways (`axis.ts`): none, `set_xticklabels(names)` alone, `set_xticks(months.index, labels=names)`, `set_major_formatter(function)`; y labels default or `"{x:,.0f}"`. AutoLocator
+      returns a tick past each end of the view (2–12 for 2.6–11.4; `ax.get_xticks()` lists them),
+      and `set_xticklabels` hands out its names by position in that list: "Mar" on the hidden 2,
+      every month named one month late, nothing at 11, with matplotlib's warning; from 2.8 to 4.8 in
+      (steps of two) "Apr" lands on April by chance, then May on June, Jun on August, Jul on October.
+      `set_xticks` with labels: a FixedLocator (and a FuncFormatter that looks the labels up), nine
+      ticks at every width, overlapping at 2.8 and 2.4 in. A formatter keeps AutoLocator: names thin
+      out with the ticks, never wrong; at 2.4 in the step is 2.5 months and 7.5 stays unnamed
+      (ScalarFormatter: 5.0, 7.5, 10.0). The lesson draws the hidden ticks dashed outside the Axes
+      with their labels, strikes through wrong names, marks overlaps and lists both in words; its
+      PythonPanel holds the script. The test runs all 76 states in .venv (classes, every tick and
+      label, overlaps from window extents, the warning only for `set_xticklabels`) and pins the label
+      widths. Python: locator and formatter classes, view, ticks and y labels (−200 to 1600); the
+      shifted names printed per tick. TryThis (`set_xticks(…, labels=)` → right names, no warning;
+      `"{x:,.0f}"` → `StrMethodFormatter`, 1,000; `MultipleLocator(500)` → −500 … 1,500) pinned.
+      Docs gained `set_xticklabels`, `get_xticklabels`, `get_yticklabels`, `Axis.set_major_formatter`
+      / `set_major_locator` / `get_major_locator` / `get_major_formatter`, ticker `MultipleLocator`,
+      `FuncFormatter`, `StrMethodFormatter`, `Text.get_text` and the guides Axis ticks, Tick
+      locators, Tick formatters
 - [ ] `matplotlib/saving`
 - [ ] `seaborn/distributions`
 - [ ] `seaborn/categorical`
@@ -845,6 +865,11 @@ Altair as the main code.
   `cycler` of colour and line style (links `colour/colour-vision-deficiency`); seaborn's
   `set_theme` as rcParams (chapter 6 link); `plt.rcParams` printed as a diff against
   `rcParamsDefault`
+- `matplotlib/ticks-and-formatters`: `MaxNLocator(integer=True)` so the narrowest figure gets no
+  tick between two months; minor ticks (`AutoMinorLocator`, one per month under named quarters);
+  dates on the axis (`mdates.MonthLocator` + `DateFormatter("%b")` on the daily captures, and
+  `ConciseDateFormatter`); `PercentFormatter` for the share of the season's captures;
+  `tick_params(rotation=45)` as the usual fix for crowded labels, against thinning them
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since
