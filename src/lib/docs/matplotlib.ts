@@ -70,7 +70,10 @@ const apis = [
 	'pyplot.gcf',
 	'pyplot.sca',
 	'axes.Axes.get_ylabel',
-	'figure.Figure.axes'
+	'figure.Figure.axes',
+	'pyplot.subplot_mosaic',
+	'figure.Figure.subplots_adjust',
+	'axes.Axes.get_subplotspec'
 ] as const;
 
 const guides = {
@@ -93,7 +96,15 @@ const guides = {
 	'users/explain/figure/figure_intro': { title: 'Introduction to Figures' },
 	'users/explain/artists/artist_intro': { title: 'Introduction to Artists' },
 	'gallery/spines/spines': { title: 'Spines', covers: ['spines'] },
-	'users/explain/figure/api_interfaces': { title: 'Matplotlib Application Interfaces (APIs)' }
+	'users/explain/figure/api_interfaces': { title: 'Matplotlib Application Interfaces (APIs)' },
+	'users/explain/axes/arranging_axes': { title: 'Arranging multiple Axes in a Figure' },
+	'users/explain/axes/mosaic': {
+		title: 'Complex and semantic figure composition (subplot_mosaic)'
+	},
+	'users/explain/axes/constrainedlayout_guide': {
+		title: 'Constrained layout guide',
+		covers: ['layout']
+	}
 } as const;
 
 export type MatplotlibApi = (typeof apis)[number];

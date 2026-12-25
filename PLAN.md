@@ -659,7 +659,33 @@ Altair as the main code.
       the object script goes to the right Axes, current after `plt.subplots`) pinned. Docs gained
       pyplot `subplot`, `plot`, `title`, `ylabel`, `xlim`, `xticks`, `gca`, `gcf`, `sca`,
       `Figure.axes`, `Axes.get_ylabel` and the guide Matplotlib Application Interfaces (APIs)
-- [ ] `matplotlib/subplots-layout`
+- [x] `matplotlib/subplots-layout`: a dashboard of the season in four panels (captures per month,
+      wing lengths in 40 bins, captures per net, captures per hour) on `plt.subplot_mosaic`, as a
+      2 × 2 grid or with the season across the top, in a figure 5–10 in wide (height 3/4), with no
+      layout engine or `layout="constrained"` (`layout.ts`). Without an engine the grid sits at the
+      subplot fractions (0.125/0.9/0.11/0.88, wspace and hspace 0.2 of the average Axes): at 8 × 6 in
+      the rows are 30.24 pt apart and the x axis + title need 47.24 (17 pt overlap, at every width;
+      they would need 9.4 in of height), the columns fit from 8 in (8.5 with the nets' "N01" axis
+      in the wide grid), at 5 in the season y label and the bottom x labels leave the figure.
+      Constrained layout is modelled as `_constrained_layout.py` does it: per column/row the
+      largest decoration + a 3 pt pad (half of wspace per column above 8.33 in), the rest in equal
+      cells, two passes, and `match_submerged_margins`, which counts the pad twice inside a spanning
+      Axes; nothing clashes, title and x label 6 pt apart, Axes 62 % of the figure at 8 in (49 %
+      without), 44 % at 5 in. Decorations measured in matplotlib (left 46.37/40.07/41.33/40.07,
+      bottom 31.16, top 16.08 pt); the right one is the last x tick label's overhang ("160" on the
+      wing axis from 8.5 in constrained / 9.5 in without: 9.2 pt), from AutoLocator ticks for the
+      Axes' width and measured label widths. The test runs all 44 states in .venv and compares
+      every position (to 1e-5) and decoration (0.02 pt). Python: the dashboard without and with
+      constrained (positions printed, and whether the lower title runs into the upper x label:
+      True/False); `plt.subplots(2, 2)` (array) vs mosaic (dict, `get_subplotspec` spans).
+      TryThis (`subplots_adjust(hspace=0.5)` → no overlap, season at 0.572; 5 × 3.75 in →
+      fractions unchanged, overlap grows, constrained shrinks the Axes; `width_ratios=[2, 1]` →
+      season 0.086–0.638) and `tight_layout` pinned. Found on the way: Pyodide measures text a
+      little smaller than .venv (titles 1.4 pt lower: −15.6 instead of −17.0 pt, constrained top
+      0.959 instead of 0.956), so the snippets print the overlap as True/False and the text says
+      positions can differ in the third decimal. Docs gained `pyplot.subplot_mosaic`,
+      `Figure.subplots_adjust`, `Axes.get_subplotspec` and the guides Arranging multiple Axes,
+      subplot_mosaic and Constrained layout
 - [ ] `matplotlib/styling-rcparams`
 - [ ] `matplotlib/ticks-and-formatters`
 - [ ] `matplotlib/saving`
@@ -782,6 +808,11 @@ Altair as the main code.
   object style's strength, against pyplot's `plt.subplot(1, 3, i)` in a loop; `plt.figure(num)`
   switching between two open figures (the current Figure as a second memory); pandas' `df.plot`,
   which draws on the current Axes unless given `ax=`
+- `matplotlib/subplots-layout`: `GridSpec` with `height_ratios` and nested
+  `subgridspec`/`subfigures`; a shared x axis (`sharex=True`: inner tick labels hidden, so
+  constrained layout gives the rows more room); `fig.supxlabel`/`supylabel` for one label per
+  figure; a colour bar on one panel (constrained layout makes room for it, `tight_layout` warns);
+  `layout="compressed"` for a grid of fixed-aspect images; `"."` for an empty cell in the mosaic
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since
