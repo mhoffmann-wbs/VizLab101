@@ -29,6 +29,29 @@ export function hasVenvPython(): boolean {
 	}
 }
 
+/**
+ * Runs `program` with .venv's Python in `cwd`. The program goes in through a file of its own (not
+ * `-c`: Linux caps one argument at 128 KiB, and the prelude with the dataset is larger), outside
+ * `cwd`, so the snippet sees only the dataset files there.
+ */
+function python(cwd: string, program: string, opts: { input?: string; maxBuffer: number }): string {
+	const dir = mkdtempSync(resolve(tmpdir(), 'vizlab-program-'));
+	try {
+		const file = join(dir, 'program.py');
+		writeFileSync(file, program);
+		return execFileSync(PYTHON, [file], {
+			cwd,
+			env: ENV,
+			input: opts.input,
+			encoding: 'utf8',
+			timeout: 120_000,
+			maxBuffer: opts.maxBuffer
+		});
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
 function inDatasetDir<T>(prefix: string, run: (cwd: string) => T): T {
 	const cwd = mkdtempSync(resolve(tmpdir(), `vizlab-${prefix}-`));
 	try {
@@ -44,15 +67,7 @@ function inDatasetDir<T>(prefix: string, run: (cwd: string) => T): T {
  * browser), so a snippet that writes a file leaves the repo clean.
  */
 export function runSnippet(code: string): string {
-	return inDatasetDir('snippet', (cwd) =>
-		execFileSync(PYTHON, ['-c', code], {
-			cwd,
-			env: ENV,
-			encoding: 'utf8',
-			timeout: 120_000,
-			maxBuffer: 256 * 1024 * 1024
-		})
-	);
+	return inDatasetDir('snippet', (cwd) => python(cwd, code, { maxBuffer: 256 * 1024 * 1024 }));
 }
 
 const FIGURE_DRIVER = String.raw`
@@ -85,14 +100,7 @@ export function runFigures(code: string): {
 	)[];
 } {
 	const out = inDatasetDir('figures', (cwd) =>
-		execFileSync(PYTHON, ['-c', PRELUDE + FIGURE_DRIVER], {
-			cwd,
-			env: ENV,
-			input: code,
-			encoding: 'utf8',
-			timeout: 120_000,
-			maxBuffer: 64 * 1024 * 1024
-		})
+		python(cwd, PRELUDE + FIGURE_DRIVER, { input: code, maxBuffer: 64 * 1024 * 1024 })
 	);
 	const cut = out.lastIndexOf('\n[');
 	const figures: Figure[] = JSON.parse(out.slice(cut + 1));
@@ -145,14 +153,7 @@ export function runCells(jobs: CellJob[]): CellOutcome[] {
 		);
 		const rewrite = `import base64\ndef _lab_rewrite():\n    for name, data in ${JSON.stringify(b64)}.items():\n        open(name, "wb").write(base64.b64decode(data))\n`;
 		const code = `${PRELUDE}\n${rewrite}\n${DRIVER.replace('buf = io.StringIO()', 'buf = io.StringIO()\n    _lab_rewrite()')}`;
-		const out = execFileSync(PYTHON, ['-c', code], {
-			cwd,
-			env: ENV,
-			input: JSON.stringify(jobs),
-			encoding: 'utf8',
-			timeout: 120_000,
-			maxBuffer: 64 * 1024 * 1024
-		});
+		const out = python(cwd, code, { input: JSON.stringify(jobs), maxBuffer: 64 * 1024 * 1024 });
 		return JSON.parse(out);
 	});
 }
