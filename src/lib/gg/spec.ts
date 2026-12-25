@@ -151,10 +151,14 @@ export function plotSizes(aspect: number) {
 }
 
 /**
- * A row filter: `field` is one of `oneOf` (`df[df[field].isin(oneOf)]`), or below `lt`
- * (`df[df[field] < lt]`; a missing value is dropped, as pandas compares NaN as False).
+ * A row filter: `field` is one of `oneOf` (`df[df[field].isin(oneOf)]`), below `lt`
+ * (`df[df[field] < lt]`) or above `gt` (`df[df[field] > gt]`; a missing value is dropped by both, as
+ * pandas compares NaN as False).
  */
-export type Filter = { field: string; oneOf: (string | number)[] } | { field: string; lt: number };
+export type Filter =
+	| { field: string; oneOf: (string | number)[] }
+	| { field: string; lt: number }
+	| { field: string; gt: number };
 
 /** The spec's filters as a list. */
 export const filtersOf = (spec: ChartSpec): Filter[] =>

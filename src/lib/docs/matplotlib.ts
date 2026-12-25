@@ -27,6 +27,10 @@ const apis = [
 	'axes.Axes.set_xlabel',
 	'axes.Axes.set_ylabel',
 	'axes.Axes.set_ylim',
+	'axes.Axes.get_xlim',
+	'axes.Axes.set_xscale',
+	'axes.Axes.get_xscale',
+	'axes.Axes.set',
 	'axes.Axes.set_box_aspect',
 	'axes.Axes.set_aspect',
 	'axes.Axes.legend',
@@ -50,7 +54,12 @@ const guides = {
 	},
 	'users/explain/colors/colormapnorms': { title: 'Colormap normalization', covers: ['norm'] },
 	'gallery/lines_bars_and_markers/marker_reference': { title: 'Marker reference' },
-	'users/explain/colors/colors': { title: 'Specifying colors' }
+	'users/explain/colors/colors': { title: 'Specifying colors' },
+	'users/explain/axes/axes_scales': { title: 'Axis scales' },
+	'users/explain/artists/transforms_tutorial': {
+		title: 'Transformations Tutorial',
+		covers: ['transform']
+	}
 } as const;
 
 export type MatplotlibApi = (typeof apis)[number];

@@ -155,9 +155,8 @@ export function rowsOf(spec: ChartSpec): Row[] {
 	for (const f of filtersOf(spec))
 		rows = rows.filter((r) => {
 			const v = r[f.field];
-			return 'oneOf' in f
-				? f.oneOf.includes(v as string | number)
-				: typeof v === 'number' && v < f.lt;
+			if ('oneOf' in f) return f.oneOf.includes(v as string | number);
+			return typeof v === 'number' && ('lt' in f ? v < f.lt : v > f.gt);
 		});
 	return rows;
 }

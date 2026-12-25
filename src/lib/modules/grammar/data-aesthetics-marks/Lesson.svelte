@@ -142,11 +142,9 @@
 	const PREVIEW = rowsOf(specOf({ ...START, x: 'month' })).slice(0, 5);
 	const roles = $derived(
 		(col: string) =>
-			[
-				x === col ? s.x : '',
-				y === col ? s.y : '',
-				color === col ? s.colorRole : ''
-			].filter(Boolean) as string[]
+			[x === col ? s.x : '', y === col ? s.y : '', color === col ? s.colorRole : ''].filter(
+				Boolean
+			) as string[]
 	);
 </script>
 

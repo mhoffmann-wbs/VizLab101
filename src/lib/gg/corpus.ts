@@ -59,6 +59,14 @@ export const corpus: Record<string, ChartSpec> = {
 		x: { field: 'distance_km', type: 'quantitative', scale: { type: 'log' } },
 		y: { field: 'days', type: 'quantitative' }
 	},
+	// The same without the 0 km bird (a `gt` filter): 59 points in every library.
+	scatterLogPositive: {
+		table: 'recoveries',
+		filter: { field: 'distance_km', gt: 0 },
+		mark: 'point',
+		x: { field: 'distance_km', type: 'quantitative', scale: { type: 'log' } },
+		y: { field: 'days', type: 'quantitative' }
+	},
 	scatterFacet: {
 		table: 'captures',
 		filter: { field: 'species', oneOf: ['ROBIN', 'GOLDC'] },

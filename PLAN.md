@@ -524,7 +524,21 @@ Altair as the main code.
       colour on a bar chart's own x column broke the matplotlib and plotly code (`groupby` on one
       column twice), now refused by `validate`. Altair docs gained the guide `internals` (covers
       `to_dict`: the API page lists the method without an anchor)
-- [ ] `grammar/scales`
+- [x] `grammar/scales`: the scale as a function, on the 60 recoveries (distance against days):
+      10 on the island (0–2 km, one at 0 km), 31 at 223–842 km, 19 at 1,260–5,750 km. Two choices,
+      x scale linear/log and the 0 km bird kept/dropped; a hand-drawn picture joins each bird's place
+      on a line of equal km to its place on the axis, and a table says how much of the axis each group
+      gets (linear: 41 of 60 in the left 14 %; log: four decades, a quarter each). All four choices
+      crosschecked in four libraries; the lesson's PythonPanel holds the Altair code. Python:
+      `ax.transData.transform` prints where 0/1/10/100/1,000/5,750 km land (log: 120 px per decade,
+      0 km at −119,831 px, matplotlib's log 0 = −1000); TryThis `linear` (0, 1, 10 km on one pixel),
+      `symlog` (0 km gets a place; ticks 0–1,000), Altair `symlog` (all 60, on linear ticks), plotly
+      without the filter (59, no warning) pinned. Found on the way: Altair with a 0 on a log axis
+      places no bird (domain [0, 10000], no x ticks), and in the browser the SVG renderer stacks all
+      60 symbols on the axis' left edge; the text says that rather than "empty chart". Engine gained a
+      `gt` filter (`df[df[f] > v]`, corpus `scatterLogPositive`); docs gained `set_xscale`,
+      `get_xscale`, `get_xlim`, `Axes.set`, the matplotlib guides on axis scales and transforms and
+      plotly's log-plot page
 - [ ] `grammar/stat-transforms`
 - [ ] `grammar/facets`
 - [ ] `grammar/layers`
@@ -624,6 +638,10 @@ Altair as the main code.
   to each other in the lesson (how many lines change per library when you swap the mark); points of
   a count (a dot plot) and points on a category (a strip), which Altair draws and the engine doesn't
   yet
+- `grammar/scales`: an explicit `domain` (and `clip=True`, since Altair draws points outside it
+  beyond the frame); `zero=False` on a y axis far from 0 (mass of the thrushes); a sqrt scale for
+  size (area); log on y for captures per day (the October fall against quiet days); symlog with a
+  stated `constant`/`linthresh` in each library (plotly has none)
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer (matplotlib `np.polyfit`, seaborn `regplot`/`lmplot`, plotly

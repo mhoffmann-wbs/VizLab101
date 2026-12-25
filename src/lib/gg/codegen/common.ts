@@ -60,7 +60,9 @@ export function preamble(spec: ChartSpec, imports: string[]): string[] {
 		lines.push(
 			'oneOf' in f
 				? `${df} = ${df}[${col(df, f.field)}.isin(${py(f.oneOf)})]`
-				: `${df} = ${df}[${col(df, f.field)} < ${py(f.lt)}]`
+				: 'lt' in f
+					? `${df} = ${df}[${col(df, f.field)} < ${py(f.lt)}]`
+					: `${df} = ${df}[${col(df, f.field)} > ${py(f.gt)}]`
 		);
 	return lines;
 }
