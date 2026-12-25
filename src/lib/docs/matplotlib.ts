@@ -1,6 +1,9 @@
 // matplotlib docs. API names as in the URL after `matplotlib.` (`pyplot.subplots`,
 // `axes.Axes.scatter`, `figure.Figure.savefig`); a method without a page of its own is an anchor on
-// its module's page: `projections.polar#PolarAxes.set_theta_direction`. Guides as the path after
+// its module's page: `projections.polar#PolarAxes.set_theta_direction`; a top-level module's page is
+// `<module>_api.html` (`style#use`), and the functions of `matplotlib` itself are on
+// `matplotlib_configuration` (`matplotlib_configuration#rc_context`); a method without a page that
+// its class's page lists is an anchor there (`lines.Line2D#get_color`). Guides as the path after
 // `/stable/` without `.html`.
 
 import { lastName, type LibDocs } from './libs.ts';
@@ -73,7 +76,18 @@ const apis = [
 	'figure.Figure.axes',
 	'pyplot.subplot_mosaic',
 	'figure.Figure.subplots_adjust',
-	'axes.Axes.get_subplotspec'
+	'axes.Axes.get_subplotspec',
+	'style#use',
+	'style#context',
+	'matplotlib_configuration#rc_context',
+	'axes.Axes.get_lines',
+	'axes.Axes.get_facecolor',
+	'axis.Axis.get_gridlines',
+	'axis.Axis.get_ticklabels',
+	'artist.Artist.get_visible',
+	'lines.Line2D#get_color',
+	'lines.Line2D#get_linewidth',
+	'text#Text.get_fontsize'
 ] as const;
 
 const guides = {
@@ -104,7 +118,12 @@ const guides = {
 	'users/explain/axes/constrainedlayout_guide': {
 		title: 'Constrained layout guide',
 		covers: ['layout']
-	}
+	},
+	'users/explain/customizing': {
+		title: 'Customizing Matplotlib with style sheets and rcParams',
+		covers: ['rcParams', 'update', 'library']
+	},
+	'gallery/style_sheets/style_sheets_reference': { title: 'Style sheets reference' }
 } as const;
 
 export type MatplotlibApi = (typeof apis)[number];
@@ -116,16 +135,25 @@ export const matplotlibDocs: LibDocs<MatplotlibApi, MatplotlibGuide> = {
 	guides,
 	apiUrl: (api) => {
 		const [page, anchor] = api.split('#');
-		return anchor
-			? `${BASE}api/${page.replace(/\./g, '/')}.html#matplotlib.${page}.${anchor}`
-			: `${BASE}api/_as_gen/matplotlib.${api}.html`;
+		if (!anchor) return `${BASE}api/_as_gen/matplotlib.${api}.html`;
+		// A method listed on its class's page: `lines.Line2D#get_color`.
+		if (/\.[A-Z]\w*$/.test(page))
+			return `${BASE}api/_as_gen/matplotlib.${page}.html#matplotlib.${page}.${anchor}`;
+		if (page === 'matplotlib_configuration')
+			return `${BASE}api/${page}_api.html#matplotlib.${anchor}`;
+		if (!page.includes('.')) return `${BASE}api/${page}_api.html#matplotlib.${page}.${anchor}`;
+		return `${BASE}api/${page.replace(/\./g, '/')}.html#matplotlib.${page}.${anchor}`;
 	},
 	guideUrl: (guide) => `${BASE}${guide}.html`,
 	// `pyplot.subplots` → `plt.subplots`; `axes.Axes.scatter` → `Axes.scatter`;
-	// `projections.polar#PolarAxes.set_theta_direction` → `PolarAxes.set_theta_direction`.
+	// `projections.polar#PolarAxes.set_theta_direction` → `PolarAxes.set_theta_direction`;
+	// `style#use` → `plt.style.use`; `matplotlib_configuration#rc_context` → `mpl.rc_context`.
 	label: (api) =>
 		api
 			.replace(/^pyplot\./, 'plt.')
+			.replace(/^style#/, 'plt.style.')
+			.replace(/^matplotlib_configuration#/, 'mpl.')
+			.replace(/^[a-z_.]+\.([A-Z]\w*)#/, '$1.')
 			.replace(/^[a-z_.]+#/, '')
 			.replace(/^[a-z_]+\.(?=[A-Z])/, ''),
 	members: (api) => [lastName(api)]

@@ -20,7 +20,9 @@ export type Figure = (
 };
 
 /**
- * Defines `_lab_prepare(code)` (call before a run: patches `show()` of the libraries the code uses),
+ * Defines `_lab_prepare(code)` (call before a run: resets matplotlib's rcParams to its defaults, as a
+ * fresh kernel has them, so a style one run sets doesn't leak into the next; patches `show()` of the
+ * libraries the code uses),
  * `_lab_is_chart(value)` and `_lab_figures()` (call after it: JSON list of Figure). The worker and
  * `_lab_run` set `_lab_last_value` to the value the code ended with.
  */
@@ -32,6 +34,9 @@ def _lab_prepare(code):
     global _lab_last_value
     _lab_shown.clear()
     _lab_last_value = None
+    # Every run starts from matplotlib's defaults (the backend is kept: rcdefaults leaves it alone).
+    import matplotlib
+    matplotlib.rcdefaults()
     # A notebook would render these; here show() hands the figure to the panel instead.
     if "plotly" in code:
         import plotly.basedatatypes

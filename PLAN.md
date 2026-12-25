@@ -686,7 +686,33 @@ Altair as the main code.
       positions can differ in the third decimal. Docs gained `pyplot.subplot_mosaic`,
       `Figure.subplots_adjust`, `Axes.get_subplotspec` and the guides Arranging multiple Axes,
       subplot_mosaic and Constrained layout
-- [ ] `matplotlib/styling-rcparams`
+- [x] `matplotlib/styling-rcparams`: the figure of `figure-and-axes` (captures per month of the
+      three strategies) under four style sheets (default, ggplot, fivethirtyeight,
+      seaborn-v0_8-whitegrid), with or without five rcParams of your own on top (no top/right spine,
+      11 pt text, 2.5 pt lines, title on the left), set before or after `plt.subplots`
+      (`styles.ts`). Two rules: the last value set wins (yours over the style: 11 instead of 14 pt,
+      2.5 instead of 4 pt, title 15.84 pt on the left), and an artist reads rcParams when it is
+      made: `plt.subplots` makes the Figure and the Axes (position, backgrounds, spines, grid, colour
+      cycle, ticks, axis labels, even the title's colour), `ax.plot` the line, `ax.set_title` the
+      title's size and place, `ax.legend` the legend. Set after `plt.subplots`, fivethirtyeight
+      leaves 8 of 12 parts at the defaults (white Axes, no grid, tab10 colours, 10 pt ticks) while
+      the lines get 4 pt and the title 20.16 pt; the tick count follows the late 14 pt (worked out
+      at draw time: 4 ticks instead of 9). The lesson draws the figure in the style's own colours
+      and sizes, a table names each part's rcParams, value, source (default / style / yours / set
+      too late) and the call that reads it, and its PythonPanel holds the script. The test checks
+      the style values against `mpl.style.library` and all 16 states against the figure matplotlib
+      draws from the lesson's code. Python: `mpl.style.library["ggplot"]` (22 of 322 rcParams) and
+      `plt.style.context` (set inside, back after); fivethirtyeight after `plt.subplots`, the values
+      read back from the artists. TryThis (style moved up → `#f0f0f0`, grid, `#008fd5`, 14 pt;
+      `linewidth=1.5` beats the rcParam; `["fivethirtyeight", "tableau-colorblind10"]` → grey stays,
+      `#006ba4`) and `mpl.rc_context` pinned. Found on the way: the Pyodide worker kept rcParams
+      between runs, so a style set in one panel styled every later panel on the site;
+      `_lab_prepare` now calls `matplotlib.rcdefaults()`, as a fresh kernel would (pinned here).
+      Docs gained `style_api` / `matplotlib_configuration_api` anchors (`style#use`,
+      `style#context`, `matplotlib_configuration#rc_context`), methods as anchors on their class's
+      page (`lines.Line2D#get_color`), `Text.get_fontsize` as an anchor, `Axes.get_lines`,
+      `get_facecolor`, `Axis.get_gridlines`, `get_ticklabels`, `Artist.get_visible` and the guides
+      Customizing Matplotlib and the style sheets reference
 - [ ] `matplotlib/ticks-and-formatters`
 - [ ] `matplotlib/saving`
 - [ ] `seaborn/distributions`
@@ -813,6 +839,12 @@ Altair as the main code.
   constrained layout gives the rows more room); `fig.supxlabel`/`supylabel` for one label per
   figure; a colour bar on one panel (constrained layout makes room for it, `tight_layout` warns);
   `layout="compressed"` for a grid of fixed-aspect images; `"."` for an empty cell in the mosaic
+- `matplotlib/styling-rcparams`: your own `.mplstyle` file (written to the working directory, then
+  `plt.style.use("./skerryholm.mplstyle")`), a house style for the observatory; `dark_background`
+  and why a figure for a dark page needs more than a dark facecolor; `axes.prop_cycle` with a
+  `cycler` of colour and line style (links `colour/colour-vision-deficiency`); seaborn's
+  `set_theme` as rcParams (chapter 6 link); `plt.rcParams` printed as a diff against
+  `rcParamsDefault`
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since

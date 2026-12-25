@@ -120,7 +120,8 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   `/dev/viz/` is a dev-only gallery of every mark.
 - **`src/lib/python/`** (from PandasLab101): `PythonPanel` + one shared Pyodide worker (`pyodide.worker.ts`,
   created on the first Run). Before a run it installs the micropip packages the code imports, writes the dataset
-  files into the working directory and calls `_lab_prepare`. `figures.ts` holds the Python both sides run: matplotlib
+  files into the working directory and calls `_lab_prepare` (which resets matplotlib's rcParams, so a
+  style one panel sets doesn't reach the next). `figures.ts` holds the Python both sides run: matplotlib
   renders with `Agg` and every open figure comes back as a PNG (so seaborn works too); a plotly figure or an Altair
   chart comes back as JSON when the code `show()`s it or ends with it (as in a notebook; `_lab_run` then doesn't
   print its repr). `FigureView` draws each kind and dynamically imports plotly.js / vega-embed. `LibraryPanels` shows one chart's code per library behind a switch (a module's four-library panel; take the code from `gg/codegen` and pin it equal in the module test). `capture.ts`
