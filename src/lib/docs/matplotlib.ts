@@ -44,7 +44,9 @@ const apis = [
 	'colors.to_rgb',
 	'colors.to_hex',
 	'figure.Figure.tight_layout',
-	'figure.Figure.set_size_inches'
+	'figure.Figure.set_size_inches',
+	'axes.Axes.get_title',
+	'artist.Artist.get_zorder'
 ] as const;
 
 const guides = {
@@ -57,6 +59,7 @@ const guides = {
 	'gallery/lines_bars_and_markers/marker_reference': { title: 'Marker reference' },
 	'users/explain/colors/colors': { title: 'Specifying colors' },
 	'users/explain/axes/axes_scales': { title: 'Axis scales' },
+	'gallery/misc/zorder_demo': { title: 'Zorder Demo', covers: ['zorder'] },
 	'users/explain/artists/transforms_tutorial': {
 		title: 'Transformations Tutorial',
 		covers: ['transform']

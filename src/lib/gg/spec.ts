@@ -104,6 +104,17 @@ export const derivedFrom = (d: Derived) =>
 export const derivesOf = (spec: ChartSpec): Derived[] =>
 	spec.derive ? (Array.isArray(spec.derive) ? spec.derive : [spec.derive]) : [];
 
+/**
+ * One mark of a layered chart: points, or the fitted straight line (`fit`). Every layer draws the
+ * same rows on the same x and y.
+ */
+export interface Layer {
+	mark: 'point' | 'line';
+	fit?: 'linear';
+	/** The layer's colour (hex), stated in every library's code; otherwise each library's default. */
+	color?: string;
+}
+
 export interface ChartSpec {
 	table: TableName;
 	/** Added before the filters: a column from another table, then a computed one. */
@@ -134,6 +145,13 @@ export interface ChartSpec {
 	 * the mark gets.
 	 */
 	fit?: 'linear';
+	/**
+	 * A layered chart: its marks from the bottom up, each drawn on top of the ones before, all on the
+	 * same data, x and y (`mark` repeats the first one's; `fit` goes on the layer). The layers share
+	 * the scales: the axes span every layer's values. For now points and a fitted line, each at most
+	 * once, without colour, facets, shape or aggregates.
+	 */
+	layer?: Layer[];
 	/**
 	 * Points only: the opacity of each dot, 0–1 (filled dots in every library; Altair's default
 	 * point is hollow). Overlapping dots add up, so dense regions look darker.
@@ -178,6 +196,21 @@ export type Filter =
 	| { field: string; oneOf: (string | number)[] }
 	| { field: string; lt: number }
 	| { field: string; gt: number };
+
+/** A spec's layers from the bottom up; a plain spec is one layer, its own mark. */
+export const layersOf = (spec: ChartSpec): Layer[] =>
+	spec.layer ?? [{ mark: spec.mark as Layer['mark'], ...(spec.fit ? { fit: spec.fit } : {}) }];
+
+/** One layer as a spec of its own (the same data and encodings, that layer's mark). */
+export function layerSpec(spec: ChartSpec, l: Layer): ChartSpec {
+	const out: ChartSpec = { ...spec, mark: l.mark };
+	delete out.layer;
+	delete out.fit;
+	if (l.fit) out.fit = l.fit;
+	// (opacity is the points')
+	if (l.mark !== 'point') delete out.opacity;
+	return out;
+}
 
 /** The spec's filters as a list. */
 export const filtersOf = (spec: ChartSpec): Filter[] =>
@@ -224,6 +257,7 @@ export function validate(spec: ChartSpec): string[] {
 			errors.push(`${name} needs a field`);
 	};
 	if (DISTRIBUTION_MARKS.includes(mark)) return validateDistribution(spec);
+	if (spec.layer) return validateLayers(spec);
 	need(x, 'x');
 	need(y, 'y');
 	need(color, 'color');
@@ -304,6 +338,28 @@ export function validate(spec: ChartSpec): string[] {
 			if (column) errors.push('rect: no column facet');
 			break;
 	}
+	return errors;
+}
+
+function validateLayers(spec: ChartSpec): string[] {
+	const errors: string[] = [];
+	const ls = layersOf(spec);
+	if (ls.length < 2) errors.push('layer: two layers or more');
+	if (ls[0]?.mark !== spec.mark || spec.fit)
+		errors.push('layer: mark is the first layer’s, fit on its layer');
+	const kinds = ls.map((l) => (l.fit ? 'fit' : l.mark));
+	if (!kinds.every((k) => k === 'point' || k === 'fit'))
+		errors.push('layer: points and a fitted line only');
+	if (new Set(kinds).size !== kinds.length) errors.push('layer: each kind at most once');
+	if (spec.color || spec.column || spec.shape || spec.aspect || spec.annotate || spec.resolve)
+		errors.push('layer: no color, column, shape, aspect, annotate or resolve');
+	if (spec.x.aggregate || spec.y.aggregate || spec.x.bin) errors.push('layer: no aggregate or bin');
+	// (Vega-Lite's default depends on the mark, and a layered chart merges them)
+	if (spec.x.scale?.zero === undefined || spec.y.scale?.zero === undefined)
+		errors.push('layer: state scale.zero on x and y');
+	if (errors.length) return errors;
+	for (const l of ls)
+		errors.push(...validate(layerSpec(spec, l)).map((e) => `layer ${l.mark}: ${e}`));
 	return errors;
 }
 

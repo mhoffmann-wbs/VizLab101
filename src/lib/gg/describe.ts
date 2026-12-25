@@ -13,6 +13,11 @@ export function describe(r: Rendered, lang: Lang): string {
 		const box = t(lang, 'gg.alt.box', { x: r.x.title, y: r.y.title });
 		return r.title ? `${r.title}. ${box}` : box;
 	}
+	if (spec.layer) {
+		const key = spec.layer[0].mark === 'point' ? 'fitOver' : 'pointsOver';
+		const text = t(lang, `gg.alt.layers.${key}`, { x: r.x.title, y: r.y.title });
+		return r.title ? `${r.title}. ${text}` : text;
+	}
 	// "of the values against the categories": a horizontal bar chart has them the other way round.
 	const [x, y] = r.horizontal ? [r.y.title, r.x.title] : [r.x.title, r.y.title];
 	let text = t(lang, 'gg.alt', { mark: t(lang, `gg.mark.${mark}`), x, y });

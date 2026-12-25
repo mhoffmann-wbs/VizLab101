@@ -83,7 +83,7 @@ export function plotly(spec: ChartSpec): Generated {
 		code.push('fig.show()');
 		return { ok: true, code: code.join('\n') };
 	}
-	if (spec.fit)
+	if (spec.fit || spec.layer?.some((l) => l.fit))
 		return {
 			ok: false,
 			reason:

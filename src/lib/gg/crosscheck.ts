@@ -15,7 +15,7 @@ import { VIRIDIS, sampleColormap } from '#lib/viz/palettes.ts';
 import { mplNbins } from '#lib/viz/ticks.ts';
 import { codegen, LIBRARIES, type Library } from './codegen/index.ts';
 import { cellColor, render, type Panel, type Rendered } from './render.ts';
-import type { ChartSpec } from './spec.ts';
+import { layerSpec, layersOf, type ChartSpec } from './spec.ts';
 import { vegaFigure } from './vega.ts';
 
 /** Runs every spec's code for one library in one process; figure + figspec (+ spec text) per spec. */
@@ -64,6 +64,14 @@ function expectClose(actual: number[], expected: number[], what: string, rel = 1
 
 /** The marks a rendered panel shows, in figspec form. */
 function expectedMarks(r: Rendered, p: Panel): FigMark[] {
+	// Layers: each layer's marks (points from the panel's points, the fitted line from its series).
+	if (r.spec.layer)
+		return layersOf(r.spec).flatMap((l) =>
+			expectedMarks(
+				{ ...r, spec: layerSpec(r.spec, l) },
+				l.mark === 'point' ? { ...p, series: [] } : { ...p, points: [] }
+			)
+		);
 	switch (r.spec.mark) {
 		case 'point': {
 			const opacity = r.spec.opacity;
@@ -297,7 +305,12 @@ function expectTextColors(marks: FigMark[], r: Rendered, lib: Library) {
 }
 
 /** The mark as compareMarks reads it: a fitted line is compared as a line, not by its length. */
-const markOf = (r: Rendered) => (r.spec.fit ? 'fit' : r.spec.mark);
+const markOf = (r: Rendered) => (layersOf(r.spec).some((l) => l.fit) ? 'fit' : r.spec.mark);
+
+/** Layers: the marks are drawn bottom-up in the spec's order. */
+function expectOrder(order: string[] | undefined, r: Rendered, what: string) {
+	if (r.spec.layer) expect(order, `${what} drawing order`).toEqual(r.spec.layer.map((l) => l.mark));
+}
 
 /** "age = adult", "age=adult" or "adult" → "adult". */
 const facetValue = (t: string | undefined) => (t ?? '').split('=').at(-1)!.trim();
@@ -377,9 +390,10 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 							vf.panels.map((p) => p.value ?? ''),
 							'vega panels'
 						).toEqual(r.panels.map((p) => p.value ?? ''));
-						vf.panels.forEach((p, i) =>
-							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, markOf(r))
-						);
+						vf.panels.forEach((p, i) => {
+							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, markOf(r));
+							expectOrder(p.order, r, `panel ${i}`);
+						});
 						if (r.spec.annotate) expectTextColors(vf.panels[0].marks, r, lib);
 						if (r.colorbar) expectViridis(vf.colorbar?.colors, lib);
 						if (r.legend?.colors) expectLegendColors(vf.legend!, r.legend, 'vega legend colours');
@@ -398,9 +412,10 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 							if (r[a].kind === 'linear') expectClose(vf[a].ticks, r[a].ticks, `${a} ticks`);
 						}
 					} else {
-						fs.panels.forEach((p, i) =>
-							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, markOf(r))
-						);
+						fs.panels.forEach((p, i) => {
+							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, markOf(r));
+							expectOrder(p.order, r, `panel ${i}`);
+						});
 						if (r.spec.annotate) expectTextColors(fs.panels[0].marks, r, lib);
 						if (lib !== 'plotly')
 							for (const a of ['x', 'y'] as const)

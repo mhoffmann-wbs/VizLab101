@@ -110,6 +110,7 @@ export function altair(spec: ChartSpec): Generated {
 	}
 	const yExtra = y.stack === 'normalize' ? ['stack="normalize"'] : [];
 	enc.push(`y=${channel('Y', y, t.y, [...yExtra, ...sortBy(y, 'x')])}`);
+	if (spec.layer) return layered(spec, code, enc);
 	// A heatmap states its colormap: viridis, as GGChart draws it (Vega-Lite's own is "yellowgreenblue").
 	// A stated palette: the sorted categories (domain) and their colours (range).
 	const palette = color?.palette ? paletteMap(spec) : undefined;
@@ -213,5 +214,31 @@ function annotated(spec: ChartSpec, code: string[], xy: string[], properties: st
 		')',
 		`(cells + labels)${properties}`
 	);
+	return { ok: true, code: code.join('\n') };
+}
+
+/**
+ * A layered chart: one base chart with the data and the encodings, one chart per layer from it, and
+ * `+` stacks them, the first at the bottom. The layers share the scales.
+ */
+function layered(spec: ChartSpec, code: string[], enc: string[]): Generated {
+	const names = spec.layer!.map((l) => (l.fit ? 'line' : 'points'));
+	code.push('', `base = alt.Chart(${dfName(spec)}).encode(`, ...enc.map((e) => `    ${e},`), ')');
+	spec.layer!.forEach((l, i) => {
+		const opts: string[] = [];
+		if (l.mark === 'point' && spec.opacity !== undefined)
+			opts.push('filled=True', `opacity=${spec.opacity}`);
+		if (l.color) opts.push(`color=${py(l.color)}`);
+		const markCall = `mark_${l.mark}(${opts.join(', ')})`;
+		if (l.fit)
+			code.push(
+				'# transform_regression: the least-squares line y = a + b·x, over the x range of the data',
+				`${names[i]} = base.transform_regression(${py(spec.x.field!)}, ${py(spec.y.field!)}).${markCall}`
+			);
+		else code.push(`${names[i]} = base.${markCall}`);
+	});
+	const stack = names.join(' + ');
+	const p = props(spec);
+	code.push(`# the first layer at the bottom, each later one on top`, p ? `(${stack})${p}` : stack);
 	return { ok: true, code: code.join('\n') };
 }

@@ -71,6 +71,8 @@ export default {
 	'gg.mark.ecdf': 'ECDF',
 	'gg.alt.facet': ', ein Feld je {column}',
 	'gg.alt.free': ', jedes mit eigener y-Skala',
+	'gg.alt.layers.fitOver': 'Streudiagramm von {y} gegen {x}, darüber eine angepasste Gerade',
+	'gg.alt.layers.pointsOver': 'Angepasste Gerade von {y} gegen {x}, darüber die Punkte',
 	'gg.alt.panel': '{label}: {column} = {value}',
 	'gg.mark.point': 'Streudiagramm',
 	'gg.mark.line': 'Liniendiagramm',

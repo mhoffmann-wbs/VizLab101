@@ -63,6 +63,18 @@ export function seaborn(spec: ChartSpec): Generated {
 	} else if (mark === 'ecdf') {
 		call = `ax = sns.ecdfplot(${df}, x=${py(x.field!)})`;
 		setLabel('y', t.y); // ecdfplot says "Proportion"
+	} else if (spec.layer) {
+		// regplot: the points and the least-squares line in one call (ci=None: no band around it).
+		const [bottom] = spec.layer;
+		const fit = spec.layer.find((l) => l.fit)!;
+		const opts: string[] = ['ci=None'];
+		const scatter = [
+			...(bottom.fit ? ['zorder=3'] : []),
+			...(spec.opacity !== undefined ? [`alpha=${spec.opacity}`] : [])
+		];
+		if (scatter.length) opts.push(`scatter_kws=dict(${scatter.join(', ')})`);
+		if (fit.color) opts.push(`line_kws=dict(color=${py(fit.color)})`);
+		call = `ax = sns.regplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}, ${opts.join(', ')})`;
 	} else if (mark === 'point') {
 		call = grid
 			? `g = sns.relplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue}${col_}${alpha})`
@@ -141,7 +153,7 @@ export function seaborn(spec: ChartSpec): Generated {
 
 	code.push('', ...notes(call), call, ...fix);
 	if (x.field && t.x !== x.field) setLabelAfter(code, grid, 'x', t.x);
-	if (mark !== 'line' && y.field && !y.aggregate && t.y !== y.field)
+	if ((mark !== 'line' || spec.layer) && y.field && !y.aggregate && t.y !== y.field)
 		setLabelAfter(code, grid, 'y', t.y);
 	if (spec.aspect) {
 		const [w, h] = plotSizes(spec.aspect).matplotlib.figsize;
@@ -177,6 +189,14 @@ function notes(call: string): string[] {
 	if (call.includes('annot=True'))
 		out.push('# annot: seaborn writes each value, in dark grey or white by the cell’s luminance');
 	// (a highlight's two calls explain their own options)
+	if (call.includes('sns.regplot(') && !call.includes('scatter=False'))
+		out.push(
+			'# regplot draws the points and the least-squares line; ci=None: no band around the line'
+		);
+	if (call.includes('zorder=3'))
+		out.push(
+			'# matplotlib draws by zorder: the line (2) above the points (1); zorder=3 puts the points on top'
+		);
 	if (call.includes('scatter=False'))
 		out.push(
 			'# regplot fits y = a + b·x; scatter=False: the line alone, ci=None: no band around it'

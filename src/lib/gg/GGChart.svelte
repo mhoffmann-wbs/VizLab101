@@ -20,7 +20,7 @@
 	import { band, categorical, type BandScale } from '#lib/viz/scales.ts';
 	import type { ContinuousScale } from '#lib/viz/scales.ts';
 	import { describe } from './describe.ts';
-	import { SHAPES } from './spec.ts';
+	import { SHAPES, layersOf } from './spec.ts';
 	import { cellColor, type AxisLayout, type Rendered } from './render.ts';
 
 	let {
@@ -149,98 +149,102 @@
 								label={i === 0 ? r.y.title : undefined}
 							/>
 						{/if}
-						{#if r.spec.mark === 'point' && x.kind === 'cont' && y.kind === 'cont'}
-							<Points
-								data={p.points.map((d) => ({
-									x: d.x,
-									y: d.y,
-									color: r.legend ? colorOf(d.group ?? '') : undefined,
-									shape: r.legend ? shapeOf(d.group) : undefined
-								}))}
-								xScale={x.s}
-								yScale={y.s}
-								r={2.5}
-								opacity={r.spec.opacity ?? (p.points.length > 500 ? 0.4 : 0.8)}
-							/>
-						{:else if r.spec.mark === 'line' && x.kind === 'cont' && y.kind === 'cont'}
-							{#each p.series as s, k (s.group ?? k)}
-								<!-- A highlight: the series carry their colours; the one is wider (not colour alone). -->
-								<Line
-									points={s.points}
-									xScale={x.s}
-									yScale={y.s}
-									color={s.color ?? (s.group ? colorOf(s.group) : undefined)}
-									width={s.highlighted ? 2.75 : s.color ? 1.25 : 1.5}
-									dashed={!s.color && k % 2 === 1}
-								/>
-							{/each}
-						{:else if r.spec.mark === 'bar' && x.kind === 'band' && y.kind === 'cont'}
-							<Bars
-								data={p.bars.map((b) => ({
-									key: b.x as string,
-									base: b.y0,
-									value: b.y1,
-									color: b.group ? colorOf(b.group) : undefined
-								}))}
-								band={x.s}
-								scale={y.s}
-							/>
-						{:else if r.spec.mark === 'boxplot' && x.kind === 'cont' && yBand.kind === 'band'}
-							{#each p.boxes as b (b.group)}
-								<BoxPlot
-									stats={b.stats}
-									xScale={x.s}
-									y={(yBand.s(b.group) ?? 0) + yBand.s.bandwidth() / 2}
-									height={Math.min(36, yBand.s.bandwidth() * 0.8)}
-								/>
-							{/each}
-						{:else if (r.spec.mark === 'density' || r.spec.mark === 'ecdf') && x.kind === 'cont' && y.kind === 'cont'}
-							<Line
-								points={r.spec.mark === 'ecdf' ? steps(p.series[0].points) : p.series[0].points}
-								xScale={x.s}
-								yScale={y.s}
-								width={1.75}
-							/>
-						{:else if r.horizontal && x.kind === 'cont' && yBand.kind === 'band'}
-							<Bars
-								data={p.bars.map((b) => ({ key: b.x as string, base: b.y0, value: b.y1 }))}
-								band={yBand.s}
-								scale={x.s}
-								horizontal
-							/>
-						{:else if r.spec.mark === 'bar' && x.kind === 'cont' && y.kind === 'cont'}
-							<Rects
-								data={p.bars.map((b) => {
-									const [x0, x1] = b.x as [number, number];
-									return { x0, x1, y0: b.y0, y1: b.y1, fill: 'var(--series-1)' };
-								})}
-								xScale={x.s}
-								yScale={y.s}
-								gap={1}
-							/>
-						{:else if r.spec.mark === 'rect' && x.kind === 'band' && yBand.kind === 'band'}
-							<Rects
-								data={p.cells.map((c) => ({ x0: c.x, y0: c.y, fill: fill(c.value) }))}
-								xScale={x.s}
-								yScale={yBand.s}
-								gap={1}
-							/>
-							{#if r.spec.annotate}
-								<!-- black or white, whichever contrasts more with the cell (as matplotlib's and Altair's code) -->
-								<Labels
-									data={p.cells.map((c) => ({
-										x: c.x,
-										y: c.y,
-										text: c.text ?? '',
-										anchor: 'middle' as const,
-										color: textColor('best', cellColor(r, c.value))
+						<!-- Layers bottom-up: a plain spec is one layer, its own mark. -->
+						{#each layersOf(r.spec) as layer, li (li)}
+							{@const mark = layer.mark as string}
+							{#if mark === 'point' && x.kind === 'cont' && y.kind === 'cont'}
+								<Points
+									data={p.points.map((d) => ({
+										x: d.x,
+										y: d.y,
+										color: r.legend ? colorOf(d.group ?? '') : undefined,
+										shape: r.legend ? shapeOf(d.group) : undefined
 									}))}
 									xScale={x.s}
-									yScale={yBand.s}
-									size={11}
+									yScale={y.s}
+									r={2.5}
+									opacity={r.spec.opacity ?? (p.points.length > 500 ? 0.4 : 0.8)}
 								/>
+							{:else if mark === 'line' && x.kind === 'cont' && y.kind === 'cont'}
+								{#each p.series as s, k (s.group ?? k)}
+									<!-- A highlight: the series carry their colours; the one is wider (not colour alone). -->
+									<Line
+										points={s.points}
+										xScale={x.s}
+										yScale={y.s}
+										color={s.color ?? (s.group ? colorOf(s.group) : undefined)}
+										width={s.highlighted ? 2.75 : s.color ? 1.25 : 1.5}
+										dashed={!s.color && k % 2 === 1}
+									/>
+								{/each}
+							{:else if mark === 'bar' && x.kind === 'band' && y.kind === 'cont'}
+								<Bars
+									data={p.bars.map((b) => ({
+										key: b.x as string,
+										base: b.y0,
+										value: b.y1,
+										color: b.group ? colorOf(b.group) : undefined
+									}))}
+									band={x.s}
+									scale={y.s}
+								/>
+							{:else if mark === 'boxplot' && x.kind === 'cont' && yBand.kind === 'band'}
+								{#each p.boxes as b (b.group)}
+									<BoxPlot
+										stats={b.stats}
+										xScale={x.s}
+										y={(yBand.s(b.group) ?? 0) + yBand.s.bandwidth() / 2}
+										height={Math.min(36, yBand.s.bandwidth() * 0.8)}
+									/>
+								{/each}
+							{:else if (mark === 'density' || mark === 'ecdf') && x.kind === 'cont' && y.kind === 'cont'}
+								<Line
+									points={mark === 'ecdf' ? steps(p.series[0].points) : p.series[0].points}
+									xScale={x.s}
+									yScale={y.s}
+									width={1.75}
+								/>
+							{:else if r.horizontal && x.kind === 'cont' && yBand.kind === 'band'}
+								<Bars
+									data={p.bars.map((b) => ({ key: b.x as string, base: b.y0, value: b.y1 }))}
+									band={yBand.s}
+									scale={x.s}
+									horizontal
+								/>
+							{:else if mark === 'bar' && x.kind === 'cont' && y.kind === 'cont'}
+								<Rects
+									data={p.bars.map((b) => {
+										const [x0, x1] = b.x as [number, number];
+										return { x0, x1, y0: b.y0, y1: b.y1, fill: 'var(--series-1)' };
+									})}
+									xScale={x.s}
+									yScale={y.s}
+									gap={1}
+								/>
+							{:else if mark === 'rect' && x.kind === 'band' && yBand.kind === 'band'}
+								<Rects
+									data={p.cells.map((c) => ({ x0: c.x, y0: c.y, fill: fill(c.value) }))}
+									xScale={x.s}
+									yScale={yBand.s}
+									gap={1}
+								/>
+								{#if r.spec.annotate}
+									<!-- black or white, whichever contrasts more with the cell (as matplotlib's and Altair's code) -->
+									<Labels
+										data={p.cells.map((c) => ({
+											x: c.x,
+											y: c.y,
+											text: c.text ?? '',
+											anchor: 'middle' as const,
+											color: textColor('best', cellColor(r, c.value))
+										}))}
+										xScale={x.s}
+										yScale={yBand.s}
+										size={11}
+									/>
+								{/if}
 							{/if}
-						{/if}
+						{/each}
 						{#if x.kind === 'band'}
 							<AxisBand
 								scale={x.s}

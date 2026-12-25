@@ -73,6 +73,12 @@ export interface FigPanel {
 	 * scales each panel has its own.
 	 */
 	y?: FigAxis;
+	/**
+	 * The kinds of the points, lines and areas in the order they are drawn, bottom first (a kind
+	 * repeated in a row once): matplotlib by zorder (then call order), plotly by trace, Vega-Lite by
+	 * layer.
+	 */
+	order?: MarkKind[];
 }
 
 export interface FigSpec {
@@ -432,6 +438,20 @@ def _fs_handle_color(h):
     fc = h.get_facecolor()
     return to_hex(fc[0] if getattr(fc, "ndim", 1) == 2 else fc)
 
+def _fs_mpl_order(ax):
+    # matplotlib draws an Axes' artists sorted by zorder; ties keep the order they were added in.
+    from matplotlib.collections import PathCollection, PolyCollection
+    from matplotlib.lines import Line2D
+    kinds = []
+    for a in sorted(ax._children, key=lambda a: a.get_zorder()):
+        if not a.get_visible():
+            continue
+        k = ("point" if isinstance(a, PathCollection) else "area" if isinstance(a, PolyCollection)
+             else "line" if isinstance(a, Line2D) and len(a.get_xdata()) and a.get_linestyle() not in ("None", "") else None)
+        if k and (not kinds or kinds[-1] != k):
+            kinds.append(k)
+    return kinds
+
 def _fs_matplotlib(fig):
     fig.canvas.draw()
     colorbars = [ax for ax in fig.axes if getattr(ax, "_colorbar", None) is not None]
@@ -446,7 +466,7 @@ def _fs_matplotlib(fig):
     for ax in axes:
         axx = _fs_mpl_axis(ax, "x", fig)
         axy = _fs_mpl_axis(ax, "y", fig)
-        panel = {"marks": _fs_mpl_marks(ax, axx, axy)}
+        panel = {"marks": _fs_mpl_marks(ax, axx, axy), "order": _fs_mpl_order(ax)}
         if len(axes) > 1:
             panel["title"] = ax.get_title()
             panel["y"] = {k: v for k, v in axy.items() if k != "_locs"}
@@ -678,7 +698,12 @@ def _fs_plotly(fig):
                     t = marks.setdefault("text", {"kind": "text", "texts": []})
                     t["texts"] += texts
                     t["n"] = len(t["texts"])
-        panel = {"marks": list(marks.values())}
+        panel = {"marks": list(marks.values()), "order": []}
+        for tr in [t for t in traces if t.get("xaxis", "x") == names[i]]:
+            mode = tr.get("mode") or ""
+            k = ("line" if "lines" in mode else "point") if tr.get("type", "scatter") in ("scatter", "scattergl") else None
+            if k and (not panel["order"] or panel["order"][-1] != k):
+                panel["order"].append(k)
         if len(names) > 1 and i < len(notes):
             panel["title"] = notes[i]["text"]
         panels.append(panel)

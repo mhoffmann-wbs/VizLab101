@@ -10,7 +10,7 @@ const NAMES = Object.keys(corpus);
 const REFUSED: Record<Library, string[]> = {
 	matplotlib: ['density'],
 	seaborn: ['histogramMean'],
-	plotly: ['density', 'fitLine'],
+	plotly: ['layerFitOverPoints', 'layerPointsOverFit', 'density', 'fitLine'],
 	altair: []
 };
 

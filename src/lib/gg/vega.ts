@@ -17,7 +17,7 @@ export interface VegaFigure {
 	x: VegaAxis;
 	y: VegaAxis;
 	/** Facet panels; with independent y scales each has its own (`ownY`). */
-	panels: { value?: string; marks: FigMark[]; ownY?: VegaAxis }[];
+	panels: { value?: string; marks: FigMark[]; ownY?: VegaAxis; order: FigMark['kind'][] }[];
 	/** A continuous colour scale: its colours at 0, ¼, ½, ¾ and 1 of the domain (hex), as figspec's. */
 	colorbar?: { colors: string[] };
 	/** A discrete colour scale: its domain (the legend's entries) and their colours (hex). */
@@ -74,6 +74,11 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	};
 	let yScale = scaleOf('y') as Scale;
 	let cellTicks: number[] | undefined;
+	// The kinds of points and lines in the order Vega draws them (a layered chart: layer by layer).
+	let order: FigMark['kind'][] = [];
+	const drawn = (k: FigMark['kind']) => {
+		if (order.at(-1) !== k) order.push(k);
+	};
 	type Box = NonNullable<FigMark['boxes']>[number];
 	const boxes = new Map<string, Box>();
 	const xScale = view.scale('x') as { invert?: (p: number) => number };
@@ -130,6 +135,8 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 				}
 				return;
 			}
+			if (node.marktype === 'symbol' && items.length) drawn('point');
+			if (node.marktype === 'line' && items.length) drawn('line');
 			if (node.marktype === 'symbol') {
 				const m = marks.get('point') ?? { kind: 'point', n: 0, shapes: {} };
 				m.n! += items.length;
@@ -205,10 +212,12 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 					?.scales?.child_y?.value;
 				const shared = yScale;
 				if (local) [yScale, cellTicks] = [local, undefined];
+				order = [];
 				for (const child of item.items ?? []) collect(child, own);
 				const panel: VegaFigure['panels'][number] = {
 					value: str(item.datum?.[column]),
-					marks: [...own.values()]
+					marks: [...own.values()],
+					order
 				};
 				if (local)
 					panel.ownY = {
@@ -225,7 +234,7 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	const single = new Map<string, FigMark>();
 	collect(root, single);
 	if (boxes.size) single.set('box', { kind: 'box', n: boxes.size, boxes: [...boxes.values()] });
-	if (!column) panels.push({ marks: [...single.values()] });
+	if (!column) panels.push({ marks: [...single.values()], order });
 
 	const axis = (which: 'x' | 'y'): VegaAxis => {
 		const s = view.scale(which) as { domain(): unknown[]; bandwidth?: () => number };

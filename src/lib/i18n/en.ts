@@ -66,6 +66,8 @@ export default {
 	'gg.mark.ecdf': 'ECDF',
 	'gg.alt.facet': ', one panel per {column}',
 	'gg.alt.free': ', each with its own y scale',
+	'gg.alt.layers.fitOver': 'Scatter plot of {y} against {x}, with a fitted straight line on top',
+	'gg.alt.layers.pointsOver': 'Fitted straight line of {y} against {x}, with the points on top',
 	'gg.alt.panel': '{label}: {column} = {value}',
 	'gg.mark.point': 'Scatter plot',
 	'gg.mark.line': 'Line chart',

@@ -16,6 +16,8 @@ import {
 	filtersOf,
 	HIGHLIGHT_GREY,
 	isDiscrete,
+	layerSpec,
+	layersOf,
 	isHorizontal,
 	plotSizes,
 	SHAPES,
@@ -303,6 +305,18 @@ function panelOf(
 ): Panel {
 	const { mark, x, y, color } = spec;
 	const panel: Panel = { value, points: [], series: [], bars: [], cells: [], boxes: [] };
+	// Layers: each one's marks on the same panel (GGChart draws them in layer order).
+	if (spec.layer) {
+		for (const l of layersOf(spec)) {
+			const own = panelOf(layerSpec(spec, l), rows, value, edges, style, quantiles);
+			panel.points.push(...own.points);
+			// A stated colour: GGChart draws such a line wider (highlighted), so it reads over points.
+			panel.series.push(
+				...own.series.map((s) => (l.color ? { ...s, color: l.color, highlighted: true } : s))
+			);
+		}
+		return panel;
+	}
 	const values = (rs: Row[]) =>
 		rs.map((r) => num(r[x.field!])).filter((v): v is number => v !== null);
 	const group = (r: Row) =>

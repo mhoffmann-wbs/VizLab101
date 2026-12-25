@@ -1,6 +1,14 @@
 // ChartSpec → matplotlib (object-oriented API). matplotlib knows no columns or aggregates: pandas
 // prepares the numbers, a loop over groups gives one artist per colour, labels are set by hand.
-import { barChannels, HIGHLIGHT_GREY, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
+import {
+	barChannels,
+	HIGHLIGHT_GREY,
+	isHorizontal,
+	layerSpec,
+	layersOf,
+	plotSizes,
+	type ChartSpec
+} from '../spec.ts';
 import {
 	aggregated,
 	aspectNote,
@@ -84,6 +92,37 @@ function draw(spec: ChartSpec, df: string): string[] {
 	return lines;
 }
 
+/** `call(…)` → `call(…, extra)`: options added to a one-line drawing call. */
+const withOptions = (line: string, extra: string[]) =>
+	extra.length ? `${line.slice(0, -1)}, ${extra.join(', ')})` : line;
+
+/**
+ * A layered chart's calls, bottom layer first. matplotlib draws by zorder, not by the order of the
+ * calls (a line's is 2, a scatter's 1): points above a line need a higher zorder.
+ */
+function drawLayers(spec: ChartSpec, df: string): string[] {
+	const ls = layersOf(spec);
+	const lines: string[] = [];
+	ls.forEach((l, i) => {
+		// (the x label once, after the last layer)
+		const own = draw(layerSpec(spec, l), df).filter((c) => !c.startsWith('ax.set_xlabel('));
+		const extra: string[] = [];
+		if (l.color) extra.push(`color=${py(l.color)}`);
+		const lifted = l.mark === 'point' && ls.slice(0, i).some((b) => b.mark === 'line');
+		if (lifted) {
+			extra.push('zorder=3');
+			own.unshift(
+				'# matplotlib draws by zorder, not by the order of the calls: a line (2) above a scatter (1).',
+				'# zorder=3 puts the points on top'
+			);
+		}
+		own[own.length - 1] = withOptions(own.at(-1)!, extra);
+		lines.push(...own);
+	});
+	lines.push(`ax.set_xlabel(${py(titles(spec).x)})`);
+	return lines;
+}
+
 export function matplotlib(spec: ChartSpec): Generated {
 	const { mark, x, y, color, column } = spec;
 	const t = titles(spec);
@@ -91,7 +130,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 	const imports = ['import matplotlib.pyplot as plt'];
 	if (
 		spec.annotate ||
-		spec.fit ||
+		layersOf(spec).some((l) => l.fit) ||
 		(x.bin && ![binRange(spec).start, binRange(spec).step].every(Number.isInteger))
 	)
 		imports.push('import numpy as np');
@@ -118,7 +157,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 		code.push('plt.show()');
 		return { ok: true, code: code.join('\n') };
 	}
-	const needsData = mark === 'line' && !spec.fit;
+	const needsData = mark === 'line' && !spec.fit && !spec.layer;
 	if (needsData) code.push(aggregated(spec));
 	if (color?.highlight) code.push(...highlightSplit(spec, 'data'));
 	const source = needsData ? 'data' : df;
@@ -207,6 +246,8 @@ export function matplotlib(spec: ChartSpec): Generated {
 		if (x.scale?.type === 'log') code.push('    ax.set_xscale("log")');
 		code.push(`axes[0].set_ylabel(${py(t.y)})`);
 		if (color) code.push(`axes[-1].legend(title=${py(t.color!)})`);
+	} else if (spec.layer) {
+		code.push('fig, ax = plt.subplots()', ...drawLayers(spec, source), `ax.set_ylabel(${py(t.y)})`);
 	} else {
 		code.push('fig, ax = plt.subplots()', ...draw(spec, source), `ax.set_ylabel(${py(t.y)})`);
 		if (color && !color.highlight) code.push(`ax.legend(title=${py(t.color!)})`);

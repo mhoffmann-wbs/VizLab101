@@ -245,6 +245,26 @@ export const corpus: Record<string, ChartSpec> = {
 		column: { field: 'strategy', type: 'nominal' },
 		resolve: { y: 'independent' }
 	},
+	// Layers: the points, then the fitted line on top of them (in its own colour).
+	layerFitOverPoints: {
+		table: 'captures',
+		derive: { as: 'hour', hour: 'caught_at' },
+		filter: { field: 'species', oneOf: ['GOLDC'] },
+		mark: 'point',
+		x: { field: 'hour', type: 'quantitative', scale: { zero: false } },
+		y: { field: 'mass_g', type: 'quantitative', scale: { zero: false } },
+		layer: [{ mark: 'point' }, { mark: 'line', fit: 'linear', color: '#d62728' }]
+	},
+	// The other way round: the points on top (matplotlib needs a zorder for that).
+	layerPointsOverFit: {
+		table: 'captures',
+		derive: { as: 'hour', hour: 'caught_at' },
+		filter: { field: 'species', oneOf: ['GOLDC'] },
+		mark: 'line',
+		x: { field: 'hour', type: 'quantitative', scale: { zero: false } },
+		y: { field: 'mass_g', type: 'quantitative', scale: { zero: false } },
+		layer: [{ mark: 'line', fit: 'linear', color: '#d62728' }, { mark: 'point' }]
+	},
 	// Grey plus one: the first category highlighted, so it has to move to the end (drawn last).
 	lineHighlight: {
 		table: 'captures',

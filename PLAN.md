@@ -579,7 +579,24 @@ Altair as the main code.
       the existing facet specs passed as they were); corpus `lineFacet`, `lineFacetFree`. Docs
       gained Altair `channels/Column` and the guide `scale_resolve`, matplotlib `Figure.suptitle`,
       seaborn `FacetGrid.set_ylabels`
-- [ ] `grammar/layers`
+- [x] `grammar/layers`: two marks on one chart, on the 421 goldcrests of `grammar/stat-transforms`.
+      Two choices: points / line / both, and with both which one lies on top. The line (5.67 g at
+      3:50 to 6.25 g at 16:31, 0.58 g) fills 89 % of its own 5.65–6.3 g axis, 24 % of the 4.8–7.2 g
+      axis it shares with the points; with the points on top the morning cloud covers it. The
+      lesson shows the layer stack (top first, rows and range of each), the shared axis and the
+      line's climb. Python: matplotlib's zorder (line first, points second, with and without
+      `zorder=3`; the zorders printed: Line2D 2, PathCollection 1); the three-library panel
+      (= codegen; plotly refuses the fit). TryThis (`zorder=2` → the call order breaks the tie;
+      seaborn without `ci=None` → a band between points and line; Altair
+      `(points + line).resolve_scale(y="independent")` → the line's own axis, 5.65–6.3 g, on the
+      right) pinned. The engine learned `layer` (the marks bottom-up, for now points and a fitted
+      line, each with an optional stated colour): matplotlib calls in order plus `zorder=3` for
+      points over a line (with a comment why), seaborn `regplot` (`scatter_kws=dict(zorder=3)`,
+      `line_kws`), Altair `base` + one chart per layer + `points + line`; render merges the layers'
+      marks, GGChart draws them bottom-up. figspec gained each panel's drawing `order`
+      (matplotlib by zorder, then call order; plotly by trace; Vega by scene graph), and the
+      crosscheck compares it. Corpus `layerFitOverPoints`, `layerPointsOverFit`. Docs gained
+      matplotlib `Artist.get_zorder`, `Axes.get_title` and the Zorder Demo
 - [ ] `grammar/coordinates`
 - [ ] `matplotlib/figure-and-axes`
 - [ ] `matplotlib/pyplot-vs-object`
@@ -688,6 +705,10 @@ Altair as the main code.
   overlay and the panels read alike); `facet=` with `columns=` (a wrapped grid, e.g. one panel per
   species of the 12 most caught); row and column facets at once (strategy × age); independent x
   (`resolve_scale(x=…)`); a shared y on a log scale as the third way to see the residents
+- `grammar/layers`: a third layer, the mean per hour (a binned line or points over the cloud); a
+  rule layer for a reference value (e.g. the season's mean mass, `mark_rule`, `ax.axhline`,
+  `add_hline`); text labels as a layer (`mark_text`, `ax.annotate`); plotly's layers as traces
+  (`add_scatter` with `np.polyfit`) once the engine writes the fit without statsmodels
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since
