@@ -337,6 +337,8 @@ function compareStructure(fs: FigSpec, r: Rendered, lib: Library) {
 		fs.panels.map((p) => facetValue(p.title)),
 		'panels'
 	).toEqual(r.panels.map((p) => p.value ?? ''));
+	if (r.panels.length > 1)
+		expect(fs.sharedY, 'facets share y').toBe(r.spec.resolve?.y !== 'independent');
 	// The frame's shape: px and inches are rounded, so to within 1 %.
 	if (r.spec.aspect) {
 		expect(fs.aspect, 'aspect').toBeDefined();
@@ -381,7 +383,16 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 						if (r.spec.annotate) expectTextColors(vf.panels[0].marks, r, lib);
 						if (r.colorbar) expectViridis(vf.colorbar?.colors, lib);
 						if (r.legend?.colors) expectLegendColors(vf.legend!, r.legend, 'vega legend colours');
+						// Independent y scales: each panel's own domain and ticks.
+						r.panels.forEach((p, i) => {
+							if (!p.y) return;
+							const own = vf.panels[i].ownY!;
+							expect(own, `panel ${i} has its own y`).toBeDefined();
+							expectClose(own.domain as number[], p.y.domain as number[], `panel ${i} y domain`);
+							expectClose(own.ticks, p.y.ticks, `panel ${i} y ticks`);
+						});
 						for (const a of ['x', 'y'] as const) {
+							if (a === 'y' && r.panels[0].y) continue; // (no shared y: compared per panel above)
 							if (r[a].kind === 'band') expect(vf[a].domain, `${a} domain`).toEqual(r[a].domain);
 							else expectClose(vf[a].domain as number[], r[a].domain as number[], `${a} domain`);
 							if (r[a].kind === 'linear') expectClose(vf[a].ticks, r[a].ticks, `${a} ticks`);
@@ -397,6 +408,15 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 									expectClose(fs[a].domain!, r[a].domain as number[], `${a} limits`);
 									expectClose(fs[a].ticks!, r[a].ticks, `${a} ticks`);
 								}
+						// Facets: each panel's y limits and ticks (the shared axis, or its own).
+						if (lib !== 'plotly' && r.panels.length > 1)
+							r.panels.forEach((p, i) => {
+								const want = p.y ?? r.y;
+								if (want.kind !== 'linear') return;
+								const got = fs.panels[i].y!;
+								expectClose(got.domain!, want.domain as number[], `panel ${i} y limits`);
+								expectClose(got.ticks!, want.ticks, `panel ${i} y ticks`);
+							});
 					}
 				});
 			});

@@ -224,6 +224,27 @@ export const corpus: Record<string, ChartSpec> = {
 		color: { field: 'strategy', type: 'nominal' },
 		title: 'Captures per month by strategy'
 	},
+	// Small multiples of a counted line: one panel per strategy, on one shared y axis.
+	lineFacet: {
+		table: 'captures',
+		lookup: { table: 'species', on: 'species', key: 'code', field: 'strategy' },
+		derive: { as: 'month', month: 'caught_at' },
+		mark: 'line',
+		x: { field: 'month', type: 'quantitative' },
+		y: { aggregate: 'count', type: 'quantitative', title: 'captures' },
+		column: { field: 'strategy', type: 'nominal' }
+	},
+	// The same, each panel with its own y scale: the residents' 82 a year's top like the others' 1,338.
+	lineFacetFree: {
+		table: 'captures',
+		lookup: { table: 'species', on: 'species', key: 'code', field: 'strategy' },
+		derive: { as: 'month', month: 'caught_at' },
+		mark: 'line',
+		x: { field: 'month', type: 'quantitative' },
+		y: { aggregate: 'count', type: 'quantitative', title: 'captures' },
+		column: { field: 'strategy', type: 'nominal' },
+		resolve: { y: 'independent' }
+	},
 	// Grey plus one: the first category highlighted, so it has to move to the end (drawn last).
 	lineHighlight: {
 		table: 'captures',

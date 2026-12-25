@@ -123,6 +123,12 @@ export interface ChartSpec {
 	/** Small multiples: one panel per value, side by side. */
 	column?: Channel;
 	/**
+	 * Facets only: `y: 'independent'` gives each panel its own y scale, fitted to its own data
+	 * (Altair `resolve_scale`, matplotlib without `sharey`, seaborn `facet_kws`, plotly
+	 * `matches=None`). By default the panels share one y scale, so heights compare across them.
+	 */
+	resolve?: { y: 'independent' };
+	/**
 	 * Lines only, a smoothing stat: instead of joining the rows, the least-squares straight line
 	 * through them (y = a + b·x), drawn across the x range of the data. Two numbers, a and b, are all
 	 * the mark gets.
@@ -240,6 +246,7 @@ export function validate(spec: ChartSpec): string[] {
 	if (column && !isDiscrete(column)) errors.push('column must be nominal or ordinal');
 	if (spec.aspect !== undefined && !(spec.aspect > 0)) errors.push('aspect must be positive');
 	if (spec.aspect !== undefined && column) errors.push('aspect: no column facet');
+	if (spec.resolve && !column) errors.push('resolve: only with a column facet');
 	if (spec.annotate && mark !== 'rect') errors.push('annotate: rect only');
 	if (spec.fit && (mark !== 'line' || y.aggregate || color || column || x.type !== 'quantitative'))
 		errors.push('fit: a line of quantitative x and y, without aggregate, color or column');

@@ -65,6 +65,7 @@ export default {
 	'gg.mark.density': 'Density curve',
 	'gg.mark.ecdf': 'ECDF',
 	'gg.alt.facet': ', one panel per {column}',
+	'gg.alt.free': ', each with its own y scale',
 	'gg.alt.panel': '{label}: {column} = {value}',
 	'gg.mark.point': 'Scatter plot',
 	'gg.mark.line': 'Line chart',

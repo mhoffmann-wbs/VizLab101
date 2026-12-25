@@ -168,8 +168,9 @@ export function altair(spec: ChartSpec): Generated {
 	return { ok: true, code: code.join('\n') };
 }
 
-/** `.properties(width=…, height=…, title=…)`, or nothing. */
+/** `.resolve_scale(y="independent")` for facets with their own y scales, `.properties(width=…, height=…, title=…)`, or nothing. */
 function props(spec: ChartSpec): string {
+	const resolve = spec.resolve?.y === 'independent' ? '.resolve_scale(y="independent")' : '';
 	const list: string[] = [];
 	if (spec.aspect) {
 		// width and height are the plotting area itself.
@@ -177,7 +178,7 @@ function props(spec: ChartSpec): string {
 		list.push(`width=${width}`, `height=${height}`);
 	}
 	if (spec.title) list.push(`title=${py(spec.title)}`);
-	return list.length ? `.properties(${list.join(', ')})` : '';
+	return resolve + (list.length ? `.properties(${list.join(', ')})` : '');
 }
 
 /**

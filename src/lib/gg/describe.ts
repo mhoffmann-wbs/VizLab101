@@ -22,5 +22,6 @@ export function describe(r: Rendered, lang: Lang): string {
 	if (r.colorbar)
 		text += `. ${t(lang, 'gg.colorbar', { title: r.colorbar.title, min: fmt(lang, r.colorbar.domain[0]), max: fmt(lang, r.colorbar.domain[1]) })}`;
 	if (spec.column) text += t(lang, 'gg.alt.facet', { column: spec.column.field! });
+	if (spec.resolve?.y === 'independent') text += t(lang, 'gg.alt.free');
 	return r.title ? `${r.title}. ${text}` : text;
 }

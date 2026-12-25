@@ -177,6 +177,12 @@ export function plotly(spec: ChartSpec): Generated {
 			'fig.update_yaxes(autorange="reversed")'
 		);
 	if (y.scale?.zero) after.push('fig.update_yaxes(rangemode="tozero")');
+	if (spec.resolve?.y === 'independent')
+		after.push(
+			'# matches=None: each panel its own y range (plotly express ties them to the first);',
+			'# showticklabels: label every one, not only the first',
+			'fig.update_yaxes(matches=None, showticklabels=True)'
+		);
 	if (spec.aspect) {
 		const { width, height, frame } = plotSizes(spec.aspect).plotly;
 		after.push(

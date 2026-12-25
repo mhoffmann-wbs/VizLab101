@@ -1,5 +1,6 @@
-<!-- Draws a rendered ChartSpec with the lib/viz primitives: one Chart per facet panel on shared axes,
-     a legend (colour + shape, so colour is never the only signal) or a colour bar above. -->
+<!-- Draws a rendered ChartSpec with the lib/viz primitives: one Chart per facet panel on shared axes (or
+     each on its own y axis, `resolve`), a legend (colour + shape, so colour is never the only signal) or a
+     colour bar above. -->
 <script lang="ts">
 	import { scaleLinear, scaleLog, scaleUtc } from 'd3';
 	import type { Lang } from '#lib/i18n/index.ts';
@@ -86,6 +87,12 @@
 		return out;
 	}
 
+	/** A panel's own y axis in its text alternative: "0–90". */
+	const yRange = (a: AxisLayout) => {
+		const [lo, hi] = a.domain as [number, number];
+		return `${+lo.toPrecision(4)}–${+hi.toPrecision(4)}`;
+	};
+
 	const cb = $derived(r.colorbar);
 	const fill = (v: number) =>
 		sampleColormap(VIRIDIS, cb ? (v - cb.domain[0]) / (cb.domain[1] - cb.domain[0] || 1) : 0);
@@ -124,12 +131,14 @@
 				{#if multi}<p class="panel-title">{r.spec.column?.field} = {p.value}</p>{/if}
 				<Chart
 					{height}
-					label={multi ? `${label} (${r.spec.column?.field} = ${p.value})` : label}
+					label={multi
+						? `${label} (${r.spec.column?.field} = ${p.value}${p.y ? `; y ${yRange(p.y)}` : ''})`
+						: label}
 					margin={{ top: 12, right: 12, bottom: 46, left: r.y.kind === 'band' ? 76 : 56 }}
 				>
 					{#snippet children({ innerWidth, innerHeight })}
 						{@const x = scale(r.x, [0, innerWidth])}
-						{@const y = scale(r.y, [innerHeight, 0])}
+						{@const y = scale(p.y ?? r.y, [innerHeight, 0])}
 						{@const yBand = r.y.kind === 'band' ? scale(r.y, [0, innerHeight]) : y}
 						{#if y.kind === 'cont'}
 							<AxisY

@@ -70,6 +70,7 @@ export default {
 	'gg.mark.density': 'Dichtekurve',
 	'gg.mark.ecdf': 'ECDF',
 	'gg.alt.facet': ', ein Feld je {column}',
+	'gg.alt.free': ', jedes mit eigener y-Skala',
 	'gg.alt.panel': '{label}: {column} = {value}',
 	'gg.mark.point': 'Streudiagramm',
 	'gg.mark.line': 'Liniendiagramm',

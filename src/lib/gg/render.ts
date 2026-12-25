@@ -79,6 +79,8 @@ export interface Panel {
 	bars: BarRect[];
 	cells: Cell2[];
 	boxes: Box[];
+	/** Independent y scales (`resolve`): this panel's own y axis, fitted to its own data. */
+	y?: AxisLayout;
 }
 
 export interface AxisLayout {
@@ -491,6 +493,13 @@ function continuousAxis(
 	return { title, kind, domain, ticks: kind === 'linear' ? mplTicks(...domain, { nbins }) : [] };
 }
 
+/** The y values a panel draws (its points, lines and bar ends). */
+const yValues = (p: Panel) => [
+	...p.points.map((d) => d.y),
+	...p.series.flatMap((s) => s.points.map((d) => d.y)),
+	...p.bars.flatMap((b) => [b.y0, b.y1])
+];
+
 /** Draws nothing yet: the stat applied and the axes laid out. Throws on an invalid spec. */
 export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 	const errors = validate(spec);
@@ -535,11 +544,7 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 				Math.max(b.stats.whiskerHigh, ...b.stats.outliers)
 			])
 		]),
-		y: panels.flatMap((p) => [
-			...p.points.map((d) => d.y),
-			...p.series.flatMap((s) => s.points.map((d) => d.y)),
-			...p.bars.flatMap((b) => [b.y0, b.y1])
-		])
+		y: panels.flatMap(yValues)
 	};
 	// A blank Altair log chart still takes its domains from the data.
 	const blank = style === 'altair' && logBlank(spec, rows);
@@ -574,6 +579,13 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 		? band(y)
 		: continuousAxis(y, all.y, style, height, nbins.y, ySticky, false, blank);
 	yAxis.title = yTitle(spec);
+	// Independent y scales: each panel's axis from its own values, laid out as the style would.
+	if (spec.resolve?.y === 'independent')
+		for (const p of panels)
+			p.y = {
+				...continuousAxis(y, yValues(p), style, height, nbins.y, ySticky, false, false),
+				title: yAxis.title
+			};
 	// 100 % stacked bars: matplotlib's code sets the limits to the shares' range, 0 to 1.
 	if (y.stack === 'normalize' && style === 'matplotlib') {
 		yAxis.domain = [0, 1];

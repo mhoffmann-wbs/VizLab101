@@ -193,10 +193,13 @@ export function matplotlib(spec: ChartSpec): Generated {
 			);
 		}
 	} else if (column) {
-		// One Axes per facet value, sharing the y axis; groupby gives the values in sorted order.
+		// One Axes per facet value, sharing the y axis (unless independent); groupby gives the values
+		// in sorted order.
+		const free = spec.resolve?.y === 'independent';
 		code.push(
 			`panels = ${source}.groupby(${py(column.field!)})`,
-			'fig, axes = plt.subplots(1, panels.ngroups, sharex=True, sharey=True, figsize=(4 * panels.ngroups, 4))',
+			...(free ? ['# no sharey: each Axes scales its y axis to its own data'] : []),
+			`fig, axes = plt.subplots(1, panels.ngroups, sharex=True${free ? '' : ', sharey=True'}, figsize=(4 * panels.ngroups, 4))`,
 			'for ax, (value, panel) in zip(axes, panels):',
 			...draw(spec, 'panel').map((l) => `    ${l}`),
 			`    ax.set_title(f"${column.field} = {value}")`

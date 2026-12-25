@@ -36,8 +36,10 @@ export function seaborn(spec: ChartSpec): Generated {
 		(color?.palette ? `, palette=${paletteDict(spec)}` : '') +
 		(spec.shape ? `, style=${py(spec.shape.field!)}, markers=${shapeDict(spec, MPL_MARKERS)}` : '');
 	// Figure-level functions order facets as the data does: sort them, as the other libraries do.
+	// facet_kws=dict(sharey=False): each panel its own y scale (a FacetGrid shares it by default).
 	const col_ = column
-		? `, col=${py(column.field!)}, col_order=sorted(${col(mark === 'line' ? 'data' : df, column.field!)}.dropna().unique())`
+		? `, col=${py(column.field!)}, col_order=sorted(${col(mark === 'line' ? 'data' : df, column.field!)}.dropna().unique())` +
+			(spec.resolve?.y === 'independent' ? ', facet_kws=dict(sharey=False)' : '')
 		: '';
 	/** Lines after the plot call that fix what seaborn labels differently. */
 	const fix: string[] = [];
@@ -181,6 +183,8 @@ function notes(call: string): string[] {
 		);
 	if (call.includes('errorbar=None') && !call.includes('\n'))
 		out.push('# without errorbar=None seaborn adds a 95 % confidence interval');
+	if (call.includes('sharey=False'))
+		out.push('# facet_kws=dict(sharey=False): each panel scales its y axis to its own data');
 	if (call.includes('estimator=None') && !call.includes('\n'))
 		out.push('# estimator=None: one point per row (by default seaborn draws the mean at each x)');
 	return out;

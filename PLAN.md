@@ -559,7 +559,26 @@ Altair as the main code.
       gave other bins in Altair), now refused by `validate`; `alt.Bin` is documented as
       `BinParams` (docs alias). CI: the test helpers ran Python with `-c`, which Linux caps at
       128 KiB per argument; now a file
-- [ ] `grammar/facets`
+- [x] `grammar/facets`: one panel per category instead of one colour, on the captures per month of
+      the three strategies (4,499: long-distance 1,523, peaks May 356 / August 601; short-distance
+      2,624, April 444 / October 1,338; residents 352, a summer hump July 82 / August 79). Three
+      layouts: overlay (colour), facets on a shared y (0–1,400: the residents' peak at 6 % of the
+      height) and facets with their own y (0–650, 0–90, 0–1,400: every peak at 91–96 %). The table
+      says how high each line's busiest month reaches on its axis; chart and Altair code below.
+      Python: the matplotlib loop (`groupby().size().unstack(fill_value=0)` printed, then
+      `plt.subplots(sharey=True/False)` twice); the four-library panel for independent y (=
+      codegen). TryThis (`row=` → panels stacked, one month axis in the footer;
+      `set_ylim(bottom=0)` → residents on 0–86 instead of 5.35–85.65; plotly without
+      `showticklabels` → ranges apart but only the first panel labelled) pinned. The engine learned
+      `resolve: { y: 'independent' }` (matplotlib without `sharey`, seaborn
+      `facet_kws=dict(sharey=False)`, plotly `update_yaxes(matches=None, showticklabels=True)`,
+      Altair `resolve_scale`; render gives each panel its own `y`, GGChart draws it and names its
+      range in the panel's text alternative); figspec gained `sharedY` and each matplotlib panel's
+      own y axis, gg/vega.ts reads each facet cell's own scale (`child_y`) and row facets. The
+      crosscheck now compares facets' y limits and ticks per panel (matplotlib, seaborn, Altair;
+      the existing facet specs passed as they were); corpus `lineFacet`, `lineFacetFree`. Docs
+      gained Altair `channels/Column` and the guide `scale_resolve`, matplotlib `Figure.suptitle`,
+      seaborn `FacetGrid.set_ylabels`
 - [ ] `grammar/layers`
 - [ ] `grammar/coordinates`
 - [ ] `matplotlib/figure-and-axes`
@@ -665,6 +684,10 @@ Altair as the main code.
   beyond the frame); `zero=False` on a y axis far from 0 (mass of the thrushes); a sqrt scale for
   size (area); log on y for captures per day (the October fall against quiet days); symlog with a
   stated `constant`/`linthresh` in each library (plotly has none)
+- `grammar/facets`: colour and facet together (each panel's line in its strategy's colour, so the
+  overlay and the panels read alike); `facet=` with `columns=` (a wrapped grid, e.g. one panel per
+  species of the 12 most caught); row and column facets at once (strategy × age); independent x
+  (`resolve_scale(x=…)`); a shared y on a log scale as the third way to see the residents
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since

@@ -38,6 +38,7 @@ const apis = [
 	'axes.Axes.text',
 	'figure.Figure.savefig',
 	'figure.Figure.colorbar',
+	'figure.Figure.suptitle',
 	'colors.CenteredNorm',
 	'colors.ListedColormap',
 	'colors.to_rgb',

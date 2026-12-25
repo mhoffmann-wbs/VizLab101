@@ -25,6 +25,7 @@ const apis = [
 	'pairplot',
 	'heatmap',
 	'FacetGrid',
+	'FacetGrid.set_ylabels',
 	'set_theme',
 	'color_palette',
 	'objects.Plot'

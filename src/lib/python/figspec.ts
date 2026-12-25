@@ -68,6 +68,11 @@ export interface FigPanel {
 	/** Facet panels: the panel's title ("age = adult", "age=adult", or the value). */
 	title?: string;
 	marks: FigMark[];
+	/**
+	 * Facet panels (matplotlib only): the panel's own y axis, limits and ticks; with independent y
+	 * scales each panel has its own.
+	 */
+	y?: FigAxis;
 }
 
 export interface FigSpec {
@@ -76,6 +81,11 @@ export interface FigSpec {
 	x: FigAxis;
 	y: FigAxis;
 	panels: FigPanel[];
+	/**
+	 * Facet panels: whether they share one y scale (matplotlib `sharey`, plotly `matches="y"`, Altair
+	 * without `resolve_scale(y="independent")`). Undefined for a single panel.
+	 */
+	sharedY?: boolean;
 	/** A discrete colour legend: its title, entries in the legend's order and their colours (hex). */
 	legend?: { title: string; entries: string[]; colors?: string[] };
 	/**
@@ -439,7 +449,10 @@ def _fs_matplotlib(fig):
         panel = {"marks": _fs_mpl_marks(ax, axx, axy)}
         if len(axes) > 1:
             panel["title"] = ax.get_title()
+            panel["y"] = {k: v for k, v in axy.items() if k != "_locs"}
         out["panels"].append(panel)
+    if len(axes) > 1:
+        out["sharedY"] = all(axes[0].get_shared_y_axes().joined(axes[0], ax) for ax in axes[1:])
     for a in (xa, ya):
         a.pop("_locs", None)
     out["x"], out["y"] = xa, ya
@@ -670,6 +683,10 @@ def _fs_plotly(fig):
             panel["title"] = notes[i]["text"]
         panels.append(panel)
     out["panels"] = panels
+    if len(names) > 1:
+        # plotly express ties each facet's y axis to the first one (matches="y") unless told not to.
+        ys = sorted({tr.get("yaxis", "y") for tr in traces} - {"y"})
+        out["sharedY"] = all(layout.get("yaxis" + a[1:], {}).get("matches") == "y" for a in ys)
     if first.get("type") == "heatmap":
         out["x"]["categories"] = [_fs_label(v) for v in first.get("x")]
         ys = [_fs_label(v) for v in first.get("y")]
@@ -761,6 +778,7 @@ def _fs_altair(chart):
     col = enc.get("column")
     if col:
         out["panels"] = [{"title": v, "marks": [{"kind": kind}]} for v in values(col["field"])]
+        out["sharedY"] = (spec.get("resolve") or {}).get("scale", {}).get("y") != "independent"
     else:
         out["panels"] = [{"marks": [{"kind": kind}]}]
     t = spec.get("title")

@@ -13,6 +13,7 @@ const apis = [
 	'channels/Y',
 	'channels/Color',
 	'channels/Shape',
+	'channels/Column',
 	'core/Scale',
 	'core/BinParams',
 	'api/selection_interval',
@@ -37,6 +38,7 @@ const guides = {
 	'transform/regression': { title: 'Regression', covers: ['transform_regression'] },
 	'transform/loess': { title: 'LOESS', covers: ['transform_loess'] },
 	compound_charts: { title: 'Layered & Multi-View Charts' },
+	scale_resolve: { title: 'Scale & Guide Resolution', covers: ['resolve_scale'] },
 	internals: { title: 'Altair Internals', covers: ['to_dict'] },
 	'interactions/index': { title: 'Interactive Charts', covers: ['add_params'] }
 } as const;

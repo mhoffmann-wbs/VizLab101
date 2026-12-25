@@ -16,7 +16,8 @@ export interface VegaAxis {
 export interface VegaFigure {
 	x: VegaAxis;
 	y: VegaAxis;
-	panels: { value?: string; marks: FigMark[] }[];
+	/** Facet panels; with independent y scales each has its own (`ownY`). */
+	panels: { value?: string; marks: FigMark[]; ownY?: VegaAxis }[];
 	/** A continuous colour scale: its colours at 0, ¼, ½, ¾ and 1 of the domain (hex), as figspec's. */
 	colorbar?: { colors: string[] };
 	/** A discrete colour scale: its domain (the legend's entries) and their colours (hex). */
@@ -58,10 +59,21 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	const enc = spec.encoding;
 	const xEnc = enc.x ?? {};
 	const colorEnc = enc.color;
-	const column = enc.column?.field;
+	// Facets in a row or a column of panels: either way one "cell" group per panel.
+	const column = (enc.column ?? enc.row)?.field;
 
 	const ticks: Record<'x' | 'y', number[] | undefined> = { x: undefined, y: undefined };
-	const yScale = view.scale('y') as { invert?: (p: number) => number };
+	type Scale = { invert?: (p: number) => number; domain(): unknown[] };
+	// Independent y scales (resolve): each facet cell has its own, "child_y", in its context.
+	const scaleOf = (name: string) => {
+		try {
+			return view.scale(name) as Scale;
+		} catch {
+			return undefined; // (independent: no top-level scale of that name)
+		}
+	};
+	let yScale = scaleOf('y') as Scale;
+	let cellTicks: number[] | undefined;
 	type Box = NonNullable<FigMark['boxes']>[number];
 	const boxes = new Map<string, Box>();
 	const xScale = view.scale('x') as { invert?: (p: number) => number };
@@ -83,11 +95,12 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	function collect(node: Node, marks: Map<string, FigMark>) {
 		if (node.role === 'axis') {
 			const item = node.items?.[0] as Item & { datum?: { scale?: string; labels?: boolean } };
-			const which = item?.datum?.scale as 'x' | 'y' | undefined;
-			if (which && item.datum?.labels && !ticks[which]) {
-				const labels = item.items?.find((n) => n.role === 'axis-label');
-				if (labels) ticks[which] = (labels.items ?? []).map((i) => Number(i.datum?.value));
-			}
+			const which = item?.datum?.scale as 'x' | 'y' | 'child_y' | undefined;
+			const labels = item?.items?.find((n) => n.role === 'axis-label');
+			const values = () => (labels!.items ?? []).map((i) => Number(i.datum?.value));
+			if (which === 'child_y' && item.datum?.labels && labels) cellTicks = values();
+			else if (which && which !== 'child_y' && item.datum?.labels && !ticks[which] && labels)
+				ticks[which] = values();
 			return;
 		}
 		if (node.role === 'mark' && node.marktype && node.marktype !== 'group') {
@@ -188,8 +201,22 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 			// Facet cells: every item of the "cell" group is one panel.
 			if (node.name === 'cell' && column) {
 				const own = new Map<string, FigMark>();
+				const local = (item as { context?: { scales?: Record<string, { value: Scale }> } }).context
+					?.scales?.child_y?.value;
+				const shared = yScale;
+				if (local) [yScale, cellTicks] = [local, undefined];
 				for (const child of item.items ?? []) collect(child, own);
-				panels.push({ value: str(item.datum?.[column]), marks: [...own.values()] });
+				const panel: VegaFigure['panels'][number] = {
+					value: str(item.datum?.[column]),
+					marks: [...own.values()]
+				};
+				if (local)
+					panel.ownY = {
+						domain: local.domain().map(Number) as [number, number],
+						ticks: cellTicks ?? []
+					};
+				panels.push(panel);
+				yScale = shared;
 			} else for (const child of item.items ?? []) collect(child, marks);
 		}
 	}
@@ -209,7 +236,8 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 			ticks: ticks[which] ?? []
 		};
 	};
-	const out: VegaFigure = { x: axis('x'), y: axis('y'), panels };
+	// Independent y scales: there is no shared one; the first panel's stands for it.
+	const out: VegaFigure = { x: axis('x'), y: panels[0]?.ownY ?? axis('y'), panels };
 	if (colorEnc && (colorEnc.type === 'nominal' || colorEnc.type === 'ordinal')) {
 		const s = view.scale('color') as ((v: string) => string) & { domain(): unknown[] };
 		const entries = s.domain().map(str);
