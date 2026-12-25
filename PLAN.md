@@ -505,6 +505,48 @@ One item per module, each with one example first (more go to the backlog below).
 
 ### Phase 4 – Chapters 4–7 (grammar, matplotlib, seaborn, interactive)
 
+One item per module, each with one example first (more go to the backlog below). Chapter 4 uses
+Altair as the main code.
+
+- [x] `grammar/data-aesthetics-marks`: the grammar in four choices (mark point/line/bar; x `wing_mm`,
+      `month`, `species`, `age`; y `mass_g` or `count()`; colour none/species/age) over the 1,100
+      captures of goldcrest, blackcap and redwing (no planted errors; wings 50–58, 69–80, 108–123 mm,
+      never overlapping). The engine draws each choice (`grammar.ts`), the table above names each
+      column's type and channel, and the lesson's own PythonPanel holds the Altair code for the choice,
+      ready to run. 72 choices, 22 drawn; the 50 others say why in the lesson's terms (`problems`,
+      checked equal to `validate` on all 72); all 22 crosschecked in four libraries, and `meta.docs`
+      covers every call their Altair code makes. Python: `chart.to_dict()` prints the mark, the
+      encodings (sorted: `color` first) and the 1,100 rows; TryThis (`mark_line` → three zigzags;
+      `species:O` → three blues `#9cc8e2 #5ba3cf #2978b8` instead of tableau10; `wing_mm:N` → 35 equal
+      bands; seaborn `lineplot` → 9/12/14 means with bands, `estimator=None` → one point per bird)
+      pinned. Found on the way and fixed in the engine: seaborn's `lineplot` averages the rows at each
+      x, so a line through raw values needs `estimator=None` (codegen now writes it, with a comment);
+      colour on a bar chart's own x column broke the matplotlib and plotly code (`groupby` on one
+      column twice), now refused by `validate`. Altair docs gained the guide `internals` (covers
+      `to_dict`: the API page lists the method without an anchor)
+- [ ] `grammar/scales`
+- [ ] `grammar/stat-transforms`
+- [ ] `grammar/facets`
+- [ ] `grammar/layers`
+- [ ] `grammar/coordinates`
+- [ ] `matplotlib/figure-and-axes`
+- [ ] `matplotlib/pyplot-vs-object`
+- [ ] `matplotlib/subplots-layout`
+- [ ] `matplotlib/styling-rcparams`
+- [ ] `matplotlib/ticks-and-formatters`
+- [ ] `matplotlib/saving`
+- [ ] `seaborn/distributions`
+- [ ] `seaborn/categorical`
+- [ ] `seaborn/relational`
+- [ ] `seaborn/regression`
+- [ ] `seaborn/figure-level`
+- [ ] `seaborn/objects-interface`
+- [ ] `interactive/plotly-express`
+- [ ] `interactive/hover-and-tooltips`
+- [ ] `interactive/plotly-facets-animation`
+- [ ] `interactive/altair-selections`
+- [ ] `interactive/when-interactive-helps`
+
 ### Phase 5 – Chart builder sandbox (+ Python scratchpad)
 
 ### Phase 6 – Chapter 8 (guided EDA) + Missions
@@ -577,6 +619,11 @@ One item per module, each with one example first (more go to the backlog below).
   where both ends are dark and the middle light; labels on stacked bars (`bar_label`, plotly
   `text_auto`, Altair text layer); 3:1 for the marks themselves against the background (viridis'
   yellow end on white)
+- `grammar/data-aesthetics-marks`: size and shape as more channels (`size="fat:Q"`); a temporal x
+  (`caught_at:T`, the day as `T` vs. the month as `O`); the same choice in all four libraries next
+  to each other in the lesson (how many lines change per library when you swap the mark); points of
+  a count (a dot plot) and points on a category (a strip), which Altair draws and the engine doesn't
+  yet
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer (matplotlib `np.polyfit`, seaborn `regplot`/`lmplot`, plotly

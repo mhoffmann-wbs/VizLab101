@@ -33,6 +33,7 @@ const guides = {
 	'transform/filter': { title: 'Filter', covers: ['transform_filter'] },
 	'transform/aggregate': { title: 'Aggregate', covers: ['transform_aggregate'] },
 	compound_charts: { title: 'Layered & Multi-View Charts' },
+	internals: { title: 'Altair Internals', covers: ['to_dict'] },
 	'interactions/index': { title: 'Interactive Charts', covers: ['add_params'] }
 } as const;
 

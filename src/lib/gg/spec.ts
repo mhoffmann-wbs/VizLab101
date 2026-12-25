@@ -262,6 +262,8 @@ export function validate(spec: ChartSpec): string[] {
 				if (color && !(y.aggregate === 'count' || y.aggregate === 'sum'))
 					errors.push('bar: stacking needs count or sum');
 				if (y.stack && !color) errors.push('stack: only on bars with color');
+				// (each bar one colour, which repeats the axis; matplotlib and plotly can't group by one column twice)
+				if (color && color.field === x.field) errors.push('bar: color on another field than x');
 				if (column) errors.push('bar: no column facet');
 			}
 			break;

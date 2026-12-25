@@ -73,9 +73,11 @@ export function seaborn(spec: ChartSpec): Generated {
 	} else if (mark === 'line') {
 		code.push(aggregated(spec));
 		const v = y.aggregate ? valueColumn(spec) : y.field!;
+		// Rows as they are: one point per row, not seaborn's mean of the rows at each x.
+		const est = y.aggregate ? 'errorbar=None' : 'estimator=None';
 		call = grid
-			? `g = sns.relplot(data, x=${py(x.field!)}, y=${py(v)}${hue}${col_}, kind="line", errorbar=None)`
-			: `ax = sns.lineplot(data, x=${py(x.field!)}, y=${py(v)}${hue}, errorbar=None)`;
+			? `g = sns.relplot(data, x=${py(x.field!)}, y=${py(v)}${hue}${col_}, kind="line", ${est})`
+			: `ax = sns.lineplot(data, x=${py(x.field!)}, y=${py(v)}${hue}, ${est})`;
 		if (v !== t.y) setLabel('y', t.y);
 	} else if (mark === 'bar' && x.bin) {
 		const { start, end, step } = binRange(spec);
@@ -166,5 +168,7 @@ function notes(call: string): string[] {
 	// (a highlight's two calls explain their own options)
 	if (call.includes('errorbar=None') && !call.includes('\n'))
 		out.push('# without errorbar=None seaborn adds a 95 % confidence interval');
+	if (call.includes('estimator=None') && !call.includes('\n'))
+		out.push('# estimator=None: one point per row (by default seaborn draws the mean at each x)');
 	return out;
 }
