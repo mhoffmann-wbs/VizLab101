@@ -14,6 +14,7 @@ const apis = [
 	'express.box',
 	'express.ecdf',
 	'express.imshow',
+	'express.bar_polar',
 	'graph_objects.Figure',
 	'graph_objects.Figure#update_layout',
 	'graph_objects.Figure#update_xaxes',
@@ -33,7 +34,8 @@ const guides = {
 	'horizontal-bar-charts': { title: 'Horizontal Bar Charts in Python' },
 	'marker-style': { title: 'Styling Markers in Python' },
 	'log-plot': { title: 'Log Plots in Python' },
-	histograms: { title: 'Histograms in Python' }
+	histograms: { title: 'Histograms in Python' },
+	'wind-rose-charts': { title: 'Wind Rose and Polar Bar Charts in Python' }
 } as const;
 
 export type PlotlyApi = (typeof apis)[number];

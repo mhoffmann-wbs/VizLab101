@@ -13,6 +13,7 @@
 	import Legend from '#lib/viz/Legend.svelte';
 	import Line from '#lib/viz/Line.svelte';
 	import Points, { type Shape } from '#lib/viz/Points.svelte';
+	import PolarBars from '#lib/viz/PolarBars.svelte';
 	import Labels from '#lib/viz/Labels.svelte';
 	import Rects from '#lib/viz/Rects.svelte';
 	import { textColor } from '#lib/viz/contrast.ts';
@@ -134,13 +135,24 @@
 					label={multi
 						? `${label} (${r.spec.column?.field} = ${p.value}${p.y ? `; y ${yRange(p.y)}` : ''})`
 						: label}
-					margin={{ top: 12, right: 12, bottom: 46, left: r.y.kind === 'band' ? 76 : 56 }}
+					margin={r.polar
+						? { top: 8, right: 8, bottom: 8, left: 8 }
+						: { top: 12, right: 12, bottom: 46, left: r.y.kind === 'band' ? 76 : 56 }}
 				>
 					{#snippet children({ innerWidth, innerHeight })}
 						{@const x = scale(r.x, [0, innerWidth])}
 						{@const y = scale(p.y ?? r.y, [innerHeight, 0])}
 						{@const yBand = r.y.kind === 'band' ? scale(r.y, [0, innerHeight]) : y}
-						{#if y.kind === 'cont'}
+						{#if r.polar}
+							<!-- Polar bars: the angle for the categories, the radius for the values. -->
+							<PolarBars
+								categories={r.x.domain as string[]}
+								data={p.bars.map((b) => ({ key: b.x as string, value: b.y1 }))}
+								domain={r.y.domain as [number, number]}
+								{innerWidth}
+								{innerHeight}
+							/>
+						{:else if y.kind === 'cont'}
 							<AxisY
 								scale={y.s}
 								{innerWidth}
@@ -150,7 +162,7 @@
 							/>
 						{/if}
 						<!-- Layers bottom-up: a plain spec is one layer, its own mark. -->
-						{#each layersOf(r.spec) as layer, li (li)}
+						{#each r.polar ? [] : layersOf(r.spec) as layer, li (li)}
 							{@const mark = layer.mark as string}
 							{#if mark === 'point' && x.kind === 'cont' && y.kind === 'cont'}
 								<Points
@@ -245,7 +257,9 @@
 								{/if}
 							{/if}
 						{/each}
-						{#if x.kind === 'band'}
+						{#if r.polar}
+							<!-- (PolarBars labels its own angle and radius) -->
+						{:else if x.kind === 'band'}
 							<AxisBand
 								scale={x.s}
 								{innerHeight}

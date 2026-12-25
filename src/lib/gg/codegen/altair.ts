@@ -4,6 +4,8 @@
 import {
 	defaultTitle,
 	HIGHLIGHT_GREY,
+	isListed,
+	isPolar,
 	plotSizes,
 	type ChartSpec,
 	type Channel,
@@ -11,7 +13,7 @@ import {
 	type PositionChannel
 } from '../spec.ts';
 import { kde } from '#lib/viz/kde.ts';
-import { paletteMap, rowsOf } from '../render.ts';
+import { barOrder, paletteMap, rowsOf } from '../render.ts';
 import {
 	binRange,
 	dfName,
@@ -68,7 +70,12 @@ export function altair(spec: ChartSpec): Generated {
 	}
 	// sort="-y": the categories in order of the value on y, largest first (and so on for x).
 	const sortBy = (c: typeof x, other: 'x' | 'y') =>
-		c.sort ? [`sort=${py(`${c.sort === 'descending' ? '-' : ''}${other}`)}`] : [];
+		isListed(c.sort)
+			? [`sort=${py(c.sort)}`]
+			: c.sort
+				? [`sort=${py(`${c.sort === 'descending' ? '-' : ''}${other}`)}`]
+				: [];
+	if (isPolar(spec)) return polar(spec, sortBy(x, 'y'));
 	enc.push(`x=${channel('X', x, t.x, [...xExtra, ...sortBy(x, 'y')])}`);
 	if (mark === 'density' || mark === 'ecdf') {
 		// The computed column: "density" or "proportion", titled as the spec says.
@@ -165,6 +172,37 @@ export function altair(spec: ChartSpec): Generated {
 		`alt.Chart(${dfName(spec)}).mark_${mark}(${spec.opacity !== undefined ? `filled=True, opacity=${spec.opacity}` : ''}).encode(`,
 		...enc.map((e) => `    ${e},`),
 		`)${propsText}`
+	);
+	return { ok: true, code: code.join('\n') };
+}
+
+/**
+ * Polar bars: an arc per category, x on theta (a band scale over the circle), the value on radius.
+ * Vega-Lite starts the first sector at north, so the range is turned back by half a sector to centre
+ * each wedge on its angle, as matplotlib and plotly do. It draws no polar axes: a text layer names
+ * each wedge just past its end.
+ */
+function polar(spec: ChartSpec, sort: string[]): Generated {
+	const { x, y } = spec;
+	const code = preamble(spec, ['import altair as alt', 'import math']);
+	const n = barOrder(spec, rowsOf(spec)).length;
+	const cat = `${x.field}:${SHORT[x.type]}`;
+	const value = y.aggregate === 'count' ? 'count():Q' : `${y.aggregate}(${y.field}):Q`;
+	const scale = 'scale=alt.Scale(range=[-half, 2 * math.pi - half])';
+	const p = props(spec);
+	code.push(
+		'',
+		`# one equal sector per ${x.field}, clockwise from north. Vega-Lite starts the first one at north:`,
+		`# turn the range back by half a sector (there are ${n}), so each wedge is centred on its angle`,
+		`half = math.pi / ${n}`,
+		`base = alt.Chart(${dfName(spec)}).encode(`,
+		`    theta=alt.Theta(${[py(cat), ...sort, scale].join(', ')}),`,
+		`    radius=${py(value)},`,
+		')',
+		'# Vega-Lite draws no polar axes: a text layer names each wedge, just past its end',
+		`wedges = base.mark_arc()`,
+		`labels = base.mark_text(radiusOffset=12).encode(text=${py(cat)})`,
+		p ? `(wedges + labels)${p}` : 'wedges + labels'
 	);
 	return { ok: true, code: code.join('\n') };
 }

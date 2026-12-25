@@ -64,6 +64,9 @@ export default {
 	'gg.alt.color': ', eingefärbt nach {color}',
 	'gg.alt.sort.descending': ', vom größten zum kleinsten Wert sortiert',
 	'gg.alt.sort.ascending': ', vom kleinsten zum größten Wert sortiert',
+	'gg.alt.sort.listed': ', in der Reihenfolge {order}',
+	'gg.alt.polar':
+		'Polares Balkendiagramm: ein Keil pro {x}, im Uhrzeigersinn von oben, der vom Mittelpunkt so weit nach außen reicht wie sein {y}',
 	'gg.alt.one': '{mark} von {x}',
 	'gg.alt.box': 'Boxplots von {x}, einer je {y}',
 	'gg.mark.boxplot': 'Boxplot',

@@ -106,6 +106,13 @@ export interface FigSpec {
 	 * sets both.
 	 */
 	aspect?: number;
+	/**
+	 * Polar coordinates (a polar Axes, plotly's barpolar, an Altair arc on theta): `x` is the angle,
+	 * its categories in the axis' direction, `y` the radius. `start` is the compass bearing of the
+	 * first category's centre in degrees (0 = north, 90 = east), `clockwise` the direction the
+	 * categories go round.
+	 */
+	coord?: { kind: 'polar'; start: number; clockwise: boolean };
 }
 
 export const FIGSPEC_PY = String.raw`
@@ -159,7 +166,9 @@ def _fs_mpl_axis(ax, which, fig):
     locs = list(axis.get_ticklocs())
     texts = [t.get_text() for t in axis.get_majorticklabels()]
     # Labelled fixed ticks (set_xticks(..., labels=...), imshow, sns.heatmap) are categories too.
-    fixed = isinstance(axis.get_major_locator(), FixedLocator) and isinstance(axis.get_major_formatter(), (FixedFormatter, FuncFormatter))
+    # (a polar angle wraps its locator in a ThetaLocator)
+    locator = getattr(axis.get_major_locator(), "base", axis.get_major_locator())
+    fixed = isinstance(locator, FixedLocator) and isinstance(axis.get_major_formatter(), (FixedFormatter, FuncFormatter))
     if "StrCategory" in name or fixed:
         lo, hi = min(lim), max(lim)
         mapping = getattr(axis.units, "_mapping", None) if "StrCategory" in name else None
@@ -168,8 +177,11 @@ def _fs_mpl_axis(ax, which, fig):
             # the axis's unit mapping (category → position) instead.
             locs, texts = list(mapping.values()), [str(k) for k in mapping]
         pairs = [(l, t) for l, t in zip(locs, texts) if lo - 1e-9 <= l <= hi + 1e-9]
-        # Drawing order: x left to right, y top to bottom (display coordinates).
-        if which == "x":
+        # Drawing order: x left to right, y top to bottom (display coordinates); a polar angle in the
+        # axis' own direction, from its first category.
+        if which == "x" and ax.name == "polar":
+            pairs.sort(key=lambda p: p[0])
+        elif which == "x":
             disp = lambda l: ax.transData.transform((l, 0))[0]
             pairs.sort(key=lambda p: disp(p[0]))
         else:
@@ -488,7 +500,14 @@ def _fs_matplotlib(fig):
         cax = colorbars[0]
         cmap = cax._colorbar.cmap
         out["colorbar"] = {"title": cax.get_ylabel() or cax.get_xlabel(), "colors": [_fs_hex(cmap(t)) for t in _FS_COLOR_AT]}
-    if len(axes) == 1:
+    if axes[0].name == "polar":
+        import math
+        ax = axes[0]
+        locs = sorted(float(l) for l in ax.xaxis.get_ticklocs())
+        # the angle on screen, counterclockwise from east, then as a compass bearing
+        screen = ax.get_theta_offset() + ax.get_theta_direction() * (locs[0] if locs else 0.0)
+        out["coord"] = {"kind": "polar", "start": round((90 - math.degrees(screen)) % 360, 9), "clockwise": bool(ax.get_theta_direction() < 0)}
+    if len(axes) == 1 and axes[0].name != "polar":
         box = axes[0].get_position()
         w, h = fig.get_size_inches()
         out["aspect"] = float(box.width * w / (box.height * h))
@@ -522,11 +541,13 @@ def _fs_plotly(fig):
     import numpy as np
     d = fig.to_dict()
     for tr in d.get("data", []):
-        for k in ("x", "y", "z"):
+        for k in ("x", "y", "z", "r", "theta"):
             if k in tr:
                 tr[k] = _fs_arr(tr[k])
     layout = d.get("layout", {})
     traces = d.get("data", [])
+    if traces and traces[0].get("type") == "barpolar":
+        return _fs_plotly_polar(layout, traces)
     def text(obj):
         t = (obj or {}).get("title")
         if isinstance(t, dict):
@@ -738,6 +759,39 @@ def _fs_plotly(fig):
         out["aspect"] = (layout["width"] - m["l"] - m["r"]) / (layout["height"] - m["t"] - m["b"])
     return out
 
+def _fs_plotly_polar(layout, traces):
+    # Bars on a polar axis: theta the categories (plotly spaces them equally), r the values. The
+    # angular axis starts at "rotation" (degrees counterclockwise from east) and goes "direction".
+    pol = layout.get("polar", {})
+    ang = pol.get("angularaxis", {})
+    cats = []
+    for tr in traces:
+        for v in tr.get("theta", []):
+            if _fs_label(v) not in cats:
+                cats.append(_fs_label(v))
+    if ang.get("categoryarray") is not None and ang.get("categoryorder") in (None, "array"):
+        cats = [_fs_label(v) for v in ang["categoryarray"]]
+    bars = []
+    for tr in traces:
+        for t, r in zip(tr.get("theta", []), tr.get("r", [])):
+            r = _fs_clean(r)
+            if r:
+                bars.append([_fs_label(t), 0.0, float(r)])
+    def text(obj):
+        t = (obj or {}).get("title")
+        return (t.get("text") or "") if isinstance(t, dict) else (t or "")
+    out = {
+        "library": "plotly",
+        "x": {"label": text(ang), "scale": "band", "categories": cats},
+        "y": {"label": text(pol.get("radialaxis")), "scale": "linear"},
+        "panels": [{"marks": [{"kind": "bar", "n": len(bars), "bars": bars}], "order": []}],
+        "coord": {"kind": "polar", "start": (90 - ang.get("rotation", 0)) % 360, "clockwise": ang.get("direction", "counterclockwise") == "clockwise"},
+    }
+    title = text(layout)
+    if title:
+        out["title"] = title
+    return out
+
 # ---- Altair (Vega-Lite) ---------------------------------------------------------------------------
 
 def _fs_altair(chart):
@@ -793,12 +847,22 @@ def _fs_altair(chart):
             t = "quantitative"
         if t in ("nominal", "ordinal"):
             srt = ch.get("sort")
-            cats = sorted_by(ch, srt) if srt in ("x", "-x", "y", "-y") else values(ch["field"])
+            cats = sorted_by(ch, srt) if srt in ("x", "-x", "y", "-y") else [_fs_label(v) for v in srt] if isinstance(srt, list) else values(ch["field"])
             return {"label": title(ch), "scale": "band", "categories": cats}
         if t == "temporal":
             return {"label": title(ch), "scale": "time"}
         return {"label": title(ch), "scale": "log" if ch.get("scale", {}).get("type") == "log" else "linear"}
     out = {"library": "vegalite", "x": axis(enc.get("x", {})), "y": axis(enc.get("y", {}))}
+    if "theta" in enc and enc["theta"].get("type") in ("nominal", "ordinal"):
+        # Polar bars: theta a band scale over its range (default the full circle from north,
+        # clockwise), radius the value. Vega-Lite draws no axes, so no titles.
+        import math
+        out["x"] = {**axis(enc["theta"]), "label": ""}
+        out["y"] = {**axis(enc.get("radius", {})), "label": ""}
+        lo, hi = (enc["theta"].get("scale") or {}).get("range", [0, 2 * math.pi])
+        n = len(out["x"]["categories"]) or 1
+        first = lo + (hi - lo) / n / 2
+        out["coord"] = {"kind": "polar", "start": round(math.degrees(first) % 360, 9), "clockwise": hi > lo}
     kind = {"point": "point", "circle": "point", "square": "point", "line": "line", "bar": "bar", "rect": "rect", "area": "area", "arc": "arc", "boxplot": "box"}.get(mark, mark)
     col = enc.get("column")
     if col:

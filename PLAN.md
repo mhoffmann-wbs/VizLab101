@@ -597,7 +597,32 @@ Altair as the main code.
       (matplotlib by zorder, then call order; plotly by trace; Vega by scene graph), and the
       crosscheck compares it. Corpus `layerFitOverPoints`, `layerPointsOverFit`. Docs gained
       matplotlib `Artist.get_zorder`, `Axes.get_title` and the Zorder Demo
-- [ ] `grammar/coordinates`
+- [x] `grammar/coordinates`: the same bars bent round a circle, on the 365 days of the weather table
+      counted by `wind_dir` (SW 95, W 73, S 58, NW 39, NE 31, E 28, SE 27, N 14; SW + W 168). Two
+      choices, Cartesian / polar and alphabetical (every library's default for text) / compass order;
+      the lesson says what x and y become, how many of the 8 pairs of compass neighbours sit side by
+      side (3, 7, 3, 8: a straight axis cuts NW–N, a circle joins the last to the first) and shows
+      the order as chips with the split pairs; chart and Altair code below. A wedge's area grows
+      with the square of its length: SW 6.8 times as long as N, 46 times the area. Python:
+      matplotlib's coordinate system belongs to the Axes, the same `ax.bar` on a Cartesian and a
+      polar Axes (limits printed: x −0.71–6.20 vs 0–6.28, y 0–99.75 on both); the three-library
+      panel (= codegen; seaborn refuses: Cartesian only). TryThis (no `set_theta_*` → N on the right,
+      counterclockwise, only SW and NE in place; Altair sqrt radius → SW 2.6 times N; plotly without
+      `category_orders` → alphabetical, E at north) pinned. The engine learned `coord: 'polar'` on
+      bar charts (matplotlib `projection="polar"` + `set_theta_zero_location("N")` /
+      `set_theta_direction(-1)`, plotly `bar_polar`, Altair `mark_arc` on `theta`/`radius` with the
+      range turned back half a sector, as Vega-Lite starts a band's first wedge at north instead of
+      centring it, plus a text layer for labels, since Vega-Lite draws no polar axes) and a listed
+      `sort` (pandas `reindex`, seaborn `order=`, plotly `category_orders`, which plotly express
+      itself reverses on a horizontal y, Altair `sort=[…]`). render lays out the radius as each
+      style does (Altair zero-based, not niced, no axis; matplotlib a 5 % margin and no tick at the
+      centre); lib/viz gained `PolarBars` (rings, spokes, wedges, labels), GGChart draws it. figspec
+      gained `coord` (start bearing, direction) from a polar Axes, plotly's barpolar and an Altair
+      theta; gg/vega.ts reads arcs as bars. Corpus `barListed`, `barHorizontalListed`, `barPolar`,
+      `barPolarListed`, `barPolarSum`. Docs: matplotlib anchors for methods without a page
+      (`projections.polar#PolarAxes.set_theta_direction`), `Figure.add_subplot`, `Axes.get_ylim`, the
+      polar bar example; plotly `bar_polar` and the wind rose page; Altair `Theta`, `Radius`,
+      `marks/arc`; pandas `Series.reindex`, `Series.to_dict`
 - [ ] `matplotlib/figure-and-axes`
 - [ ] `matplotlib/pyplot-vs-object`
 - [ ] `matplotlib/subplots-layout`
@@ -709,6 +734,11 @@ Altair as the main code.
   rule layer for a reference value (e.g. the season's mean mass, `mark_rule`, `ax.axhline`,
   `add_hline`); text labels as a layer (`mark_text`, `ax.annotate`); plotly's layers as traces
   (`add_scatter` with `np.polyfit`) once the engine writes the fit without statsmodels
+- `grammar/coordinates`: a pie as one stacked bar in polar coordinates (Altair `theta` on a count
+  with colour, `ax.pie`, `px.pie`; links `choosing/composition`); flipped coordinates as a third
+  choice (the same bars horizontal: x and y swapped); wind speed as stacked rings per direction
+  (plotly's wind rose with `color=`); captures per hour of the day round a 24-hour clock (time that
+  wraps at midnight); a sqrt radius as a lesson choice, so area matches the count
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since

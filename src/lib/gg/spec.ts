@@ -47,9 +47,10 @@ export interface PositionChannel extends Channel {
 	stack?: 'normalize';
 	/**
 	 * Bar charts, on the category channel: order the bars by their value instead of by name
-	 * (descending: the largest first, i.e. left, or at the top of horizontal bars).
+	 * (descending: the largest first, i.e. left, or at the top of horizontal bars), or in the order
+	 * of a list that names every category once (Vega-Lite's sort array; e.g. the compass, N to NW).
 	 */
-	sort?: 'ascending' | 'descending';
+	sort?: 'ascending' | 'descending' | (string | number)[];
 }
 
 export interface ColorChannel extends Channel {
@@ -153,6 +154,14 @@ export interface ChartSpec {
 	 */
 	layer?: Layer[];
 	/**
+	 * Bar charts only (categories on x, a count or sum on y, without colour, facets or aspect): polar
+	 * coordinates. x becomes the angle: one equal sector per category, the first centred on north,
+	 * the others clockwise. y becomes the radius, linear from the centre, so a wedge's area grows
+	 * with the square of its value. matplotlib (`projection="polar"`), plotly (`bar_polar`) and
+	 * Altair (`mark_arc`) draw it; seaborn draws on Cartesian axes only.
+	 */
+	coord?: 'polar';
+	/**
 	 * Points only: the opacity of each dot, 0–1 (filled dots in every library; Altair's default
 	 * point is hollow). Overlapping dots add up, so dense regions look darker.
 	 */
@@ -226,6 +235,12 @@ export function yTitle(spec: ChartSpec): string {
 	return defaultTitle(spec.y);
 }
 
+/** Polar bars (`coord: 'polar'`): x on the angle, y on the radius. */
+export const isPolar = (spec: ChartSpec) => spec.coord === 'polar';
+
+/** A sort that lists the categories (rather than ordering them by value). */
+export const isListed = (s: PositionChannel['sort']): s is (string | number)[] => Array.isArray(s);
+
 /** Horizontal bars: the aggregate on x, the categories on y. */
 export const isHorizontal = (spec: ChartSpec) => spec.mark === 'bar' && !!spec.x.aggregate;
 
@@ -277,6 +292,24 @@ export function validate(spec: ChartSpec): string[] {
 	] as const)
 		if (c.sort && !(mark === 'bar' && isDiscrete(c) && other.aggregate && !color))
 			errors.push('sort: only on the categories of a bar chart without colour');
+	for (const c of [x, y])
+		if (isListed(c.sort) && new Set(c.sort.map(String)).size !== c.sort.length)
+			errors.push('sort: each category once');
+	if (
+		spec.coord &&
+		(mark !== 'bar' ||
+			!isDiscrete(x) ||
+			x.bin ||
+			!(y.aggregate === 'count' || y.aggregate === 'sum') ||
+			y.scale ||
+			y.stack ||
+			color ||
+			column ||
+			spec.aspect)
+	)
+		errors.push(
+			'coord polar: bars of nominal x and a count or sum on y, without color, column, aspect or y scale'
+		);
 	if (column && !isDiscrete(column)) errors.push('column must be nominal or ordinal');
 	if (spec.aspect !== undefined && !(spec.aspect > 0)) errors.push('aspect must be positive');
 	if (spec.aspect !== undefined && column) errors.push('aspect: no column facet');
@@ -351,8 +384,16 @@ function validateLayers(spec: ChartSpec): string[] {
 	if (!kinds.every((k) => k === 'point' || k === 'fit'))
 		errors.push('layer: points and a fitted line only');
 	if (new Set(kinds).size !== kinds.length) errors.push('layer: each kind at most once');
-	if (spec.color || spec.column || spec.shape || spec.aspect || spec.annotate || spec.resolve)
-		errors.push('layer: no color, column, shape, aspect, annotate or resolve');
+	if (
+		spec.color ||
+		spec.column ||
+		spec.shape ||
+		spec.aspect ||
+		spec.annotate ||
+		spec.resolve ||
+		spec.coord
+	)
+		errors.push('layer: no color, column, shape, aspect, annotate, resolve or coord');
 	if (spec.x.aggregate || spec.y.aggregate || spec.x.bin) errors.push('layer: no aggregate or bin');
 	// (Vega-Lite's default depends on the mark, and a layered chart merges them)
 	if (spec.x.scale?.zero === undefined || spec.y.scale?.zero === undefined)
@@ -371,6 +412,7 @@ function validateDistribution(spec: ChartSpec): string[] {
 	if (x.sort || y.sort) errors.push(`${mark}: no sort`);
 	if (x.scale?.type === 'log') errors.push(`${mark}: no log scale`);
 	if (color || column || spec.shape) errors.push(`${mark}: no color, shape or column`);
+	if (spec.coord) errors.push(`${mark}: no polar coordinates`);
 	if (spec.aspect !== undefined) errors.push(`${mark}: no aspect`);
 	if (mark === 'boxplot') {
 		if (!y.field || !isDiscrete(y) || y.aggregate)

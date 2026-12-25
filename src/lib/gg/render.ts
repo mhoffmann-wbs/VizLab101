@@ -19,6 +19,8 @@ import {
 	layerSpec,
 	layersOf,
 	isHorizontal,
+	isListed,
+	isPolar,
 	plotSizes,
 	SHAPES,
 	validate,
@@ -99,6 +101,11 @@ export interface Rendered {
 	style: Style;
 	/** Bars along x, categories on y (`isHorizontal`). */
 	horizontal: boolean;
+	/**
+	 * Polar bars (`coord: 'polar'`): `x` is the angle (its categories clockwise from north, the first
+	 * centred there), `y` the radius from the centre.
+	 */
+	polar: boolean;
 	title?: string;
 	panels: Panel[];
 	x: AxisLayout;
@@ -251,14 +258,22 @@ export function logBlank(spec: ChartSpec, rows: Row[]): boolean {
 }
 
 /**
- * A bar chart's categories in drawing order (x left to right, y top to bottom): sorted by name, or by
- * the aggregated value with `sort` (ties by name, as Vega-Lite and Python's stable sort keep them; pandas'
- * default `sort_values` is a quicksort that promises no order for ties, so the corpus has none).
+ * A bar chart's categories in drawing order (x left to right, y top to bottom; polar: clockwise from
+ * north): sorted by name, in the order `sort` lists them, or by the aggregated value with `sort`
+ * (ties by name, as Vega-Lite and Python's stable sort keep them; pandas' default `sort_values` is a
+ * quicksort that promises no order for ties, so the corpus has none).
  */
 export function barOrder(spec: ChartSpec, rows: Row[]): string[] {
 	const { cat, val } = barChannels(spec);
 	const names = sortedKeys(rows.map((r) => r[cat.field!]));
 	if (!cat.sort) return names;
+	if (isListed(cat.sort)) {
+		// A list names every category of the data, no more (pandas' reindex would add empty ones).
+		const listed = cat.sort.map(String);
+		if (listed.length !== names.length || names.some((n) => !listed.includes(n)))
+			throw new Error(`sort: list ${listed.join(', ')}, data has ${names.join(', ')}`);
+		return listed;
+	}
 	const byCat = groupBy(rows, (r) => key(r[cat.field!]));
 	const value = new Map(
 		names.map((n) => [
@@ -600,6 +615,20 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 				...continuousAxis(y, yValues(p), style, height, nbins.y, ySticky, false, false),
 				title: yAxis.title
 			};
+	// Polar bars: the radius starts at 0 in the centre. Vega-Lite's radius scale is zero-based and not
+	// "niced", and it draws no axis for it; matplotlib's radial axis gets a 5 % margin at the top and no
+	// tick label at the centre (its RadialLocator drops ticks at the origin).
+	if (isPolar(spec)) {
+		const hi = Math.max(...all.y);
+		if (style === 'altair') Object.assign(yAxis, { domain: [0, hi], ticks: [] });
+		else {
+			const domain = mplLimits(0, hi, { sticky: [0] });
+			Object.assign(yAxis, {
+				domain,
+				ticks: mplTicks(...domain, { nbins: nbins.y }).filter((t) => t > 0)
+			});
+		}
+	}
 	// 100 % stacked bars: matplotlib's code sets the limits to the shares' range, 0 to 1.
 	if (y.stack === 'normalize' && style === 'matplotlib') {
 		yAxis.domain = [0, 1];
@@ -610,6 +639,7 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 		spec,
 		style,
 		horizontal,
+		polar: isPolar(spec),
 		title: spec.title,
 		panels,
 		x: xAxis,

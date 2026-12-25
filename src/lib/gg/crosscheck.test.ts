@@ -9,7 +9,7 @@ const NAMES = Object.keys(corpus);
 /** What a library refuses to write, on purpose (codegen returns a reason). */
 const REFUSED: Record<Library, string[]> = {
 	matplotlib: ['density'],
-	seaborn: ['histogramMean'],
+	seaborn: ['barPolar', 'barPolarListed', 'barPolarSum', 'histogramMean'],
 	plotly: ['layerFitOverPoints', 'layerPointsOverFit', 'density', 'fitLine'],
 	altair: []
 };

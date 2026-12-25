@@ -21,6 +21,8 @@ const apis = [
 	'DataFrame.sort_values',
 	'Series.plot',
 	'Series.value_counts',
+	'Series.reindex',
+	'Series.to_dict',
 	'Series.sort_index',
 	'Series.sort_values',
 	'Series.dropna',

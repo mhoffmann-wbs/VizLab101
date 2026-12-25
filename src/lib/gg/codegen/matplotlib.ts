@@ -4,6 +4,7 @@ import {
 	barChannels,
 	HIGHLIGHT_GREY,
 	isHorizontal,
+	isPolar,
 	layerSpec,
 	layersOf,
 	plotSizes,
@@ -130,6 +131,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 	const imports = ['import matplotlib.pyplot as plt'];
 	if (
 		spec.annotate ||
+		isPolar(spec) ||
 		layersOf(spec).some((l) => l.fit) ||
 		(x.bin && ![binRange(spec).start, binRange(spec).step].every(Number.isInteger))
 	)
@@ -184,6 +186,18 @@ export function matplotlib(spec: ChartSpec): Generated {
 				'    bottom = bottom + table[name]',
 				`ax.legend(title=${py(t.color!)})`
 			);
+		} else if (isPolar(spec)) {
+			code.push(
+				`values = ${df}.groupby(${py(cat.field!)})${value}${sortValues(spec)}`,
+				'',
+				`# one equal sector per ${cat.field}: the first centred on north, the others clockwise`,
+				'angles = np.arange(len(values)) * 2 * np.pi / len(values)',
+				'fig, ax = plt.subplots(subplot_kw=dict(projection="polar"))',
+				'ax.bar(angles, values.values, width=2 * np.pi / len(values))',
+				'ax.set_theta_zero_location("N")  # angle 0 at the top (matplotlib’s is on the right)',
+				'ax.set_theta_direction(-1)  # clockwise (matplotlib’s goes counterclockwise)',
+				`ax.set_xticks(angles, labels=values.index${asText})`
+			);
 		} else {
 			code.push(
 				`values = ${df}.groupby(${py(cat.field!)})${value}${sortValues(spec)}`,
@@ -197,7 +211,8 @@ export function matplotlib(spec: ChartSpec): Generated {
 				);
 			else code.push(`ax.bar(values.index${asText}, values.values)`);
 		}
-		code.push(`ax.set_xlabel(${py(t.x)})`, `ax.set_ylabel(${py(t.y)})`);
+		// (a polar Axes has no place for axis titles: the labels around the circle name the categories)
+		if (!isPolar(spec)) code.push(`ax.set_xlabel(${py(t.x)})`, `ax.set_ylabel(${py(t.y)})`);
 		if (y.stack === 'normalize') code.push('ax.set_ylim(0, 1)');
 	} else if (mark === 'rect') {
 		const c = spec.color!;

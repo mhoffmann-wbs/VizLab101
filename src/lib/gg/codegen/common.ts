@@ -5,6 +5,7 @@ import {
 	barChannels,
 	defaultTitle,
 	derivesOf,
+	isListed,
 	filtersOf,
 	temporalFields,
 	yTitle,
@@ -82,10 +83,15 @@ const rawValueColumn = (spec: ChartSpec) => {
 	return val.aggregate === 'count' ? 'count' : val.field!;
 };
 
-/** `.sort_values(…)` for a bar chart's `sort` (on the aggregated Series or DataFrame), else ''. */
+/**
+ * `.sort_values(…)` for a bar chart's `sort` (on the aggregated Series or DataFrame), else ''. A listed
+ * order is `.reindex(list)` on the Series (indexed by category); a DataFrame keeps its rows, and the
+ * library is told the order (plotly's `category_orders`).
+ */
 export function sortValues(spec: ChartSpec, column?: string): string {
 	const { cat } = barChannels(spec);
 	if (!cat.sort) return '';
+	if (isListed(cat.sort)) return column ? '' : `.reindex(${py(cat.sort)})`;
 	const by = column ? py(column) : '';
 	const desc = cat.sort === 'descending' ? 'ascending=False' : '';
 	return `.sort_values(${[by, desc].filter(Boolean).join(', ')})`;

@@ -2,7 +2,15 @@
 // figure-level function (relplot, displot), which returns a FacetGrid `g`. Where seaborn's default
 // differs from the spec (error bars on barplot, "Count" with a capital C, category order) the code
 // says so explicitly.
-import { barChannels, HIGHLIGHT_GREY, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
+import {
+	barChannels,
+	HIGHLIGHT_GREY,
+	isHorizontal,
+	isListed,
+	isPolar,
+	plotSizes,
+	type ChartSpec
+} from '../spec.ts';
 import { rowsOf } from '../render.ts';
 import {
 	aggregated,
@@ -46,6 +54,12 @@ export function seaborn(spec: ChartSpec): Generated {
 	const grid = !!column;
 	const setLabel = (axis: 'x' | 'y', text: string) =>
 		fix.push(grid ? `g.set_${axis}labels(${py(text)})` : `ax.set_${axis}label(${py(text)})`);
+	if (isPolar(spec))
+		return {
+			ok: false,
+			reason:
+				'seaborn draws on Cartesian axes only: for polar bars use matplotlib (projection="polar"), plotly (bar_polar) or Altair (mark_arc).'
+		};
 	let call: string;
 	const alpha = spec.opacity !== undefined ? `, alpha=${spec.opacity}` : '';
 
@@ -121,7 +135,8 @@ export function seaborn(spec: ChartSpec): Generated {
 		const c = py(cat.field!);
 		// seaborn draws categories in its `order` (left to right, or top to bottom for horizontal bars).
 		let order = `order=sorted(${col(df, cat.field!)}.dropna().unique())`;
-		if (cat.sort) {
+		if (isListed(cat.sort)) order = `order=${py(cat.sort)}`;
+		else if (cat.sort) {
 			const values =
 				val.aggregate === 'count'
 					? `${df}.groupby(${c}).size()`
@@ -182,6 +197,8 @@ function notes(call: string): string[] {
 	const out: string[] = [];
 	if (call.includes(', order=sorted('))
 		out.push('# seaborn orders categories as they appear in the data: sort them');
+	if (call.includes(', order=['))
+		out.push('# order: the categories in the order of this list (seaborn’s own is the data’s)');
 	if (call.includes('reverse=True'))
 		out.push(
 			'# histplot stacks the first hue level on top: reverse the order to put it at the bottom'

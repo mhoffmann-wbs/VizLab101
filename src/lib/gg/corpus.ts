@@ -5,6 +5,8 @@ import type { ChartSpec } from './spec.ts';
 const WARBLERS = ['BLACA', 'CHIFF', 'WILWA'];
 /** The first three colours of seaborn's "colorblind" palette. */
 const CB3 = ['#0173b2', '#de8f05', '#029e73'];
+/** The eight wind directions clockwise from north, as the weather table names them. */
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
 export const corpus: Record<string, ChartSpec> = {
 	scatter: {
@@ -179,6 +181,42 @@ export const corpus: Record<string, ChartSpec> = {
 		mark: 'bar',
 		x: { field: 'net_id', type: 'nominal', sort: 'ascending' },
 		y: { field: 'net_hours', type: 'quantitative', aggregate: 'sum' }
+	},
+	// A listed order (the compass): pandas reindex, seaborn order=, plotly category_orders, Altair sort=[…].
+	barListed: {
+		table: 'weather',
+		mark: 'bar',
+		x: { field: 'wind_dir', type: 'nominal', sort: COMPASS },
+		y: { aggregate: 'count', type: 'quantitative' }
+	},
+	barHorizontalListed: {
+		table: 'weather',
+		mark: 'bar',
+		x: { field: 'rain_mm', type: 'quantitative', aggregate: 'sum' },
+		y: { field: 'wind_dir', type: 'nominal', sort: COMPASS }
+	},
+	// Polar bars (seaborn refuses: Cartesian axes only): the first category centred on north, clockwise.
+	barPolar: {
+		table: 'weather',
+		mark: 'bar',
+		coord: 'polar',
+		x: { field: 'wind_dir', type: 'nominal' },
+		y: { aggregate: 'count', type: 'quantitative' },
+		title: 'Days per wind direction'
+	},
+	barPolarListed: {
+		table: 'weather',
+		mark: 'bar',
+		coord: 'polar',
+		x: { field: 'wind_dir', type: 'nominal', sort: COMPASS },
+		y: { aggregate: 'count', type: 'quantitative' }
+	},
+	barPolarSum: {
+		table: 'weather',
+		mark: 'bar',
+		coord: 'polar',
+		x: { field: 'wind_dir', type: 'nominal', sort: COMPASS },
+		y: { field: 'rain_mm', type: 'quantitative', aggregate: 'sum' }
 	},
 	// Horizontal bars put the first category on top in seaborn and Altair, at the bottom in matplotlib
 	// and plotly (the code reverses their y axis).

@@ -59,6 +59,9 @@ export default {
 	'gg.alt.color': ', coloured by {color}',
 	'gg.alt.sort.descending': ', sorted from largest to smallest',
 	'gg.alt.sort.ascending': ', sorted from smallest to largest',
+	'gg.alt.sort.listed': ', in the order {order}',
+	'gg.alt.polar':
+		'Polar bar chart: one wedge per {x}, clockwise from the top, reaching out from the centre as far as its {y}',
 	'gg.alt.one': '{mark} of {x}',
 	'gg.alt.box': 'Box plots of {x}, one per {y}',
 	'gg.mark.boxplot': 'Box plot',

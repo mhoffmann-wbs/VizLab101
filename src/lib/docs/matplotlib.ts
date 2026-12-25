@@ -1,5 +1,7 @@
 // matplotlib docs. API names as in the URL after `matplotlib.` (`pyplot.subplots`,
-// `axes.Axes.scatter`, `figure.Figure.savefig`); guides as the path after `/stable/` without `.html`.
+// `axes.Axes.scatter`, `figure.Figure.savefig`); a method without a page of its own is an anchor on
+// its module's page: `projections.polar#PolarAxes.set_theta_direction`. Guides as the path after
+// `/stable/` without `.html`.
 
 import { lastName, type LibDocs } from './libs.ts';
 
@@ -46,7 +48,11 @@ const apis = [
 	'figure.Figure.tight_layout',
 	'figure.Figure.set_size_inches',
 	'axes.Axes.get_title',
-	'artist.Artist.get_zorder'
+	'artist.Artist.get_zorder',
+	'axes.Axes.get_ylim',
+	'figure.Figure.add_subplot',
+	'projections.polar#PolarAxes.set_theta_zero_location',
+	'projections.polar#PolarAxes.set_theta_direction'
 ] as const;
 
 const guides = {
@@ -60,6 +66,7 @@ const guides = {
 	'users/explain/colors/colors': { title: 'Specifying colors' },
 	'users/explain/axes/axes_scales': { title: 'Axis scales' },
 	'gallery/misc/zorder_demo': { title: 'Zorder Demo', covers: ['zorder'] },
+	'gallery/pie_and_polar_charts/polar_bar': { title: 'Bar chart on polar axis' },
 	'users/explain/artists/transforms_tutorial': {
 		title: 'Transformations Tutorial',
 		covers: ['transform']
@@ -73,9 +80,19 @@ export const matplotlibDocs: LibDocs<MatplotlibApi, MatplotlibGuide> = {
 	name: 'Matplotlib',
 	apis,
 	guides,
-	apiUrl: (api) => `${BASE}api/_as_gen/matplotlib.${api}.html`,
+	apiUrl: (api) => {
+		const [page, anchor] = api.split('#');
+		return anchor
+			? `${BASE}api/${page.replace(/\./g, '/')}.html#matplotlib.${page}.${anchor}`
+			: `${BASE}api/_as_gen/matplotlib.${api}.html`;
+	},
 	guideUrl: (guide) => `${BASE}${guide}.html`,
-	// `pyplot.subplots` → `plt.subplots`; `axes.Axes.scatter` → `Axes.scatter`.
-	label: (api) => api.replace(/^pyplot\./, 'plt.').replace(/^[a-z_]+\.(?=[A-Z])/, ''),
+	// `pyplot.subplots` → `plt.subplots`; `axes.Axes.scatter` → `Axes.scatter`;
+	// `projections.polar#PolarAxes.set_theta_direction` → `PolarAxes.set_theta_direction`.
+	label: (api) =>
+		api
+			.replace(/^pyplot\./, 'plt.')
+			.replace(/^[a-z_.]+#/, '')
+			.replace(/^[a-z_]+\.(?=[A-Z])/, ''),
 	members: (api) => [lastName(api)]
 };

@@ -98,7 +98,13 @@ function expectedMarks(r: Rendered, p: Panel): FigMark[] {
 			const bars = p.bars
 				.filter((b) => b.y1 !== b.y0)
 				.map((b) => [b.x, b.y0, b.y1] as FigMark['bars'] & object);
-			return [{ kind: 'bar', n: bars.length, bars: bars as FigMark['bars'] }];
+			const marks: FigMark[] = [{ kind: 'bar', n: bars.length, bars: bars as FigMark['bars'] }];
+			// Altair's polar bars: the code labels each wedge with a text layer (no polar axes in Vega-Lite).
+			if (r.polar && r.style === 'altair') {
+				const texts = p.bars.map((b) => [b.x, '', b.x, null] as [string, string, string, null]);
+				marks.push({ kind: 'text', n: texts.length, texts });
+			}
+			return marks;
 		}
 		case 'rect': {
 			const rect: FigMark = {
@@ -326,10 +332,17 @@ function expectLegendColors(
 	expect(got, what).toEqual(want);
 }
 
+/** Polar bars as every library draws them: the first category centred on north, clockwise. */
+const POLAR = { kind: 'polar', start: 0, clockwise: true } as const;
+
 function compareStructure(fs: FigSpec, r: Rendered, lib: Library) {
 	expect(fs.title, 'title').toBe(r.title);
-	expect(fs.x.label, 'x label').toBe(r.x.title);
-	expect(fs.y.label, 'y label').toBe(r.y.title);
+	// Polar axes carry no titles in any library (the labels round the circle name the categories).
+	if (!r.polar) {
+		expect(fs.x.label, 'x label').toBe(r.x.title);
+		expect(fs.y.label, 'y label').toBe(r.y.title);
+	}
+	expect(fs.coord, 'coordinates').toEqual(r.polar ? POLAR : undefined);
 	expect(fs.x.scale, 'x scale').toBe(r.x.kind);
 	expect(fs.y.scale, 'y scale').toBe(r.y.kind);
 	if (r.x.kind === 'band') expect(fs.x.categories, 'x categories').toEqual(r.x.domain);
@@ -395,6 +408,7 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 							expectOrder(p.order, r, `panel ${i}`);
 						});
 						if (r.spec.annotate) expectTextColors(vf.panels[0].marks, r, lib);
+						expect(vf.coord, 'vega coordinates').toEqual(r.polar ? POLAR : undefined);
 						if (r.colorbar) expectViridis(vf.colorbar?.colors, lib);
 						if (r.legend?.colors) expectLegendColors(vf.legend!, r.legend, 'vega legend colours');
 						// Independent y scales: each panel's own domain and ticks.

@@ -2,7 +2,15 @@
 // first (px.bar draws the numbers it gets). Facet panels follow the data's order, so the code sorts
 // them; a numeric category would get a continuous axis, so the code asks for a category axis.
 import { rowsOf } from '../render.ts';
-import { barChannels, HIGHLIGHT_GREY, isHorizontal, plotSizes, type ChartSpec } from '../spec.ts';
+import {
+	barChannels,
+	HIGHLIGHT_GREY,
+	isHorizontal,
+	isListed,
+	isPolar,
+	plotSizes,
+	type ChartSpec
+} from '../spec.ts';
 import {
 	aggregated,
 	binRange,
@@ -89,6 +97,19 @@ export function plotly(spec: ChartSpec): Generated {
 			reason:
 				'plotly express fits a line only as the trendline of a scatter (trendline="ols"), and that needs statsmodels: use matplotlib, seaborn or Altair.'
 		};
+	if (isPolar(spec)) {
+		const args = [`theta=${py(x.field!)}`, `r=${py(valueColumn(spec))}`];
+		if (isListed(x.sort)) args.push(`category_orders={${py(x.field!)}: ${py(x.sort)}}`);
+		if (spec.title) args.push(`title=${py(spec.title)}`);
+		code.push(
+			aggregated(spec),
+			'',
+			'# bar_polar: one equal sector per category, the first centred on north, the others clockwise',
+			`fig = px.bar_polar(data, ${args.join(', ')})`,
+			'fig.show()'
+		);
+		return { ok: true, code: code.join('\n') };
+	}
 	if (mark === 'point') fn = 'scatter';
 	else if (mark === 'line') {
 		fn = 'line';
@@ -142,6 +163,9 @@ export function plotly(spec: ChartSpec): Generated {
 		const sortedOf = (f: string) => `${py(f)}: sorted(${col(source, f)}.unique())`;
 		args.push(`category_orders={${sortedOf(x.field!)}, ${sortedOf(color.field!)}}`);
 	}
+	const listed = fn === 'bar' ? barChannels(spec).cat : undefined;
+	if (listed && isListed(listed.sort))
+		args.push(`category_orders={${py(listed.field!)}: ${py(listed.sort)}}`);
 	if (column) {
 		args.push(`facet_col=${py(column.field!)}`);
 		args.push(
@@ -171,7 +195,8 @@ export function plotly(spec: ChartSpec): Generated {
 	const cat = barChannels(spec).cat;
 	if (fn === 'bar' && numericField(spec, cat.field!))
 		after.push(`fig.update_${horizontal ? 'y' : 'x'}axes(type="category")`);
-	if (horizontal)
+	// (category_orders on y: plotly express itself turns the list round, so the first one is on top)
+	if (horizontal && !isListed(cat.sort))
 		after.push(
 			'# plotly draws the first category at the bottom: reverse the axis to put it on top',
 			'fig.update_yaxes(autorange="reversed")'

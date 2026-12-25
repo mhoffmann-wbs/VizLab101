@@ -109,7 +109,7 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   it and checks that every library call in a snippet has a `meta.docs` entry).
 - **`src/lib/viz/`** (from StatLab101/MLLab101, on d3): hand-written Svelte SVG primitives, not a chart library:
   `Chart`, `AxisX/Y`, `AxisBand`, marks (`Points`, `Bars`, `Rects`, `Line`, `Area`, `Histogram`, `BoxPlot`,
-  `Violin`, `DensityCurve`, `Labels`, `RuleX/Y`), `Legend`, `Tooltip`, `HoverLayer`. In this app they are the
+  `Violin`, `DensityCurve`, `Labels`, `RuleX/Y`, `PolarBars`), `Legend`, `Tooltip`, `HoverLayer`. In this app they are the
   subject, not just the illustration. The numbers they draw come from modules that compute them the way a library
   does: `stats.ts` (NumPy quantiles, matplotlib box stats), `bins.ts` (NumPy bin rules and counts; d3 bins as in
   Vega-Lite), `kde.ts` (seaborn), `ticks.ts` (matplotlib limits and `MaxNLocator`), `scales.ts` (`vegaAxis` /

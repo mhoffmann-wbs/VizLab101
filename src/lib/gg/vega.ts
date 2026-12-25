@@ -22,6 +22,11 @@ export interface VegaFigure {
 	colorbar?: { colors: string[] };
 	/** A discrete colour scale: its domain (the legend's entries) and their colours (hex). */
 	legend?: { entries: string[]; colors: string[] };
+	/**
+	 * Arcs on a band theta (polar bars): the compass bearing of the first category's wedge centre
+	 * (degrees) and whether the categories go round clockwise, as figspec's `coord`.
+	 */
+	coord?: { kind: 'polar'; start: number; clockwise: boolean };
 }
 
 type Node = {
@@ -81,7 +86,14 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	};
 	type Box = NonNullable<FigMark['boxes']>[number];
 	const boxes = new Map<string, Box>();
-	const xScale = view.scale('x') as { invert?: (p: number) => number };
+	// Polar bars: arcs on a band theta, the value on radius; there is no x or y scale.
+	const thetaEnc = enc.theta;
+	const polar =
+		mark === 'arc' && !!thetaEnc && (thetaEnc.type === 'nominal' || thetaEnc.type === 'ordinal');
+	const radius = polar ? (scaleOf('radius') as Scale) : undefined;
+	/** Each category's wedge: the centre of its angle (radians, clockwise from north). */
+	const centres = new Map<string, number>();
+	const xScale = (scaleOf('x') ?? {}) as { invert?: (p: number) => number };
 	// Horizontal bars: the categories on y, the aggregate on x.
 	const horizontal = mark === 'bar' && !!xEnc.aggregate;
 	const panels: VegaFigure['panels'] = [];
@@ -133,6 +145,30 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 					else if (node.marktype === 'symbol') b[6] += 1;
 					boxes.set(group(d), b);
 				}
+				return;
+			}
+			if (polar && node.marktype === 'arc') {
+				const m = marks.get('bar') ?? { kind: 'bar', n: 0, bars: [] };
+				for (const i of items as (Item & {
+					startAngle: number;
+					endAngle: number;
+					outerRadius: number;
+				})[]) {
+					const k = str(i.datum![thetaEnc!.field!]);
+					m.bars!.push([k, 0, Number(radius!.invert!(i.outerRadius))]);
+					centres.set(k, (i.startAngle + i.endAngle) / 2);
+				}
+				m.n = m.bars!.length;
+				marks.set('bar', m);
+				return;
+			}
+			if (polar && node.marktype === 'text') {
+				// The labels a text layer puts at each wedge (Vega-Lite draws no polar axes).
+				const m = marks.get('text') ?? { kind: 'text', n: 0, texts: [] };
+				for (const i of items as (Item & { text?: unknown })[])
+					m.texts!.push([str(i.datum![thetaEnc!.field!]), '', str(i.text), null]);
+				m.n = m.texts!.length;
+				marks.set('text', m);
 				return;
 			}
 			if (node.marktype === 'symbol' && items.length) drawn('point');
@@ -237,7 +273,8 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	if (!column) panels.push({ marks: [...single.values()], order });
 
 	const axis = (which: 'x' | 'y'): VegaAxis => {
-		const s = view.scale(which) as { domain(): unknown[]; bandwidth?: () => number };
+		const name = polar ? { x: 'theta', y: 'radius' }[which] : which;
+		const s = view.scale(name) as { domain(): unknown[]; bandwidth?: () => number };
 		const d = s.domain();
 		if (s.bandwidth) return { domain: d.map(str), ticks: [] };
 		return {
@@ -247,6 +284,12 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	};
 	// Independent y scales: there is no shared one; the first panel's stands for it.
 	const out: VegaFigure = { x: axis('x'), y: panels[0]?.ownY ?? axis('y'), panels };
+	if (polar) {
+		const [a, b] = (out.x.domain as string[]).map((k) => centres.get(k)!);
+		const deg = (r: number) =>
+			Math.round((((((r * 180) / Math.PI) % 360) + 360) % 360) * 1e9) / 1e9;
+		out.coord = { kind: 'polar', start: deg(a), clockwise: b > a };
+	}
 	if (colorEnc && (colorEnc.type === 'nominal' || colorEnc.type === 'ordinal')) {
 		const s = view.scale('color') as ((v: string) => string) & { domain(): unknown[] };
 		const entries = s.domain().map(str);
