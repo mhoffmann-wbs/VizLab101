@@ -623,7 +623,26 @@ Altair as the main code.
       (`projections.polar#PolarAxes.set_theta_direction`), `Figure.add_subplot`, `Axes.get_ylim`, the
       polar bar example; plotly `bar_polar` and the wind rose page; Altair `Theta`, `Radius`,
       `marks/arc`; pandas `Series.reindex`, `Series.to_dict`
-- [ ] `matplotlib/figure-and-axes`
+- [x] `matplotlib/figure-and-axes`: the Figure is the page, the Axes the plot on it, and every part
+      an artist. The lesson's figure is the captures per month of the three strategies (9 months,
+      3 lines, title, labels, a legend `loc="upper left"`), sketched to scale in points for a
+      figure 3.2–9.6 × 2.4–7.2 in at 72/100/200 dpi (`anatomy.ts`): the Axes at the default
+      subplot fractions (0.125/0.11/0.775/0.77), ticks from AutoLocator for the Axes' length in
+      inches (9 and 8 at 6.4 × 4.8, 4 and 6 at 3.2 × 2.4), text and legend in points (108 × 63 pt:
+      7 % of the Axes, then 29 %); the y label leaves the figure below 5.14 in wide (46.25 pt from
+      the Axes), the x label below 3.91 in high; dpi changes only the pixel count. A part picker
+      names each artist's class and how to reach it. The test checks the layout against matplotlib
+      at all 93 slider states (pixels, position, ticks, legend box, labels and title to within
+      1 pt). Python: the figure with the defaults written out, then size, `get_position`,
+      `Counter` of `get_children()` (3 Line2D, 4 Spine, XAxis, YAxis, 3 Text: the centre title and
+      the empty left/right ones, Legend, Rectangle = `ax.patch`), ticks and whether the y label lies
+      inside the figure. TryThis (3.2 × 2.4 → 4 ticks, label outside, the panel's tight crop still
+      shows it; `dpi=200` → pixels double, nothing else; hidden spines still counted) pinned.
+      Found on the way: Pyodide's text extents differ from .venv's by a fraction of a pixel (the
+      y label's edge 15 vs 16 px), so the snippet prints inside/outside rather than a pixel value.
+      Docs gained matplotlib `draw_without_rendering`, `get_size_inches`, `get_position`,
+      `get_children`, `get_xticks`, `Artist.get_window_extent`, `Artist.set_visible` and the guides
+      Anatomy of a figure, Introduction to Figures / Artists, Spines
 - [ ] `matplotlib/pyplot-vs-object`
 - [ ] `matplotlib/subplots-layout`
 - [ ] `matplotlib/styling-rcparams`
@@ -739,6 +758,11 @@ Altair as the main code.
   choice (the same bars horizontal: x and y swapped); wind speed as stacked rings per direction
   (plotly's wind rose with `color=`); captures per hour of the day round a 24-hour clock (time that
   wraps at midnight); a sqrt radius as a lesson choice, so area matches the count
+- `matplotlib/figure-and-axes`: `fig.add_axes` for an inset (a second Axes placed by hand, in
+  figure fractions); the font size as a third control (`plt.rcParams["font.size"]`: ticks get
+  fewer, the labels move further out); `subplots_adjust(left=…)` as the hand fix for the cut-off y
+  label, before `layout="constrained"`; the artist tree printed as a tree (Figure → Axes → XAxis →
+  XTick → Text)
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since

@@ -52,7 +52,14 @@ const apis = [
 	'axes.Axes.get_ylim',
 	'figure.Figure.add_subplot',
 	'projections.polar#PolarAxes.set_theta_zero_location',
-	'projections.polar#PolarAxes.set_theta_direction'
+	'projections.polar#PolarAxes.set_theta_direction',
+	'figure.Figure.draw_without_rendering',
+	'figure.Figure.get_size_inches',
+	'axes.Axes.get_position',
+	'axes.Axes.get_children',
+	'axes.Axes.get_xticks',
+	'artist.Artist.get_window_extent',
+	'artist.Artist.set_visible'
 ] as const;
 
 const guides = {
@@ -70,7 +77,11 @@ const guides = {
 	'users/explain/artists/transforms_tutorial': {
 		title: 'Transformations Tutorial',
 		covers: ['transform']
-	}
+	},
+	'gallery/showcase/anatomy': { title: 'Anatomy of a figure' },
+	'users/explain/figure/figure_intro': { title: 'Introduction to Figures' },
+	'users/explain/artists/artist_intro': { title: 'Introduction to Artists' },
+	'gallery/spines/spines': { title: 'Spines', covers: ['spines'] }
 } as const;
 
 export type MatplotlibApi = (typeof apis)[number];
