@@ -643,7 +643,22 @@ Altair as the main code.
       Docs gained matplotlib `draw_without_rendering`, `get_size_inches`, `get_position`,
       `get_children`, `get_xticks`, `Artist.get_window_extent`, `Artist.set_visible` and the guides
       Anatomy of a figure, Introduction to Figures / Artists, Spines
-- [ ] `matplotlib/pyplot-vs-object`
+- [x] `matplotlib/pyplot-vs-object`: two scripts for the same two panels (captures per month of
+      the long-distance migrants left, the short-distance right), run line by line in the lesson
+      (`steps.ts`: each line acts on the Figure, the current Axes or an Axes it names; `run(mode, k)`
+      gives the figure after k lines). pyplot sets both titles and the y label after the second
+      `plt.subplot`, so all three land on the right panel (the second title replacing the first);
+      the object script names `left`/`right` and is two lines shorter. The sketch shows the Axes
+      that exist, a "current" badge (what `plt.gca()` returns) and the Axes the last line acted on.
+      The test replays all 16 prefixes of both scripts in one Python run and compares each
+      figure (Axes, current Axes via `_axstack.current()`, lines, titles, y labels) with `run`.
+      Python: both scripts with a printout per Axes; `plt.title` returns `ax.title`, `plt.xlim` /
+      `plt.xticks` change the current Axes, `gca`/`gcf`; the table plt ↔ Axes method pinned by
+      calling each on the current Axes. TryThis (title moved up → each panel its title;
+      `plt.subplot(1, 2, 1)` again makes the left Axes current without a new one; `plt.title` in
+      the object script goes to the right Axes, current after `plt.subplots`) pinned. Docs gained
+      pyplot `subplot`, `plot`, `title`, `ylabel`, `xlim`, `xticks`, `gca`, `gcf`, `sca`,
+      `Figure.axes`, `Axes.get_ylabel` and the guide Matplotlib Application Interfaces (APIs)
 - [ ] `matplotlib/subplots-layout`
 - [ ] `matplotlib/styling-rcparams`
 - [ ] `matplotlib/ticks-and-formatters`
@@ -763,6 +778,10 @@ Altair as the main code.
   fewer, the labels move further out); `subplots_adjust(left=…)` as the hand fix for the cut-off y
   label, before `layout="constrained"`; the artist tree printed as a tree (Figure → Axes → XAxis →
   XTick → Text)
+- `matplotlib/pyplot-vs-object`: a loop over panels (`for ax, strategy in zip(axs, …)`) as the
+  object style's strength, against pyplot's `plt.subplot(1, 3, i)` in a loop; `plt.figure(num)`
+  switching between two open figures (the current Figure as a second memory); pandas' `df.plot`,
+  which draws on the current Axes unless given `ax=`
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since
