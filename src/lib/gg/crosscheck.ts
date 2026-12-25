@@ -73,6 +73,10 @@ function expectedMarks(r: Rendered, p: Panel): FigMark[] {
 			return [{ kind: 'point', n: p.points.length, shapes }];
 		}
 		case 'line': {
+			if (r.spec.fit) {
+				const pts = p.series[0].points.map((q) => [q.x, q.y] as [number, number]);
+				return [{ kind: 'line', n: 1, lengths: [pts.length], points: [pts] }];
+			}
 			const line: FigMark = {
 				kind: 'line',
 				n: p.series.length,
@@ -156,6 +160,20 @@ function compareMarks(actual: FigMark[], expected: FigMark[], what: string, mark
 				as.map((q) => q[1]),
 				es.map((q) => q[1]),
 				`${what} ecdf y`,
+				1e-6
+			);
+		} else if (e.kind === 'line' && mark === 'fit') {
+			// A fitted line: however many points a library draws (seaborn 100, the others 2), each lies
+			// on the expected line, from the first x of the data to the last.
+			expect(a.n, `${what} lines`).toBe(1);
+			const [[x0, y0], [x1, y1]] = e.points![0];
+			const ap = a.points![0];
+			expectClose([ap[0][0], ap.at(-1)![0]], [x0, x1], `${what} fit ends`, 1e-6);
+			const on = (x: number) => y0 + ((y1 - y0) * (x - x0)) / (x1 - x0);
+			expectClose(
+				ap.map((q) => q[1]),
+				ap.map((q) => on(q[0])),
+				`${what} fit y`,
 				1e-6
 			);
 		} else if (e.kind === 'line') {
@@ -278,6 +296,9 @@ function expectTextColors(marks: FigMark[], r: Rendered, lib: Library) {
 	}
 }
 
+/** The mark as compareMarks reads it: a fitted line is compared as a line, not by its length. */
+const markOf = (r: Rendered) => (r.spec.fit ? 'fit' : r.spec.mark);
+
 /** "age = adult", "age=adult" or "adult" → "adult". */
 const facetValue = (t: string | undefined) => (t ?? '').split('=').at(-1)!.trim();
 
@@ -355,7 +376,7 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 							'vega panels'
 						).toEqual(r.panels.map((p) => p.value ?? ''));
 						vf.panels.forEach((p, i) =>
-							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, r.spec.mark)
+							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, markOf(r))
 						);
 						if (r.spec.annotate) expectTextColors(vf.panels[0].marks, r, lib);
 						if (r.colorbar) expectViridis(vf.colorbar?.colors, lib);
@@ -367,7 +388,7 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 						}
 					} else {
 						fs.panels.forEach((p, i) =>
-							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, r.spec.mark)
+							compareMarks(p.marks, expectedMarks(r, r.panels[i]), `panel ${i}`, markOf(r))
 						);
 						if (r.spec.annotate) expectTextColors(fs.panels[0].marks, r, lib);
 						if (lib !== 'plotly')

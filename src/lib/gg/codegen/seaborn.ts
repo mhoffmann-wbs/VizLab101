@@ -47,6 +47,12 @@ export function seaborn(spec: ChartSpec): Generated {
 	let call: string;
 	const alpha = spec.opacity !== undefined ? `, alpha=${spec.opacity}` : '';
 
+	if (mark === 'bar' && x.bin && y.aggregate === 'mean')
+		return {
+			ok: false,
+			reason:
+				'seaborn’s histplot counts the rows in each bin (or sums a column with weights=), but doesn’t average one: average per bin in pandas and draw it with matplotlib, or use plotly’s histfunc="avg" or Altair.'
+		};
 	if (mark === 'boxplot') {
 		call = `ax = sns.boxplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}, order=sorted(${col(df, y.field!)}.dropna().unique()))`;
 	} else if (mark === 'density') {
@@ -59,6 +65,9 @@ export function seaborn(spec: ChartSpec): Generated {
 		call = grid
 			? `g = sns.relplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue}${col_}${alpha})`
 			: `ax = sns.scatterplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}${hue}${alpha})`;
+	} else if (mark === 'line' && spec.fit) {
+		// scatter=False: the line alone; ci=None: no bootstrapped confidence band around it.
+		call = `ax = sns.regplot(${df}, x=${py(x.field!)}, y=${py(y.field!)}, scatter=False, ci=None)`;
 	} else if (mark === 'line' && color?.highlight) {
 		code.push(aggregated(spec), ...highlightSplit(spec, 'data'));
 		const v = y.aggregate ? valueColumn(spec) : y.field!;
@@ -166,6 +175,10 @@ function notes(call: string): string[] {
 	if (call.includes('annot=True'))
 		out.push('# annot: seaborn writes each value, in dark grey or white by the cell’s luminance');
 	// (a highlight's two calls explain their own options)
+	if (call.includes('scatter=False'))
+		out.push(
+			'# regplot fits y = a + b·x; scatter=False: the line alone, ci=None: no band around it'
+		);
 	if (call.includes('errorbar=None') && !call.includes('\n'))
 		out.push('# without errorbar=None seaborn adds a 95 % confidence interval');
 	if (call.includes('estimator=None') && !call.includes('\n'))

@@ -9,8 +9,8 @@ const NAMES = Object.keys(corpus);
 /** What a library refuses to write, on purpose (codegen returns a reason). */
 const REFUSED: Record<Library, string[]> = {
 	matplotlib: ['density'],
-	seaborn: [],
-	plotly: ['density'],
+	seaborn: ['histogramMean'],
+	plotly: ['density', 'fitLine'],
 	altair: []
 };
 

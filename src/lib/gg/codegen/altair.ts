@@ -149,6 +149,16 @@ export function altair(spec: ChartSpec): Generated {
 		);
 		return { ok: true, code: code.join('\n') };
 	}
+	if (spec.fit) {
+		code.push(
+			'',
+			'# transform_regression: the least-squares line y = a + b·x, over the x range of the data',
+			`alt.Chart(${dfName(spec)}).transform_regression(${py(x.field!)}, ${py(y.field!)}).mark_line().encode(`,
+			...enc.map((e) => `    ${e},`),
+			`)${propsText}`
+		);
+		return { ok: true, code: code.join('\n') };
+	}
 	code.push(
 		'',
 		`alt.Chart(${dfName(spec)}).mark_${mark}(${spec.opacity !== undefined ? `filled=True, opacity=${spec.opacity}` : ''}).encode(`,

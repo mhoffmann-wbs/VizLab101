@@ -34,7 +34,10 @@ export interface Channel {
 
 export interface PositionChannel extends Channel {
 	aggregate?: Aggregate;
-	/** Equal bins of width `step` starting at `start` (default: the multiple of `step` at or below the minimum). */
+	/**
+	 * Equal bins of width `step` starting at `start` (default: the multiple of `step` at or below the
+	 * minimum). `start` must be a multiple of `step`: Vega puts every bin edge on one.
+	 */
 	bin?: { step: number; start?: number };
 	scale?: { type?: 'linear' | 'log'; zero?: boolean };
 	/**
@@ -82,16 +85,20 @@ export interface Lookup {
 
 /**
  * A column computed from a date column: its month, 1–12 (`df[as] = df[month].dt.month`), its day of
- * the month, 1–31 (`df[as] = df[dayOfMonth].dt.day`; with the month, the two axes of a calendar), or
- * its day, the date at midnight (`df[as] = df[day].dt.normalize()`; temporal, one value per calendar
- * day).
+ * the month, 1–31 (`df[as] = df[dayOfMonth].dt.day`; with the month, the two axes of a calendar), its
+ * day, the date at midnight (`df[as] = df[day].dt.normalize()`; temporal, one value per calendar
+ * day), or its time of day in hours (`df[as] = df[hour].dt.hour + df[hour].dt.minute / 60`; 8:30 is
+ * 8.5, quantitative).
  */
 export type Derived =
-	{ as: string; month: string } | { as: string; dayOfMonth: string } | { as: string; day: string };
+	| { as: string; month: string }
+	| { as: string; dayOfMonth: string }
+	| { as: string; day: string }
+	| { as: string; hour: string };
 
 /** The date column a derived column is computed from. */
 export const derivedFrom = (d: Derived) =>
-	'month' in d ? d.month : 'dayOfMonth' in d ? d.dayOfMonth : d.day;
+	'month' in d ? d.month : 'dayOfMonth' in d ? d.dayOfMonth : 'day' in d ? d.day : d.hour;
 
 /** The spec's derived columns as a list, in the order they are computed. */
 export const derivesOf = (spec: ChartSpec): Derived[] =>
@@ -115,6 +122,12 @@ export interface ChartSpec {
 	shape?: Channel;
 	/** Small multiples: one panel per value, side by side. */
 	column?: Channel;
+	/**
+	 * Lines only, a smoothing stat: instead of joining the rows, the least-squares straight line
+	 * through them (y = a + b·x), drawn across the x range of the data. Two numbers, a and b, are all
+	 * the mark gets.
+	 */
+	fit?: 'linear';
 	/**
 	 * Points only: the opacity of each dot, 0–1 (filled dots in every library; Altair's default
 	 * point is hollow). Overlapping dots add up, so dense regions look darker.
@@ -214,6 +227,8 @@ export function validate(spec: ChartSpec): string[] {
 	if (x.aggregate && mark !== 'bar')
 		errors.push('aggregate goes on y (x only for horizontal bars)');
 	if (y.bin) errors.push('bin goes on x');
+	if (x.bin?.start !== undefined && x.bin.start % x.bin.step !== 0)
+		errors.push('bin: start a multiple of step (Vega puts the edges there)');
 	if (y.aggregate && !(mark === 'line' || mark === 'bar'))
 		errors.push(`${mark}: no aggregate on y`);
 	for (const [c, other] of [
@@ -226,6 +241,8 @@ export function validate(spec: ChartSpec): string[] {
 	if (spec.aspect !== undefined && !(spec.aspect > 0)) errors.push('aspect must be positive');
 	if (spec.aspect !== undefined && column) errors.push('aspect: no column facet');
 	if (spec.annotate && mark !== 'rect') errors.push('annotate: rect only');
+	if (spec.fit && (mark !== 'line' || y.aggregate || color || column || x.type !== 'quantitative'))
+		errors.push('fit: a line of quantitative x and y, without aggregate, color or column');
 	if (spec.opacity !== undefined && (mark !== 'point' || !(spec.opacity > 0 && spec.opacity <= 1)))
 		errors.push('opacity: points only, above 0 and at most 1');
 	if (shape && (mark !== 'point' || !color || shape.field !== color.field || !isDiscrete(shape)))
@@ -257,8 +274,10 @@ export function validate(spec: ChartSpec): string[] {
 				if (color) errors.push('horizontal bar: no color');
 				if (column) errors.push('bar: no column facet');
 			} else if (x.bin) {
-				if (x.type !== 'quantitative' || y.aggregate !== 'count')
-					errors.push('histogram: binned quantitative x, count on y');
+				if (x.type !== 'quantitative' || !(y.aggregate === 'count' || y.aggregate === 'mean'))
+					errors.push('histogram: binned quantitative x, count or mean on y');
+				if (y.aggregate === 'mean' && (!y.field || y.type !== 'quantitative'))
+					errors.push('mean per bin: y is a quantitative field');
 				if (color) errors.push('histogram: no color');
 			} else {
 				if (!isDiscrete(x)) errors.push('bar: x nominal or ordinal (or binned)');

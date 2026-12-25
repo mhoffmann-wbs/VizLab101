@@ -14,6 +14,7 @@ const apis = [
 	'channels/Color',
 	'channels/Shape',
 	'core/Scale',
+	'core/BinParams',
 	'api/selection_interval',
 	'api/condition',
 	'api/value'
@@ -32,12 +33,18 @@ const guides = {
 	customization: { title: 'Customizing Visualizations', covers: ['properties'] },
 	'transform/filter': { title: 'Filter', covers: ['transform_filter'] },
 	'transform/aggregate': { title: 'Aggregate', covers: ['transform_aggregate'] },
+	'transform/bin': { title: 'Bin' },
+	'transform/regression': { title: 'Regression', covers: ['transform_regression'] },
+	'transform/loess': { title: 'LOESS', covers: ['transform_loess'] },
 	compound_charts: { title: 'Layered & Multi-View Charts' },
 	internals: { title: 'Altair Internals', covers: ['to_dict'] },
 	'interactions/index': { title: 'Interactive Charts', covers: ['add_params'] }
 } as const;
 
 export type AltairApi = (typeof apis)[number];
+
+/** Classes code writes by a shorter name than their page's (`alt.Bin` is `alt.BinParams`). */
+const ALIAS: Partial<Record<AltairApi, string>> = { 'core/BinParams': 'Bin' };
 export type AltairGuide = keyof typeof guides;
 
 export const altairDocs: LibDocs<AltairApi, AltairGuide> = {
@@ -46,6 +53,6 @@ export const altairDocs: LibDocs<AltairApi, AltairGuide> = {
 	guides,
 	apiUrl: (api) => `${BASE}generated/${api.replace('/', '/altair.')}.html`,
 	guideUrl: (guide) => `${BASE}${guide}.html`,
-	label: (api) => `alt.${lastName(api)}`,
-	members: (api) => [lastName(api)]
+	label: (api) => `alt.${ALIAS[api] ?? lastName(api)}`,
+	members: (api) => [lastName(api), ...(ALIAS[api] ? [ALIAS[api]] : [])]
 };

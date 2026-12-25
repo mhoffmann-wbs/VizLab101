@@ -311,6 +311,34 @@ export const corpus: Record<string, ChartSpec> = {
 		y: { type: 'quantitative', title: 'share of recoveries' },
 		title: 'Distance of recoveries'
 	},
+	// The time of day as hours (8:30 → 8.5), binned by the hour: when the nets catch.
+	histogramHour: {
+		table: 'captures',
+		derive: { as: 'hour', hour: 'caught_at' },
+		mark: 'bar',
+		x: { field: 'hour', type: 'quantitative', bin: { step: 1 } },
+		y: { aggregate: 'count', type: 'quantitative' }
+	},
+	// The mean of y per bin (seaborn refuses: histplot doesn't average).
+	histogramMean: {
+		table: 'captures',
+		filter: { field: 'species', oneOf: ['REDWI'] },
+		mark: 'bar',
+		x: { field: 'wing_mm', type: 'quantitative', bin: { step: 2 } },
+		y: { field: 'mass_g', type: 'quantitative', aggregate: 'mean' }
+	},
+	// A smoothing stat: the least-squares line instead of the rows (plotly refuses: statsmodels).
+	fitLine: {
+		table: 'captures',
+		filter: [
+			{ field: 'species', oneOf: ['ROBIN'] },
+			{ field: 'mass_g', lt: 100 }
+		],
+		mark: 'line',
+		x: { field: 'wing_mm', type: 'quantitative', scale: { zero: false } },
+		y: { field: 'mass_g', type: 'quantitative', scale: { zero: false } },
+		fit: 'linear'
+	},
 	heatmapCount: {
 		table: 'captures',
 		mark: 'rect',

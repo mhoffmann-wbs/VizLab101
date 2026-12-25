@@ -5,6 +5,7 @@ import {
 	aggregated,
 	aspectNote,
 	binRange,
+	binStart,
 	col,
 	dfName,
 	highlightSplit,
@@ -41,6 +42,13 @@ function draw(spec: ChartSpec, df: string): string[] {
 				`    ax.scatter(${col('group', x.field!)}, ${col('group', y.field!)}${c}, label=name${alpha})`
 			);
 		else lines.push(`ax.scatter(${col(df, x.field!)}, ${col(df, y.field!)}${alpha})`);
+	} else if (mark === 'line' && spec.fit) {
+		lines.push(
+			'# the least-squares line y = intercept + slope · x, drawn from the first x to the last',
+			`slope, intercept = np.polyfit(${col(df, x.field!)}, ${col(df, y.field!)}, 1)`,
+			`ends = np.array([${col(df, x.field!)}.min(), ${col(df, x.field!)}.max()])`,
+			'ax.plot(ends, intercept + slope * ends)'
+		);
 	} else if (mark === 'line') {
 		const v = y.aggregate ? valueColumn(spec) : y.field!;
 		const hl = color?.highlight;
@@ -57,6 +65,13 @@ function draw(spec: ChartSpec, df: string): string[] {
 				`    ax.plot(${col('group', x.field!)}, ${col('group', v)}${c}, label=name)`
 			);
 		else lines.push(`ax.plot(${col(df, x.field!)}, ${col(df, v)})`);
+	} else if (mark === 'bar' && x.bin && y.aggregate === 'mean') {
+		// hist only counts: group the rows by their bin's left edge, then one bar per bin from there.
+		const { step } = binRange(spec);
+		lines.push(
+			`means = ${df}.groupby(${binStart(spec, df)})[${py(y.field!)}].mean()`,
+			`ax.bar(means.index, means.values, width=${step}, align="edge")`
+		);
 	} else if (mark === 'bar' && x.bin) {
 		const { start, end, step } = binRange(spec);
 		const ints = [start, end, step].every(Number.isInteger);
@@ -76,6 +91,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 	const imports = ['import matplotlib.pyplot as plt'];
 	if (
 		spec.annotate ||
+		spec.fit ||
 		(x.bin && ![binRange(spec).start, binRange(spec).step].every(Number.isInteger))
 	)
 		imports.push('import numpy as np');
@@ -102,7 +118,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 		code.push('plt.show()');
 		return { ok: true, code: code.join('\n') };
 	}
-	const needsData = mark === 'line';
+	const needsData = mark === 'line' && !spec.fit;
 	if (needsData) code.push(aggregated(spec));
 	if (color?.highlight) code.push(...highlightSplit(spec, 'data'));
 	const source = needsData ? 'data' : df;

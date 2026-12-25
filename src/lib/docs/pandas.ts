@@ -74,6 +74,9 @@ const apis = [
 	'api.typing.SeriesGroupBy.first',
 	'DataFrame.pivot_table',
 	'Series.dt.day',
+	'Series.dt.hour',
+	'Series.dt.minute',
+	'DataFrame.to_string',
 	'Series.iloc',
 	'Series.unstack',
 	'Series.last_valid_index'

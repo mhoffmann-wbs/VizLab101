@@ -150,6 +150,7 @@ export function rowsOf(spec: ChartSpec): Row[] {
 			if (!d) r[dv.as] = null;
 			else if ('month' in dv) r[dv.as] = d.getUTCMonth() + 1;
 			else if ('dayOfMonth' in dv) r[dv.as] = d.getUTCDate();
+			else if ('hour' in dv) r[dv.as] = d.getUTCHours() + d.getUTCMinutes() / 60;
 			else r[dv.as] = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 		}
 	for (const f of filtersOf(spec))
@@ -203,6 +204,24 @@ function groupBy<T>(items: T[], by: (t: T) => string | null): Map<string, T[]> {
 		out.set(k, [...(out.get(k) ?? []), it]);
 	}
 	return out;
+}
+
+/**
+ * The least-squares straight line through the points, y = intercept + slope · x (what `np.polyfit(x,
+ * y, 1)`, seaborn's regplot and Vega's regression transform compute).
+ */
+export function linearFit(pts: { x: number; y: number }[]): { intercept: number; slope: number } {
+	const n = pts.length;
+	const mx = pts.reduce((s, p) => s + p.x, 0) / n;
+	const my = pts.reduce((s, p) => s + p.y, 0) / n;
+	let sxy = 0;
+	let sxx = 0;
+	for (const p of pts) {
+		sxy += (p.x - mx) * (p.y - my);
+		sxx += (p.x - mx) ** 2;
+	}
+	const slope = sxy / sxx;
+	return { intercept: my - slope * mx, slope };
 }
 
 /** Bin edges for `x.bin`: start, start + step, … up to the first edge above the maximum. */
@@ -322,6 +341,14 @@ function panelOf(
 		}
 		// Vega-Lite keeps a 0 in a log domain ([0, …]): every position is then NaN and the chart is empty.
 		if (style === 'altair' && logBlank(spec, rows)) panel.points = [];
+	} else if (mark === 'line' && spec.fit) {
+		const pts = rows
+			.map((r) => ({ x: num(r[x.field!]), y: num(r[y.field!]) }))
+			.filter((p): p is { x: number; y: number } => p.x !== null && p.y !== null);
+		const { intercept, slope } = linearFit(pts);
+		const xs = pts.map((p) => p.x);
+		const ends = [Math.min(...xs), Math.max(...xs)];
+		panel.series.push({ points: ends.map((v) => ({ x: v, y: intercept + slope * v })) });
 	} else if (mark === 'line') {
 		const byGroup = groupBy(rows.filter(hasGroup), (r) => group(r) ?? '');
 		// A highlight: the grey lines first, the highlighted one last (on top), in every library.
@@ -354,11 +381,22 @@ function panelOf(
 			panel.series.push(series);
 		}
 	} else if (mark === 'bar' && x.bin) {
-		const xs = rows.map((r) => num(r[x.field!])).filter((v): v is number => v !== null);
+		// count: the rows in each bin; mean: the mean of y over them (a bin without rows gets no bar).
+		const mean = y.aggregate === 'mean';
 		const counts = new Array(edges.length - 1).fill(0);
+		const sums = new Array(edges.length - 1).fill(0);
 		const step = edges[1] - edges[0];
-		for (const v of xs) counts[Math.min(edges.length - 2, Math.floor((v - edges[0]) / step))]++;
-		panel.bars = counts.map((c, i) => ({ x: [edges[i], edges[i + 1]], y0: 0, y1: c }));
+		for (const r of rows) {
+			const v = num(r[x.field!]);
+			const w = mean ? num(r[y.field!]) : 0;
+			if (v === null || w === null) continue;
+			const i = Math.min(edges.length - 2, Math.floor((v - edges[0]) / step));
+			counts[i]++;
+			sums[i] += w;
+		}
+		panel.bars = counts.flatMap((c, i) =>
+			mean && !c ? [] : [{ x: [edges[i], edges[i + 1]], y0: 0, y1: mean ? sums[i] / c : c }]
+		);
 	} else if (mark === 'bar') {
 		const { cat, val } = barChannels(spec);
 		const cats = barOrder(spec, rows);

@@ -32,7 +32,8 @@ const guides = {
 	colorscales: { title: 'Continuous Color Scales and Color Bars in Python' },
 	'horizontal-bar-charts': { title: 'Horizontal Bar Charts in Python' },
 	'marker-style': { title: 'Styling Markers in Python' },
-	'log-plot': { title: 'Log Plots in Python' }
+	'log-plot': { title: 'Log Plots in Python' },
+	histograms: { title: 'Histograms in Python' }
 } as const;
 
 export type PlotlyApi = (typeof apis)[number];

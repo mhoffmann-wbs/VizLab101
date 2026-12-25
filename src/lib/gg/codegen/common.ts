@@ -54,7 +54,9 @@ export function preamble(spec: ChartSpec, imports: string[]): string[] {
 				? `${col(df, dv.as)} = ${col(df, dv.month)}.dt.month`
 				: 'dayOfMonth' in dv
 					? `${col(df, dv.as)} = ${col(df, dv.dayOfMonth)}.dt.day`
-					: `${col(df, dv.as)} = ${col(df, dv.day)}.dt.normalize()`
+					: 'day' in dv
+						? `${col(df, dv.as)} = ${col(df, dv.day)}.dt.normalize()`
+						: `${col(df, dv.as)} = ${col(df, dv.hour)}.dt.hour + ${col(df, dv.hour)}.dt.minute / 60`
 		);
 	for (const f of filtersOf(spec))
 		lines.push(
@@ -109,6 +111,16 @@ export function aggregated(spec: ChartSpec): string {
 	// Each bar's segments as shares of the bar.
 	const v = py(rawValueColumn(spec));
 	return `${data}\ndata["share"] = data[${v}] / data.groupby(${py(cat.field!)})[${v}].transform("sum")`;
+}
+
+/**
+ * Each row's bin as the bin's left edge, `x // step * step` (bins start on a multiple of the step):
+ * the key matplotlib groups by to average per bin.
+ */
+export function binStart(spec: ChartSpec, df: string): string {
+	const { step } = binRange(spec);
+	const x = col(df, spec.x.field!);
+	return step === 1 ? `${x} // 1` : `${x} // ${step} * ${step}`;
 }
 
 /** Hard-coded bin edges of a histogram as start, stop (exclusive) and step. */

@@ -539,7 +539,26 @@ Altair as the main code.
       `gt` filter (`df[df[f] > v]`, corpus `scatterLogPositive`); docs gained `set_xscale`,
       `get_xscale`, `get_xlim`, `Axes.set`, the matplotlib guides on axis scales and transforms and
       plotly's log-plot page
-- [ ] `grammar/stat-transforms`
+- [x] `grammar/stat-transforms`: the stat between the data and the mark, on the 421 goldcrests (mass
+      against the time of day, `hour` in decimal hours UTC; the planted rise of mass over the day).
+      Four stats: none (421 points), bin + count (14 one-hour bins, 85 birds at 7–8), bin + mean
+      (5.67 g at 4 to 6.31 g at 14; one bird at 3 and at 16), linear fit (5.50 + 0.0454 · hour,
+      0.58 g over the day; alone on a 5.65–6.3 g axis, so it looks steep: the next module layers it
+      over the points). The lesson shows the pipeline and the table each stat hands to the mark, the
+      chart and its Altair code. Python: pandas `groupby(hour // 1).agg(["count", "mean"])` and
+      `np.polyfit` printed, then four matplotlib Axes from those tables; the mean per hour in
+      matplotlib, plotly (`histfunc="avg"`) and Altair (`LibraryPanels`, = codegen). TryThis
+      (`median` → 5.6/6.5 g, two-hour bins → 8 rows climbing 5.74 → 6.12 g, `transform_loess` → a
+      curve, plotly without `histfunc` → sums, 496.3 at 7) pinned. The engine learned a derive
+      `hour` (`.dt.hour + .dt.minute / 60`), the mean per bin on a histogram (matplotlib groupby on
+      the bin's left edge + `ax.bar(align="edge")`, plotly `histfunc="avg"`, Altair in the encoding;
+      seaborn refuses: `histplot` doesn't average) and `fit: 'linear'` on a line (`np.polyfit`,
+      `regplot(scatter=False, ci=None)`, `transform_regression`; plotly refuses: its trendline needs
+      statsmodels and a scatter); the crosscheck compares a fit by its points lying on the expected
+      line. Found on the way: Vega puts bin edges on multiples of the step (a `start` off that grid
+      gave other bins in Altair), now refused by `validate`; `alt.Bin` is documented as
+      `BinParams` (docs alias). CI: the test helpers ran Python with `-c`, which Linux caps at
+      128 KiB per argument; now a file
 - [ ] `grammar/facets`
 - [ ] `grammar/layers`
 - [ ] `grammar/coordinates`
@@ -638,15 +657,19 @@ Altair as the main code.
   to each other in the lesson (how many lines change per library when you swap the mark); points of
   a count (a dot plot) and points on a category (a strip), which Altair draws and the engine doesn't
   yet
+- `grammar/stat-transforms`: loess as a third smoothing choice (Altair `transform_loess`, seaborn
+  `regplot(lowess=True)` needs statsmodels); the count of a bin next to its mean (a bar's width or
+  shade by its count, so a one-bird mean looks as weak as it is); bin width as a choice in the
+  lesson (1, 2, 3 h); `transformed_data()` (needs VegaFusion) to print Altair's own stat table
 - `grammar/scales`: an explicit `domain` (and `clip=True`, since Altair draws points outside it
   beyond the frame); `zero=False` on a y axis far from 0 (mass of the thrushes); a sqrt scale for
   size (area); log on y for captures per day (the October fall against quiet days); symlog with a
   stated `constant`/`linthresh` in each library (plotly has none)
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
-- gg engine: a regression line layer (matplotlib `np.polyfit`, seaborn `regplot`/`lmplot`, plotly
-  `trendline="ols"` needs statsmodels, Altair `transform_regression`), so the per-species lines can go
-  into the four-library panel too
+- gg engine: a regression line layer over the points (the `fit` stat exists since
+  `grammar/stat-transforms`; seaborn `regplot`/`lmplot` with the scatter, plotly `trendline="ols"`
+  needs statsmodels), so the per-species lines can go into the four-library panel too
 - gg engine: `shape` on a field of its own (not the colour's), with facets, and a `size` channel
 - gg engine: density/ECDF with colour (hue) and facets; a single box without groups; violins;
   horizontal stacked bars and `sort` with colour, size and shape channels, `timeUnit` (captures per month), area and box-plot

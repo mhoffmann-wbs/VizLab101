@@ -628,13 +628,18 @@ def _fs_plotly(fig):
                 m = marks.setdefault("bar", {"kind": "bar", "n": 0, "bars": []})
                 if None not in (start, end, size):
                     vals = np.asarray(x, dtype=float)
-                    vals = vals[~np.isnan(vals)]
+                    # histfunc "avg": the mean of y over each bin's rows (plotly.js's default counts them)
+                    avg = tr.get("histfunc") == "avg" and y is not None
+                    ys = np.asarray(y, dtype=float) if avg else np.zeros(len(vals))
+                    keep = ~np.isnan(vals) & ~np.isnan(ys)
+                    vals, ys = vals[keep], ys[keep]
                     nb = int(math.floor((end - start) / size + 1e-9))
                     k = np.floor((vals - start) / size + 1e-9).astype(int)
                     for b in range(nb):
-                        c = int(((k == b) & (vals >= start) & (vals < end + 1e-9)).sum())
+                        inside = (k == b) & (vals >= start) & (vals < end + 1e-9)
+                        c = int(inside.sum())
                         if c:
-                            m["bars"].append([[start + b * size, start + (b + 1) * size], 0.0, float(c)])
+                            m["bars"].append([[start + b * size, start + (b + 1) * size], 0.0, float(ys[inside].mean()) if avg else float(c)])
                 m["n"] = len(m["bars"])
             elif typ == "pie":
                 vals = np.asarray(tr.get("values"), dtype=float)

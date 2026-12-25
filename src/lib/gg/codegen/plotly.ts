@@ -83,6 +83,12 @@ export function plotly(spec: ChartSpec): Generated {
 		code.push('fig.show()');
 		return { ok: true, code: code.join('\n') };
 	}
+	if (spec.fit)
+		return {
+			ok: false,
+			reason:
+				'plotly express fits a line only as the trendline of a scatter (trendline="ols"), and that needs statsmodels: use matplotlib, seaborn or Altair.'
+		};
 	if (mark === 'point') fn = 'scatter';
 	else if (mark === 'line') {
 		fn = 'line';
@@ -106,6 +112,11 @@ export function plotly(spec: ChartSpec): Generated {
 		if (v !== t.x) labels[v] = t.x;
 	} else {
 		args.push(`x=${py(x.field!)}`);
+		if (fn === 'histogram' && y.aggregate === 'mean') {
+			// histfunc="avg": the mean of y over the rows in each bin (plotly.js computes it)
+			args.push(`y=${py(y.field!)}`, 'histfunc="avg"');
+			after.push(`fig.update_yaxes(title_text=${py(t.y)})  # plotly says "avg of ${y.field}"`);
+		}
 		if (fn !== 'histogram') {
 			const v = y.aggregate ? valueColumn(spec) : y.field!;
 			args.push(`y=${py(v)}`);
