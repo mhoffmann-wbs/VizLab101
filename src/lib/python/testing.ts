@@ -67,7 +67,24 @@ function inDatasetDir<T>(prefix: string, run: (cwd: string) => T): T {
  * browser), so a snippet that writes a file leaves the repo clean.
  */
 export function runSnippet(code: string): string {
-	return inDatasetDir('snippet', (cwd) => python(cwd, code, { maxBuffer: 256 * 1024 * 1024 }));
+	return inDatasetDir('snippet', (cwd) =>
+		python(cwd, showPatch(code) + code, { maxBuffer: 256 * 1024 * 1024 })
+	);
+}
+
+/**
+ * Outside a notebook, plotly's `show()` opens the figure in the default web browser (its renderer in
+ * .venv is "browser") and Altair's needs IPython. A snippet that ends with `fig.show()` must do
+ * neither in a test, so `show()` does nothing, as the panel's `_lab_prepare` hands it on instead.
+ */
+function showPatch(code: string): string {
+	let patch = '';
+	if (code.includes('plotly'))
+		patch +=
+			'import plotly.basedatatypes\nplotly.basedatatypes.BaseFigure.show = lambda self, *a, **k: None\n';
+	if (code.includes('altair'))
+		patch += 'import altair\naltair.TopLevelMixin.show = lambda self, *a, **k: None\n';
+	return patch;
 }
 
 const FIGURE_DRIVER = String.raw`
