@@ -49,6 +49,7 @@ const apis = [
 	'DataFrame.unstack',
 	'DataFrame.div',
 	'DataFrame.sum',
+	'DataFrame.T',
 	'api.typing.SeriesGroupBy.transform',
 	'DataFrame.resample',
 	'Series.rolling',

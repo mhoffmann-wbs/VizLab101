@@ -757,7 +757,24 @@ Altair as the main code.
       pinning browser sizes; Agg in Pyodide warns on every savefig of the reader's (float canvas
       size), now filtered in `_lab_prepare`. Docs gained `pyplot.savefig`, `pyplot.close`,
       `pyplot.imread`, `Figure.get_tightbbox`, `Axes.get_legend` and the Legend guide
-- [ ] `seaborn/distributions`
+- [x] `seaborn/distributions`: what a height means with `hue=`, on the wings of 264 chiffchaffs and
+      34 yellow-browed warblers (ringer RS left out: heaping), with a dashed rule at 55 mm
+      (`wings.ts`). You pick the function (`histplot` / `kdeplot` / `ecdfplot`), the bins
+      (`"auto"` / `discrete=True`), the stat and `common_norm`; 14 states. `bins="auto"`: seaborn
+      hands NumPy floats, so 14 bins of 0.857 mm for 13 whole millimetres (51–63), and 56.14–57.00
+      stays empty, a gap that isn't in the birds; `discrete=True` one bar per mm. At 55 mm: 11 and
+      15 birds (1.36 times); percent/density with `common_norm=True` keep that picture (3.7 / 5.0 %),
+      `False` gives each species its own 100 (4.2 / 44.1 %, 10.6 times). `kdeplot`: areas 0.886 /
+      0.114 (peaks 0.152 / 0.032), each 1 (0.171 / 0.282); at 55 mm the common curves put the
+      chiffchaff higher (0.82), the bars the yellow-browed (the smoothing spreads its 15 birds at
+      55). `ecdfplot` has no `common_norm` (passing it raises from `Line2D.set`): 74 % against 6 %
+      up to 55 mm. The test runs all 14 states in .venv and compares every bar, every KDE point and
+      every ECDF step, plus y limits and ticks (a KDE's 5 % margin is taken from its lowest point,
+      not 0). Python: the edges `np.histogram_bin_edges` gives and the whole mm in each bin, then
+      auto vs discrete; `pd.crosstab` and the two shares at 55 mm, then percent with `common_norm`
+      True / False. TryThis (`binwidth=1` → 12 bars, the last holding 62 and 63 mm, 26 birds;
+      `bw_adjust=0.5` → a bump on every whole mm of the chiffchaffs; `multiple="stack"` → 8.7 % at
+      55 mm) pinned. Docs gained pandas `DataFrame.T`
 - [ ] `seaborn/categorical`
 - [ ] `seaborn/relational`
 - [ ] `seaborn/regression`
@@ -807,6 +824,10 @@ Altair as the main code.
 - `choosing/distribution`: a violin as a sixth view; the same five views for the robin's mass with
   the 192 g decimal slip (what an outlier does to each); a data set where plotly's box differs
   (decimal masses) to show the quartile rules side by side
+- `seaborn/distributions`: the fat score (an integer column, 0–8) with default bins (seaborn's
+  29 bins, 21 empty, see Phase 1) next to `discrete=True`; `element="step"` and `fill=False` for
+  overlapping groups; `kdeplot(cut=0)` and `clip=` where wings can't be negative; `log_scale=True`
+  for the recoveries' distances; `ecdfplot(complementary=True)`
 - `choosing/change-over-time`: captures per 100 net-hours per day (with the effort table, gaps where
   every net was closed); weekly sums as bars next to the 7-day line (where the week boundaries fall);
   time of day (captures per hour after sunrise) as a second time axis; Altair's `transform_window` for
