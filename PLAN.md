@@ -775,7 +775,23 @@ Altair as the main code.
       True / False. TryThis (`binwidth=1` → 12 bars, the last holding 62 and 63 mm, 26 birds;
       `bw_adjust=0.5` → a bump on every whole mm of the chiffchaffs; `multiple="stack"` → 8.7 % at
       55 mm) pinned. Docs gained pandas `DataFrame.T`
-- [ ] `seaborn/categorical`
+- [x] `seaborn/categorical`: box, violin, strip and swarm on the mass of the 421 goldcrests per fat
+      score (0–5: 78, 116, 124, 73, 26, 4 birds; medians 5.40 → 6.95 g; `goldcrests.ts`). You pick
+      the function, and for the violin `density_norm` and `cut`; 9 states. The box for fat 5 stands
+      on 4 birds and looks as sure as the one on 124 (6 fliers). Violin `"area"` scales every KDE by
+      the highest density of all, so the 4 birds (6.8–7.1 g) get the widest violin (half-width 0.4
+      against 0.18–0.23), `"count"` a sliver (0.013), `"width"` all alike; `cut=2` reaches 4.56–7.32 g
+      though the birds weigh 4.8–7.1. Strip: up to 18 birds of a class on one mass (weighed to
+      0.1 g). Swarm: seaborn's Beeswarm ported (in points, for the default figure); 67 birds (9, 23,
+      26, 9) don't fit the 0.8 band and are put back on its edge, with seaborn's "x% of the points
+      cannot be placed" warning. NumPy sorts tied masses unstably, so single dots can sit elsewhere
+      than in the port, but the edge counts agree (checked). The test runs all 9 states in .venv:
+      every violin vertex, the fliers, the strip's ±0.1 jitter, the swarm's edge counts and
+      warnings, y limits and ticks. Python: the swarm laid out at draw time, the birds on the edge
+      counted from `get_offsets`; a box without fliers + strip with `n=` in each tick label
+      (`set_xticks(labels=)`). TryThis (`size=3` → 4 birds on an edge; `whis=(0, 100)` → no fliers)
+      pinned. Docs gained seaborn `swarmplot`, pandas `SeriesGroupBy.agg`, `Series.items`,
+      matplotlib `Collection.get_offsets`, `FigureCanvasBase.draw`
 - [ ] `seaborn/relational`
 - [ ] `seaborn/regression`
 - [ ] `seaborn/figure-level`
@@ -918,6 +934,9 @@ Altair as the main code.
   29 bins, 21 empty, see Phase 1) next to `discrete=True`; `element="step"` and `fill=False` for
   overlapping groups; `kdeplot(cut=0)` and `clip=` where wings can't be negative; `log_scale=True`
   for the recoveries' distances; `ecdfplot(complementary=True)`
+- `seaborn/categorical`: `hue=` inside the classes (age: adults and first-years side by side,
+  `dodge`), `split=True` violins; `inner="quart"` / `"stick"`; `boxenplot` for the 4,499 birds;
+  `pointplot` and `barplot` with their error bars (mean ± what?); `native_scale=True` for a numeric x
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since

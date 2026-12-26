@@ -35,6 +35,8 @@ const apis = [
 	'Series.reset_index',
 	'api.typing.DataFrameGroupBy.size',
 	'api.typing.DataFrameGroupBy.agg',
+	'api.typing.SeriesGroupBy.agg',
+	'Series.items',
 	'api.typing.SeriesGroupBy.corr',
 	'api.typing.SeriesGroupBy.sum',
 	'api.typing.SeriesGroupBy.mean',

@@ -9,6 +9,7 @@ const apis = [
 	'histplot',
 	'kdeplot',
 	'ecdfplot',
+	'swarmplot',
 	'boxplot',
 	'violinplot',
 	'stripplot',

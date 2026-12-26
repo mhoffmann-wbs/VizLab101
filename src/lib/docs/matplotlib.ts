@@ -89,6 +89,8 @@ const apis = [
 	'lines.Line2D#get_linewidth',
 	'text#Text.get_fontsize',
 	'text#Text.get_text',
+	'collections#Collection.get_offsets',
+	'backend_bases#FigureCanvasBase.draw',
 	'axes.Axes.set_xticklabels',
 	'axes.Axes.get_xticklabels',
 	'axes.Axes.get_yticklabels',
