@@ -824,10 +824,6 @@ Altair as the main code.
 - `choosing/distribution`: a violin as a sixth view; the same five views for the robin's mass with
   the 192 g decimal slip (what an outlier does to each); a data set where plotly's box differs
   (decimal masses) to show the quartile rules side by side
-- `seaborn/distributions`: the fat score (an integer column, 0–8) with default bins (seaborn's
-  29 bins, 21 empty, see Phase 1) next to `discrete=True`; `element="step"` and `fill=False` for
-  overlapping groups; `kdeplot(cut=0)` and `clip=` where wings can't be negative; `log_scale=True`
-  for the recoveries' distances; `ecdfplot(complementary=True)`
 - `choosing/change-over-time`: captures per 100 net-hours per day (with the effort table, gaps where
   every net was closed); weekly sums as bars next to the 7-day line (where the week boundaries fall);
   time of day (captures per hour after sunrise) as a second time axis; Altair's `transform_window` for
@@ -918,6 +914,10 @@ Altair as the main code.
   (`pil_kwargs={"quality": …}`); a 3.2 in column at 300 dpi (what a journal asks for) and how the
   10 pt text then measures against the column; `metadata=` (title, author) and `svg.fonttype =
 "none"` for editable SVG text
+- `seaborn/distributions`: the fat score (an integer column, 0–8) with default bins (seaborn's
+  29 bins, 21 empty, see Phase 1) next to `discrete=True`; `element="step"` and `fill=False` for
+  overlapping groups; `kdeplot(cut=0)` and `clip=` where wings can't be negative; `log_scale=True`
+  for the recoveries' distances; `ecdfplot(complementary=True)`
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since
