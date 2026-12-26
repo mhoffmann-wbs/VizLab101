@@ -734,7 +734,29 @@ Altair as the main code.
       / `set_major_locator` / `get_major_locator` / `get_major_formatter`, ticker `MultipleLocator`,
       `FuncFormatter`, `StrMethodFormatter`, `Text.get_text` and the guides Axis ticks, Tick
       locators, Tick formatters
-- [ ] `matplotlib/saving`
+- [x] `matplotlib/saving`: the figure of `ticks-and-formatters` (6.4 × 3.6 in) with the legend
+      outside the Axes (`bbox_to_anchor=(1.02, 1)`), saved three ways (`saving.ts`): as it is (the
+      file is the figure; the legend runs from 5.93 to 7.42 in, 32 % of it in the file, the line
+      samples but no readable name), `bbox_inches="tight"` (everything drawn + `pad_inches` 0.1:
+      7.47 × 3.43 in, 746 × 343 px at 100 dpi, not the figsize asked for), `layout="constrained"`
+      (Axes 4.96 → 4.03 in wide, legend ends at 6.36 in, 6.4 × 3.6 in). dpi 72/100/150/300 (PNG
+      460 × 259 to 1920 × 1080 px; matplotlib truncates, and the tight box at 72 dpi is a pixel
+      narrower) and PNG/SVG/PDF (vector: 460.8 × 259.2 pt at every dpi, the SVG's glyphs as paths).
+      The sketch in points with the file's edge dashed and the rest dimmed, a magnifier with a
+      quarter inch of a 1.5 pt line on the file's pixel grid (1.5 px at 72 dpi, 6.25 at 300). The
+      test runs all 18 states in .venv (layout boxes, ticks, pixels, points, KB within 10 %). New in
+      the shell: the panel shows every picture file a run writes ("Saved files": `_lab_files_snapshot`
+      / `_lab_saved_files` in figures.ts, `SavedFileView`: a PNG at its own pixel size, an SVG at its
+      own, a PDF as a link, each with a download), so the cut legend sits under the panel's own
+      tight-cropped figure. Python: the default save, `imread` shape, legend extent 593–742 px,
+      `get_tightbbox` 0.16–7.42 in; `plt.close` then `plt.savefig` → an empty 640 × 480 figure,
+      `fig.savefig` → the chart. TryThis (tight → 746 × 343, `pad_inches=0` → 726 × 323,
+      `dpi=300` → 1920 × 1080 with the figure still at 100 dpi, `transparent=True` → alpha 0 at
+      the corner and inside the Axes) pinned. Found on the way: Pyodide's matplotlib writes the same
+      SVG/PDF bytes but PNGs 5–16 % larger (34.9 against 31.8 KB), so the lesson says so instead of
+      pinning browser sizes; Agg in Pyodide warns on every savefig of the reader's (float canvas
+      size), now filtered in `_lab_prepare`. Docs gained `pyplot.savefig`, `pyplot.close`,
+      `pyplot.imread`, `Figure.get_tightbbox`, `Axes.get_legend` and the Legend guide
 - [ ] `seaborn/distributions`
 - [ ] `seaborn/categorical`
 - [ ] `seaborn/relational`
@@ -870,6 +892,11 @@ Altair as the main code.
   dates on the axis (`mdates.MonthLocator` + `DateFormatter("%b")` on the daily captures, and
   `ConciseDateFormatter`); `PercentFormatter` for the share of the season's captures;
   `tick_params(rotation=45)` as the usual fix for crowded labels, against thinning them
+- `matplotlib/saving`: `fig.legend(loc="outside right upper")` with the constrained layout as a
+  second fix; `facecolor` for a dark slide; JPEG's artefacts on the thin lines next to PNG
+  (`pil_kwargs={"quality": …}`); a 3.2 in column at 300 dpi (what a journal asks for) and how the
+  10 pt text then measures against the column; `metadata=` (title, author) and `svg.fonttype =
+"none"` for editable SVG text
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since

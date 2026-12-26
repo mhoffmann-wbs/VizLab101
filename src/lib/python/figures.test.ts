@@ -67,6 +67,23 @@ describe.skipIf(!hasVenvPython())('figures from each library', () => {
 	});
 
 	it('nothing for code that draws nothing', () => {
-		expect(runFigures(`${DATA}print(len(birds))`)).toEqual({ stdout: '6\n', figures: [] });
+		expect(runFigures(`${DATA}print(len(birds))`)).toEqual({
+			stdout: '6\n',
+			figures: [],
+			files: []
+		});
+	});
+
+	it("saved files: the pictures the code wrote, with a PNG's size in pixels; not the dataset or a CSV", () => {
+		const { files } = runFigures(
+			`${DATA}import matplotlib.pyplot as plt\nfig, ax = plt.subplots(figsize=(4, 3))\nax.plot([1, 2])\nfig.savefig("b.png", dpi=50)\nfig.savefig("a.svg")\nbirds.to_csv("birds.csv")`
+		);
+		expect(files.map((f) => [f.name, f.kind, f.width, f.height])).toEqual([
+			['a.svg', 'svg', undefined, undefined],
+			['b.png', 'png', 200, 150]
+		]);
+		const png = Buffer.from(files[1].data!, 'base64');
+		expect(png.length).toBe(files[1].bytes);
+		expect(png.subarray(1, 4).toString()).toBe('PNG');
 	});
 });

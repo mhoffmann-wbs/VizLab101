@@ -5,7 +5,7 @@
 
 import { datasetFiles } from '#lib/data/index.ts';
 import { LAB_PY, type CellResult, type CellRun } from './capture.ts';
-import { FIGURES_PY, SETUP_PY, type Figure } from './figures.ts';
+import { FIGURES_PY, SETUP_PY, type Figure, type SavedFile } from './figures.ts';
 import { FIGSPEC_PY } from './figspec.ts';
 import { micropipFor, PYODIDE_URL } from './versions.ts';
 
@@ -28,7 +28,15 @@ export interface RunRequest {
 
 export type WorkerMessage =
 	| { id: number; type: 'status'; status: 'loading' | 'packages' | 'running' }
-	| { id: number; type: 'result'; stdout: string; figures: Figure[]; cell?: CellRun }
+	| {
+			id: number;
+			type: 'result';
+			stdout: string;
+			figures: Figure[];
+			/** Picture files the code wrote during the run (`savefig`). */
+			files: SavedFile[];
+			cell?: CellRun;
+	  }
 	| { id: number; type: 'error'; message: string; stdout: string };
 
 interface PyProxy {
@@ -112,7 +120,7 @@ self.onmessage = async (event: MessageEvent<RunRequest>) => {
 		py.setStdout({ batched: (text) => (stdout += text + '\n') });
 		py.setStderr({ batched: (text) => (stdout += text + '\n') });
 		py.globals.set('_lab_code', code);
-		await py.runPythonAsync('_lab_prepare(_lab_code)');
+		await py.runPythonAsync('_lab_prepare(_lab_code)\n_lab_snapshot = _lab_files_snapshot()');
 		post({ id, type: 'status', status: 'running' });
 		let cell: CellRun | undefined;
 		if (scope === undefined) {
@@ -133,7 +141,10 @@ self.onmessage = async (event: MessageEvent<RunRequest>) => {
 			cell = parsed;
 		}
 		const figures: Figure[] = JSON.parse((await py.runPythonAsync('_lab_figures()')) as string);
-		post({ id, type: 'result', stdout, figures, cell });
+		const files: SavedFile[] = JSON.parse(
+			(await py.runPythonAsync('_lab_saved_files(_lab_snapshot)')) as string
+		);
+		post({ id, type: 'result', stdout, figures, files, cell });
 	} catch (error) {
 		post({
 			id,

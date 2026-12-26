@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { datasetFiles } from '#lib/data/index.ts';
 import { LAB_PY, type CellRun } from './capture.ts';
-import { FIGURES_PY, SETUP_PY, type Figure } from './figures.ts';
+import { FIGURES_PY, SETUP_PY, type Figure, type SavedFile } from './figures.ts';
 import { FIGSPEC_PY, type FigSpec } from './figspec.ts';
 
 const PYTHON = resolve('.venv/bin/python');
@@ -91,18 +91,19 @@ const FIGURE_DRIVER = String.raw`
 import ast, json, sys
 code = sys.stdin.read()
 _lab_prepare(code)
+snapshot = _lab_files_snapshot()
 tree = ast.parse(code)
 last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
 ns = {"__name__": "__main__"}
 exec(compile(tree, "<cell>", "exec"), ns)
 if last is not None:
     _lab_last_value = eval(compile(ast.Expression(last.value), "<cell>", "eval"), ns)
-print("\n" + _lab_figures())
+print("\n" + json.dumps({"figures": json.loads(_lab_figures()), "files": json.loads(_lab_saved_files(snapshot))}))
 `;
 
 /**
- * The figures a snippet produces, as the browser panel gets them (figures.ts), and its stdout.
- * plotly/Vega-Lite specs come back parsed.
+ * The figures a snippet produces, as the browser panel gets them (figures.ts), the picture files it
+ * saved, and its stdout. plotly/Vega-Lite specs come back parsed.
  */
 export function runFigures(code: string): {
 	stdout: string;
@@ -115,14 +116,18 @@ export function runFigures(code: string): {
 				figspec?: FigSpec | null;
 		  }
 	)[];
+	files: SavedFile[];
 } {
 	const out = inDatasetDir('figures', (cwd) =>
 		python(cwd, PRELUDE + FIGURE_DRIVER, { input: code, maxBuffer: 64 * 1024 * 1024 })
 	);
-	const cut = out.lastIndexOf('\n[');
-	const figures: Figure[] = JSON.parse(out.slice(cut + 1));
+	const cut = out.lastIndexOf('\n{"figures": ');
+	const { figures, files }: { figures: Figure[]; files: SavedFile[] } = JSON.parse(
+		out.slice(cut + 1)
+	);
 	return {
 		stdout: out.slice(0, cut),
+		files,
 		figures: figures.map((f) => (f.kind === 'png' ? f : { ...f, parsed: JSON.parse(f.spec) }))
 	};
 }

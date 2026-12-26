@@ -5,8 +5,9 @@
 	import { currentLang, t } from '#lib/i18n/index.ts';
 	import type { PythonEditor } from '#lib/editor/codemirror.ts';
 	import { runPython, type RunResult } from './runner.ts';
-	import type { Figure } from './figures.ts';
+	import type { Figure, SavedFile } from './figures.ts';
 	import FigureView from './FigureView.svelte';
+	import SavedFileView from './SavedFileView.svelte';
 
 	hljs.registerLanguage('python', python);
 
@@ -78,7 +79,7 @@
 	type RunState =
 		| { kind: 'idle' }
 		| { kind: 'busy'; status: 'loading' | 'packages' | 'running' }
-		| { kind: 'done'; stdout: string; figures: Figure[] }
+		| { kind: 'done'; stdout: string; figures: Figure[]; files: SavedFile[] }
 		| { kind: 'error'; message: string; stdout: string };
 	let run = $state<RunState>({ kind: 'idle' });
 	const busy = $derived(run.kind === 'busy');
@@ -106,7 +107,12 @@
 					return;
 				}
 				if (message.type === 'result')
-					run = { kind: 'done', stdout: message.stdout, figures: message.figures };
+					run = {
+						kind: 'done',
+						stdout: message.stdout,
+						figures: message.figures,
+						files: message.files
+					};
 				else run = { kind: 'error', message: message.message, stdout: message.stdout };
 				onran?.({ code: ran, result: message });
 			},
@@ -169,7 +175,7 @@
 						<!-- Scrollable code must be keyboard-reachable (WCAG 2.1.1), hence the tabindex. -->
 						<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 						<pre class="stdout" tabindex="0">{run.stdout.trimEnd()}</pre>
-					{:else if run.kind === 'done' && !run.figures.length}
+					{:else if run.kind === 'done' && !run.figures.length && !run.files.length}
 						<p class="status">{t(lang, 'python.noOutput')}</p>
 					{/if}
 					{#if run.kind === 'error'}
@@ -184,6 +190,13 @@
 						{#each run.figures as figure, i (i)}
 							<FigureView {figure} n={i + 1} />
 						{/each}
+						{#if run.kind === 'done' && run.files.length}
+							<h4 class="files">{t(lang, 'python.savedFiles')}</h4>
+							<p class="files-note">{t(lang, 'python.savedFileNote')}</p>
+							{#each run.files as file (file.name)}
+								<SavedFileView {file} />
+							{/each}
+						{/if}
 					{/if}
 				{/if}
 			</div>
@@ -260,6 +273,14 @@
 		margin: 0 0 0.4rem;
 		font-size: 0.85rem;
 		color: var(--ink-2);
+	}
+	.output h4.files {
+		margin-top: 1rem;
+	}
+	.files-note {
+		margin: 0 0 0.4rem;
+		font-size: 0.8rem;
+		color: var(--muted);
 	}
 	.stdout {
 		margin: 0 0 0.75rem;

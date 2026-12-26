@@ -53,6 +53,12 @@ export default {
 		'Drag columns onto x, y, colour and facets, and get the chart plus its code in four libraries.',
 	'home.doctor': 'Broken charts from the observatory: find what misleads, then fix it.',
 	'placeholder.soon': 'This part is still being built. The chapters come first.',
+	'python.savedFiles': 'Saved files',
+	'python.savedFile': '{name} as saved: {size}',
+	'python.savedFileNote':
+		'Each file at its own size, one file pixel per screen pixel; the dashed line is its edge.',
+	'python.download': 'Download',
+	'python.pdfNote': 'PDF: download it to open it.',
 	'python.figureInteractive': 'Chart {n}, interactive ({lib})',
 	'python.figureFailed': 'The {lib} chart could not be drawn. Check your connection and run again.',
 	'gg.alt': '{mark} of {y} against {x}',

@@ -98,7 +98,12 @@ const apis = [
 	'axis.Axis.get_major_formatter',
 	'ticker#MultipleLocator',
 	'ticker#FuncFormatter',
-	'ticker#StrMethodFormatter'
+	'ticker#StrMethodFormatter',
+	'pyplot.savefig',
+	'pyplot.close',
+	'pyplot.imread',
+	'figure.Figure.get_tightbbox',
+	'axes.Axes.get_legend'
 ] as const;
 
 const guides = {
@@ -137,7 +142,8 @@ const guides = {
 	'gallery/style_sheets/style_sheets_reference': { title: 'Style sheets reference' },
 	'users/explain/axes/axes_ticks': { title: 'Axis ticks' },
 	'gallery/ticks/tick-locators': { title: 'Tick locators' },
-	'gallery/ticks/tick-formatters': { title: 'Tick formatters' }
+	'gallery/ticks/tick-formatters': { title: 'Tick formatters' },
+	'users/explain/axes/legend_guide': { title: 'Legend guide' }
 } as const;
 
 export type MatplotlibApi = (typeof apis)[number];

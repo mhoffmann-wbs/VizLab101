@@ -20,7 +20,25 @@ export type Figure = (
 };
 
 /**
- * Defines `_lab_prepare(code)` (call before a run: resets matplotlib's rcParams to its defaults, as a
+ * A picture file the code wrote into the working directory during the run (`fig.savefig("x.png")`),
+ * so the panel can show the file as it is on disk, next to the figure as the panel draws it.
+ */
+export interface SavedFile {
+	name: string;
+	kind: 'png' | 'jpg' | 'svg' | 'pdf';
+	/** Size on disk. */
+	bytes: number;
+	/** The file's bytes, base64; left out above 8 MB. */
+	data?: string;
+	/** A PNG's size in pixels, from its header. */
+	width?: number;
+	height?: number;
+}
+
+/**
+ * Defines `_lab_files_snapshot()` (call before a run) and `_lab_saved_files(snapshot)` (after it: JSON
+ * list of SavedFile for the picture files that are new or changed since the snapshot),
+ * `_lab_prepare(code)` (call before a run: resets matplotlib's rcParams to its defaults, as a
  * fresh kernel has them, so a style one run sets doesn't leak into the next; patches `show()` of the
  * libraries the code uses),
  * `_lab_is_chart(value)` and `_lab_figures()` (call after it: JSON list of Figure). The worker and
@@ -28,6 +46,32 @@ export type Figure = (
  */
 export const FIGURES_PY = String.raw`
 _lab_shown = []
+_LAB_SAVED_KINDS = {".png": "png", ".jpg": "jpg", ".jpeg": "jpg", ".svg": "svg", ".pdf": "pdf"}
+
+def _lab_files_snapshot():
+    import os
+    return {e.name: (e.stat().st_mtime_ns, e.stat().st_size) for e in os.scandir(".") if e.is_file()}
+
+def _lab_saved_files(snapshot):
+    import base64, json, os, struct
+    out = []
+    for e in sorted(os.scandir("."), key=lambda e: e.name):
+        kind = _LAB_SAVED_KINDS.get(os.path.splitext(e.name)[1].lower())
+        if kind is None or not e.is_file():
+            continue
+        st = e.stat()
+        if snapshot.get(e.name) == (st.st_mtime_ns, st.st_size):
+            continue
+        with open(e.name, "rb") as f:
+            data = f.read()
+        saved = {"name": e.name, "kind": kind, "bytes": len(data)}
+        if len(data) <= 8 * 1024 * 1024:
+            saved["data"] = base64.b64encode(data).decode()
+        if kind == "png" and data[:8] == b"\x89PNG\r\n\x1a\n":
+            saved["width"], saved["height"] = struct.unpack(">II", data[16:24])
+        out.append(saved)
+    return json.dumps(out)
+
 _lab_last_value = None
 
 def _lab_prepare(code):
@@ -37,6 +81,10 @@ def _lab_prepare(code):
     # Every run starts from matplotlib's defaults (the backend is kept: rcdefaults leaves it alone).
     import matplotlib
     matplotlib.rcdefaults()
+    # Agg in Pyodide passes the canvas size as floats and matplotlib 3.10 warns on every savefig of
+    # the reader's own: not their problem (the panel's own savefig below silences it too).
+    import warnings
+    warnings.filterwarnings("ignore", message="The [xy] parameter as float was deprecated")
     # A notebook would render these; here show() hands the figure to the panel instead.
     if "plotly" in code:
         import plotly.basedatatypes

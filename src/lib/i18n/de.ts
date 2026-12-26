@@ -57,6 +57,12 @@ export default {
 		'Zieh Spalten auf x, y, Farbe und Facetten und bekomm das Diagramm samt Code in vier Bibliotheken.',
 	'home.doctor': 'Kaputte Diagramme aus der Vogelwarte: Finde, was täuscht, und repariere es.',
 	'placeholder.soon': 'Dieser Teil ist noch im Bau. Zuerst kommen die Kapitel.',
+	'python.savedFiles': 'Gespeicherte Dateien',
+	'python.savedFile': '{name}, wie gespeichert: {size}',
+	'python.savedFileNote':
+		'Jede Datei in ihrer eigenen Größe, ein Dateipixel pro Bildschirmpixel; die gestrichelte Linie ist ihr Rand.',
+	'python.download': 'Herunterladen',
+	'python.pdfNote': 'PDF: Lade sie herunter, um sie zu öffnen.',
 	'python.figureInteractive': 'Diagramm {n}, interaktiv ({lib})',
 	'python.figureFailed':
 		'Das {lib}-Diagramm ließ sich nicht zeichnen. Prüfe deine Verbindung und starte erneut.',
