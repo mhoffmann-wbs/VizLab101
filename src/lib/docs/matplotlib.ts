@@ -92,6 +92,7 @@ const apis = [
 	'collections#Collection.get_offsets',
 	'collections#Collection.get_facecolor',
 	'collections#PathCollection.get_sizes',
+	'collections#Collection.get_paths',
 	'backend_bases#FigureCanvasBase.draw',
 	'axes.Axes.set_xticklabels',
 	'axes.Axes.get_xticklabels',

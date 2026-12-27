@@ -29,6 +29,7 @@ const apis = [
 	'Series.dropna',
 	'Series.unique',
 	'Series.isin',
+	'Series.std',
 	'Series.describe',
 	'Series.mean',
 	'Series.sum',

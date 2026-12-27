@@ -813,7 +813,26 @@ Altair as the main code.
       the snippet unpacks it (`[points] = ax.collections`) instead of indexing. Docs gained pandas
       `DataFrame.drop_duplicates`, `Series.to_numpy`, matplotlib `Collection.get_facecolor`,
       `PathCollection.get_sizes`
-- [ ] `seaborn/regression`
+- [x] `seaborn/regression`: `regplot` of wing against mass for 323 blackcaps, 81 redstarts and 27
+      wheatears (`fits.ts`; 0.42 / 0.32 / 0.44 g per mm, birds spread 1.29 / 1.13 / 1.40 g). You
+      pick the species, `order` 1/2, `ci` 95/None, and two overlays seaborn doesn't draw: 20 refits
+      on resampled birds (what the band is made of) and the 95 % prediction band, dashed; 12 seaborn
+      states. The band says how sure the line is, not where the birds are: ±0.14 / 0.25 / 0.56 g at
+      the mean wing, holding 31 of 323 / 18 of 81 / 11 of 27 birds; the prediction band ±2.54 g
+      holds 308 of 323. Wider at the ends (±0.41 g at the blackcaps' 69 mm) and with `order=2`
+      (wheatears ±1.48 → ±2.57 g at 92 mm). seaborn bootstraps the band (random unless `seed=`), so
+      the lesson draws the t-band (own Student-t quantile and polynomial least squares in fits.ts);
+      the test runs every ci state with seeds 0–4 and requires the bootstrap's median half-width
+      within 15 % of it; for the wheatears with order 2 it swings up to 2× and more at the ends,
+      because one wheatear has a 92 mm wing and a resample leaves it out 36 % of the time (said in
+      the lesson and content). Exact against seaborn in all 12 states: every bird, the 100-point
+      line, the axes (ci=None). Python: `np.polyfit` slope and residual spread per species; three
+      `regplot(scatter=False)` runs of the wheatears on one Axes, each band's range read back with
+      `get_paths` (they differ). TryThis (`seed=0` → three equal bands; `ci=68` → ±0.27 g) pinned.
+      Found on the way: seven lessons (matplotlib chapter, seaborn) passed a changing `code` to
+      PythonPanel without `{#key}`, so the panel kept the first state's code; fixed, and
+      registry.test.ts now fails for an unkeyed lesson panel. Docs gained pandas `Series.std`,
+      matplotlib `Collection.get_paths`
 - [ ] `seaborn/figure-level`
 - [ ] `seaborn/objects-interface`
 - [ ] `interactive/plotly-express`
@@ -962,6 +981,10 @@ Altair as the main code.
   6 levels (robins, fat 0–6: `MaxNLocator` ticks, entries that aren't in the data); `hue_norm` /
   `size_norm` to put fat on a fixed 0–8 scale across species; `style="fat"` (six markers);
   `sns.set_theme()` switching the categorical colours from tab10 to "deep"
+- `seaborn/regression`: `x_estimator=np.mean` (one dot per whole mm with its bar: the birds
+  vanish into 12 means, the line stays the same); `x_jitter` moves the dots, not the fit; `lmplot`
+  with `hue="species"` and `col=`; `truncate=False`; `robust`/`lowess`/`logistic` once statsmodels
+  is in the stack; `residplot` for the residuals against wing
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since
