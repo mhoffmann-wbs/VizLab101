@@ -879,7 +879,28 @@ Altair as the main code.
       its repr; the docs check (`usedMembers`) now also sees a chained call on a line of its own
       (`    .add(…)`). Docs gained seaborn `objects.Plot.add/facet/label/on/plot/scale`, `objects.Dots`,
       `Line`, `Agg`, `PolyFit`, `Jitter`, matplotlib `Line2D#get_xdata/get_ydata`
-- [ ] `interactive/plotly-express`
+- [x] `interactive/plotly-express`: all 4,499 captures in one `px.scatter(x="wing_mm", y="mass_g")`
+      with `color` none/`"age"`/`"species"`/`"fat"` (`figure.ts`). The lesson draws the figure as px
+      builds it, in the template's look (`#e5ecf6` plot area, white grid): one trace per level of a
+      text column, in order of first appearance, colours from the template's 10-colour colorway
+      (spelled as px copies them: `#EF553B`), so the 25 species share colours, two or three each
+      (ROBIN, CHIFF and LESWH all `#636efa`); one `scattergl` trace (over 1,000 rows) with no legend
+      for none; one trace on a plasma `coloraxis` 0–7 with a colour bar for `fat`. The legend's
+      entries are buttons: click hides a trace (`legendonly`), double-click (300 ms, as plotly.js)
+      shows it alone or all again, and the axes fit the visible birds. Hover labels come from the
+      trace's `hovertemplate` (`species=ROBIN<br>wing_mm=73<br>mass_g=192`, without colour only wing
+      and mass). The story: the 192 g bird is a robin (median 18.2 g), and with ROBIN hidden the top
+      is a 131 g reed warbler (12.0 g); WILWA alone shows the swapped bird at 8.2 mm, 63 g. The test
+      runs all four choices in .venv: every trace's name, order, type, x and y, colour, showlegend,
+      legendgroup and hovertemplate, the legend title, the coloraxis. Python: `fig.data` printed
+      per trace; a `go.Figure` loop over `groupby("species", sort=False)` with `go.Scattergl` and the
+      template's colorway, `fig.data == px_fig.data` → True. TryThis (`qualitative.Alphabet` → 25
+      colours; `render_mode="svg"` → 25 `scatter`; `update_traces(visible="legendonly", selector=…)` → ROBIN alone
+      hidden) pinned. Checked in the browser with
+      plotly.js 4.4 (not in CI, it needs a DOM): a legend click sets ROBIN `legendonly` and the y
+      range goes from −8.5–205 to −4.1–140; a double-click on WILWA leaves it alone on 4.1–77 mm.
+      The lesson's own autorange (5 % + marker radius) is rougher and stated nowhere. Docs gained
+      plotly `graph_objects.Scattergl`, `Figure.add_trace` and the guides `legend`, `performance`
 - [ ] `interactive/hover-and-tooltips`
 - [ ] `interactive/plotly-facets-animation`
 - [ ] `interactive/altair-selections`
@@ -1038,6 +1059,11 @@ Altair as the main code.
   `seed=`); `.scale(color=…)` with a palette and `.scale(x="log")` for the recoveries; `.pair()`
   instead of `pairplot`; `.theme()` and `so.Plot.config.theme` to switch the grey look off;
   `.layout(size=…)` and `.save()`; `so.Dot()` against `so.Dots()` on the 116 hidden birds
+- `interactive/plotly-express`: `category_orders` (species alphabetical, ages adult first);
+  `color="strategy"` after a merge with `species.csv` (3 traces, no repeats); `symbol=` on a second
+  column (traces per combination: 25 × 2); `px.histogram(color=…)` stacks by default
+  (`barmode="relative"`); `legendgroup` shared by two traces so one click hides both;
+  `fig.to_json()` and its size with 4,499 points as base64 `bdata`
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since

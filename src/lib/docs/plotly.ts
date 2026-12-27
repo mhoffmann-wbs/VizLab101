@@ -21,7 +21,9 @@ const apis = [
 	'graph_objects.Figure#update_yaxes',
 	'graph_objects.Figure#update_traces',
 	'graph_objects.Figure#add_annotation',
-	'graph_objects.Figure#add_scatter'
+	'graph_objects.Figure#add_scatter',
+	'graph_objects.Figure#add_trace',
+	'graph_objects.Scattergl'
 ] as const;
 
 const guides = {
@@ -35,6 +37,8 @@ const guides = {
 	'marker-style': { title: 'Styling Markers in Python' },
 	'log-plot': { title: 'Log Plots in Python' },
 	histograms: { title: 'Histograms in Python' },
+	legend: { title: 'Legends in Python' },
+	performance: { title: 'High Performance Visualization in Python' },
 	'wind-rose-charts': { title: 'Wind Rose and Polar Bar Charts in Python' }
 } as const;
 
