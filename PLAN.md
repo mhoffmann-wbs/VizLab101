@@ -833,7 +833,29 @@ Altair as the main code.
       PythonPanel without `{#key}`, so the panel kept the first state's code; fixed, and
       registry.test.ts now fails for an unkeyed lesson panel. Docs gained pandas `Series.std`,
       matplotlib `Collection.get_paths`
-- [ ] `seaborn/figure-level`
+- [x] `seaborn/figure-level`: `relplot` of wing against mass for the 323 blackcaps (`grid.ts`), with
+      `col` none/`sex`/`month`, `row` none/`age`, `col_wrap` none/3/4, `height` 2.5/3.5/5, `aspect`
+      1/1.5; 108 states. The lesson draws the figure to scale (SVG in points, 72 per inch: fonts and
+      markers shrink as the PNG does on a page) with a size readout in inches and pixels at 100 dpi.
+      seaborn's rules: the figure is `ncol·height·aspect × nrow·height`, no figsize; facets in order
+      of first appearance for text (M before F: the first blackcap is a male; adult before
+      first-year), sorted for numbers, only values that occur (8 months, no July; 4 months with one
+      bird); `col_wrap=k` → k columns whatever n (2 sexes with `col_wrap=3`: 15 in with an empty
+      slot), `g.axes` flat; `col="month"` at the defaults 40 × 5 in, 60 in with `aspect=1.5`;
+      `row="age"` × month: 16 panels, 4 empty; tick and axis labels on the outer panels only (x on
+      every panel with nothing below); `col_wrap` with `row` → `Cannot use row and col_wrap
+      together`, without `col` → `Number of rows must be a positive integer, not 0` (shown in place
+      of the figure). The test runs all 108 states in .venv: errors, `g.axes` shape, figure size,
+      titles (`age = adult | sex = M`), every bird per panel, which panels show tick and axis
+      labels, shared limits and the ticks (AutoLocator nbins from a fitted tight_layout margin, also
+      what the lesson draws with). Python: `relplot(col="sex", hue="fat")` → `FacetGrid (1, 2)`,
+      10.59 in (the legend adds 0.59), `set_titles`, `set_axis_labels`; `pairplot(blackcaps)` takes
+      every numeric column: `capture_id`, `wing_mm`, `mass_g`, `fat` and the bool `recapture`
+      (5 × 5 on 12.5 in). Also pinned: `ax=` → a warning and a figure of its own, the Axes left
+      empty; the `kind=` table (relplot 2, displot 3, catplot 5). TryThis (`col_order=["F", "M"]`;
+      no hue → 10 × 5, `lmplot` → same grid; `pairplot(vars=…, corner=True)` → 3 × 3 on 7.5 in,
+      6 panels) pinned. Docs gained seaborn `FacetGrid.set_titles`, `FacetGrid.set_axis_labels` and
+      the guide `tutorial/axis_grids`
 - [ ] `seaborn/objects-interface`
 - [ ] `interactive/plotly-express`
 - [ ] `interactive/hover-and-tooltips`
@@ -985,6 +1007,10 @@ Altair as the main code.
   vanish into 12 means, the line stays the same); `x_jitter` moves the dots, not the fit; `lmplot`
   with `hue="species"` and `col=`; `truncate=False`; `robust`/`lowess`/`logistic` once statsmodels
   is in the stack; `residplot` for the residuals against wing
+- `seaborn/figure-level`: `displot(kind="kde", col="month", col_wrap=4)` of the mass with the
+  four one-bird months (a KDE of one bird); `margin_titles=True` with row and col; `FacetGrid` +
+  `map_dataframe` for a function without a figure-level partner; `pairplot(hue="age")`, where the
+  diagonal becomes KDEs
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since

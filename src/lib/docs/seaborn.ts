@@ -27,6 +27,8 @@ const apis = [
 	'heatmap',
 	'FacetGrid',
 	'FacetGrid.set_ylabels',
+	'FacetGrid.set_titles',
+	'FacetGrid.set_axis_labels',
 	'set_theme',
 	'color_palette',
 	'objects.Plot'
@@ -38,6 +40,7 @@ const guides = {
 	'tutorial/categorical': { title: 'Visualizing categorical data' },
 	'tutorial/relational': { title: 'Visualizing statistical relationships' },
 	'tutorial/regression': { title: 'Estimating regression fits' },
+	'tutorial/axis_grids': { title: 'Building structured multi-plot grids' },
 	'tutorial/color_palettes': { title: 'Choosing color palettes' },
 	'tutorial/objects_interface': { title: 'The seaborn.objects interface' }
 } as const;
