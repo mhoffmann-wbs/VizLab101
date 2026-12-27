@@ -87,6 +87,8 @@ const apis = [
 	'artist.Artist.get_visible',
 	'lines.Line2D#get_color',
 	'lines.Line2D#get_linewidth',
+	'lines.Line2D#get_xdata',
+	'lines.Line2D#get_ydata',
 	'text#Text.get_fontsize',
 	'text#Text.get_text',
 	'collections#Collection.get_offsets',

@@ -31,7 +31,18 @@ const apis = [
 	'FacetGrid.set_axis_labels',
 	'set_theme',
 	'color_palette',
-	'objects.Plot'
+	'objects.Plot',
+	'objects.Plot.add',
+	'objects.Plot.facet',
+	'objects.Plot.label',
+	'objects.Plot.on',
+	'objects.Plot.plot',
+	'objects.Plot.scale',
+	'objects.Dots',
+	'objects.Line',
+	'objects.Agg',
+	'objects.PolyFit',
+	'objects.Jitter'
 ] as const;
 
 const guides = {

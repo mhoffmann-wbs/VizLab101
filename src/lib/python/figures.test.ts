@@ -27,6 +27,18 @@ describe.skipIf(!hasVenvPython())('figures from each library', () => {
 		expect(figures.map((f) => f.kind)).toEqual(['png']);
 	});
 
+	it('seaborn.objects: a Plot the cell ends with, p.show() and a Plotter, each one PNG', () => {
+		const so = `${DATA}import seaborn.objects as so\np = so.Plot(birds, x="wing_mm", y="mass_g").add(so.Dot())\n`;
+		for (const end of ['p', 'p.show()', 'p.plot()', 'p.plot(pyplot=True)']) {
+			const { figures } = runFigures(so + end);
+			expect(
+				figures.map((f) => f.kind),
+				end
+			).toEqual(['png']);
+		}
+		expect(runFigures(so).figures).toEqual([]);
+	});
+
 	it('plotly: the figure the cell ends with, as plotly.js JSON', () => {
 		const { figures } = runFigures(
 			`${DATA}import plotly.express as px\npx.scatter(birds, x="wing_mm", y="mass_g", color="species")`

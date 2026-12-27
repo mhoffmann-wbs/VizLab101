@@ -175,7 +175,7 @@ def _lab_cell_run(code, ns, display):
         value = eval(compile(_lab_ast.Expression(last.value), "<cell>", "eval"), ns)
         # A chart the cell ends with is drawn (figures.ts), not printed.
         globals()["_lab_last_value"] = value
-        if display and value is not None and not _lab_is_chart(value):
+        if display and value is not None and not _lab_is_chart(value) and not _lab_so_kind(value):
             print(repr(value))
     out_vars = {}
     for n in assigned:

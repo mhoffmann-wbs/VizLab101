@@ -71,13 +71,14 @@ const FILE_METHODS = new Set(['read', 'readlines', 'write', 'close']);
 
 /**
  * Functions and methods a Python snippet calls: `sns.histplot(…)` → histplot, `ax.set_title(…)` →
- * set_title, `.mark_bar()` → mark_bar, `df.loc[…]` → loc. The registry test requires a doc link that
+ * set_title, `.mark_bar()` → mark_bar (also on a line of its own), `df.loc[…]` → loc. The registry test requires a doc link that
  * covers each of them.
  */
 export function usedMembers(code: string): string[] {
 	const found = new Set<string>();
 	const code1 = code.replace(/#.*$/gm, '').replace(/(['"])(?:\\.|(?!\1).)*\1/g, '""');
-	for (const m of code1.matchAll(/(\w+|\]|\))\.([A-Za-z_]\w*)\s*[([]/g))
+	// A chained call may start its own line: `)\n    .add(…)`.
+	for (const m of code1.matchAll(/(\w+|\]|\)\s*)\.([A-Za-z_]\w*)\s*[([]/g))
 		if (!NOT_TAUGHT.has(m[1]) && !FILE_METHODS.has(m[2])) found.add(m[2]);
 	return [...found].sort();
 }

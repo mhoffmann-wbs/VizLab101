@@ -4,6 +4,10 @@
 // - matplotlib (and seaborn, which draws with it): every open figure as a PNG, then closed.
 // - plotly: a Figure passed to `fig.show()`, or the value the cell ends with, as the figure's JSON.
 // - Altair: a chart passed to `chart.show()`, or the value the cell ends with, as its Vega-Lite spec.
+// - seaborn.objects: a `so.Plot` the cell ends with is drawn as a notebook's `_repr_png_` draws it
+//   (`p.plot()`, off pyplot: the legend goes outside the axes) and comes back as a PNG like any
+//   matplotlib figure, and so does the Plotter `p.plot()` returns. `p.show()` draws through pyplot,
+//   where seaborn puts the legend inside the axes' right edge; it comes back as it is.
 // A notebook shows the same: a figure the cell ends with is displayed, and so is one you `show()`.
 
 import type { FigSpec } from './figspec.ts';
@@ -104,6 +108,13 @@ def _lab_chart_kind(value):
 def _lab_is_chart(value):
     return _lab_chart_kind(value) is not None
 
+def _lab_so_kind(value):
+    # seaborn.objects: "Plot" (a spec, not drawn yet) or "Plotter" (drawn, the figure off pyplot).
+    t = type(value)
+    if t.__module__.startswith("seaborn._core.") and t.__name__ in ("Plot", "Plotter"):
+        return t.__name__
+    return None
+
 def _lab_no_nan(value):
     # Altair 6 with pandas 3 leaves a missing value in a string column as float NaN in the
     # inline data, and NaN is not JSON: turn every NaN/inf into null, as Altair does for numbers.
@@ -135,17 +146,25 @@ def _lab_figspec_or_none(obj):
 def _lab_figures():
     import base64, io, json, sys, warnings
     out = []
+    figs = []
     if "matplotlib.pyplot" in sys.modules:
         plt = sys.modules["matplotlib.pyplot"]
-        for num in plt.get_fignums():
-            spec = _lab_figspec_or_none(plt.figure(num))
-            buffer = io.BytesIO()
-            # Agg in Pyodide warns about fractional sizes: not the reader's problem.
-            with warnings.catch_warnings():
-                warnings.simplefilter("ignore")
-                plt.figure(num).savefig(buffer, format="png", dpi=110, bbox_inches="tight")
-            out.append({"kind": "png", "data": base64.b64encode(buffer.getvalue()).decode(), "figspec": spec})
-        plt.close("all")
+        figs = [plt.figure(num) for num in plt.get_fignums()]
+    so_kind = _lab_so_kind(_lab_last_value)
+    if so_kind == "Plot":
+        figs.append(_lab_last_value.plot()._figure)
+    elif so_kind == "Plotter" and not any(f is _lab_last_value._figure for f in figs):
+        figs.append(_lab_last_value._figure)
+    for fig in figs:
+        spec = _lab_figspec_or_none(fig)
+        buffer = io.BytesIO()
+        # Agg in Pyodide warns about fractional sizes: not the reader's problem.
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            fig.savefig(buffer, format="png", dpi=110, bbox_inches="tight")
+        out.append({"kind": "png", "data": base64.b64encode(buffer.getvalue()).decode(), "figspec": spec})
+    if "matplotlib.pyplot" in sys.modules:
+        sys.modules["matplotlib.pyplot"].close("all")
     charts = list(_lab_shown)
     if _lab_is_chart(_lab_last_value) and not any(c is _lab_last_value for c in charts):
         charts.append(_lab_last_value)

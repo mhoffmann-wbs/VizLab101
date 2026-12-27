@@ -843,8 +843,7 @@ Altair as the main code.
       bird); `col_wrap=k` → k columns whatever n (2 sexes with `col_wrap=3`: 15 in with an empty
       slot), `g.axes` flat; `col="month"` at the defaults 40 × 5 in, 60 in with `aspect=1.5`;
       `row="age"` × month: 16 panels, 4 empty; tick and axis labels on the outer panels only (x on
-      every panel with nothing below); `col_wrap` with `row` → `Cannot use row and col_wrap
-      together`, without `col` → `Number of rows must be a positive integer, not 0` (shown in place
+      every panel with nothing below); `col_wrap` with `row` → "Cannot use row and col_wrap together", without `col` → `Number of rows must be a positive integer, not 0` (shown in place
       of the figure). The test runs all 108 states in .venv: errors, `g.axes` shape, figure size,
       titles (`age = adult | sex = M`), every bird per panel, which panels show tick and axis
       labels, shared limits and the ticks (AutoLocator nbins from a fitted tight_layout margin, also
@@ -856,7 +855,30 @@ Altair as the main code.
       no hue → 10 × 5, `lmplot` → same grid; `pairplot(vars=…, corner=True)` → 3 × 3 on 7.5 in,
       6 panels) pinned. Docs gained seaborn `FacetGrid.set_titles`, `FacetGrid.set_axis_labels` and
       the guide `tutorial/axis_grids`
-- [ ] `seaborn/objects-interface`
+- [x] `seaborn/objects-interface`: `so.Plot(blackcaps, x="wing_mm", y="mass_g")` built layer by layer
+      (`objects.ts`): points none/`so.Dots()`/`+ so.Jitter()`/`+ so.Jitter(x=.5)`, a Line through
+      `so.Agg()` off/on, a Line through `so.PolyFit()` none/order 2/`order=1`, and `color="sex"` none /
+      in `Plot()` / in the Dots layer; 66 states (colour in a Dots layer needs one). A table lists
+      Plot() and each layer with mark, stat, move, colour (inherited or own) and the rows it hands to
+      its mark; the figure is drawn to scale in seaborn.objects' own theme (grey `#eaeaf2` Axes,
+      white grid, Dots as faint rings, 6.4 × 4.8 in, legend outside). Findings: wings are whole mm,
+      so 323 birds sit in 12 columns and 116 sit exactly on another (up to 8 on one spot);
+      `Jitter()` moves by ±0.08 mm only (0.2 × the 0.8 width), `x=.5` by ±0.25, random unless
+      `seed=`; `PolyFit()` fits order 2 by default (17.59 → 22.30 g); colour in Plot() runs every stat
+      per sex: the means per wing agree (75 mm: M 19.66, F 19.72 g), males are heavier overall only by
+      their longer wings, and the females' parabola stops at 78 mm and bends up to 21.97 g; colour in
+      the Dots layer leaves the lines on all birds, drawn in C0, the males' blue; no layer → axes
+      0–1; without dots the y axis fits the lines (15.47–22.68 g). The test runs all 66 states in
+      .venv: every dot's place and colour, the jitter's spread, every line's points and colour per
+      group, limits, ticks, the legend, the Axes' box (tight_layout moves it in four states: pinned)
+      and the theme. Python: a Plot is a value (`dots is base` → False), `.facet(col="sex")` +
+      `.label`; `.on(ax).plot()` into `plt.subplots` Axes keeps matplotlib's white look, mean mass per
+      fat score 17.92 → 22.08 g. TryThis (`seed=0` → same offsets twice; `Agg("median")` within
+      0.4 g; `.facet(col="age", row="sex")` → 4 panels `adult | M` …) pinned. On the way: the panel
+      now draws a `so.Plot` the cell ends with (and a Plotter) as a notebook does, without printing
+      its repr; the docs check (`usedMembers`) now also sees a chained call on a line of its own
+      (`    .add(…)`). Docs gained seaborn `objects.Plot.add/facet/label/on/plot/scale`, `objects.Dots`,
+      `Line`, `Agg`, `PolyFit`, `Jitter`, matplotlib `Line2D#get_xdata/get_ydata`
 - [ ] `interactive/plotly-express`
 - [ ] `interactive/hover-and-tooltips`
 - [ ] `interactive/plotly-facets-animation`
@@ -1011,6 +1033,11 @@ Altair as the main code.
   four one-bird months (a KDE of one bird); `margin_titles=True` with row and col; `FacetGrid` +
   `map_dataframe` for a function without a figure-level partner; `pairplot(hue="age")`, where the
   diagonal becomes KDEs
+- `seaborn/objects-interface`: `so.Bar()` + `so.Hist()` and `so.Dodge()` / `so.Stack()` for the
+  captures per month by strategy; `so.Band()` + `so.Est()` (mean with its interval, bootstrapped,
+  `seed=`); `.scale(color=…)` with a palette and `.scale(x="log")` for the recoveries; `.pair()`
+  instead of `pairplot`; `.theme()` and `so.Plot.config.theme` to switch the grey look off;
+  `.layout(size=…)` and `.save()`; `so.Dot()` against `so.Dots()` on the 116 hidden birds
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since

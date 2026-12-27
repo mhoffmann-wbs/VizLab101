@@ -5,7 +5,7 @@ import { hasVenvPython, runCells } from './testing.ts';
 describe.skipIf(!hasVenvPython())('_lab_run', () => {
 	const make =
 		'import pandas as pd\nbirds = pd.DataFrame({"species": ["robin", "wren", "robin"], "wing_mm": [74.0, 48.5, 76.0]})\n';
-	const [plain, error, syntax, display, shared, chart] = runCells([
+	const [plain, error, syntax, display, shared, chart, soPlot] = runCells([
 		{ code: `${make}long = birds[birds["wing_mm"] > 70]\nlong.shape`, scope: 'a', fresh: true },
 		{ code: `${make}x = 1\nbirds["nope"]`, scope: 'c', fresh: true },
 		{ code: 'birds[', scope: 'c' },
@@ -14,6 +14,12 @@ describe.skipIf(!hasVenvPython())('_lab_run', () => {
 		{
 			code: `${make}import altair as alt\nalt.Chart(birds).mark_bar().encode(x="species", y="count()")`,
 			scope: 'e',
+			fresh: true,
+			display: true
+		},
+		{
+			code: `${make}import seaborn.objects as so\nso.Plot(birds, x="wing_mm", y="wing_mm").add(so.Dot())`,
+			scope: 'f',
 			fresh: true,
 			display: true
 		}
@@ -39,6 +45,7 @@ describe.skipIf(!hasVenvPython())('_lab_run', () => {
 
 	it('draws a chart the cell ends with instead of printing its repr', () => {
 		expect(chart).toMatchObject({ ok: true, stdout: '' });
+		expect(soPlot).toMatchObject({ ok: true, stdout: '' });
 	});
 
 	it("shows only the cell's frames in a traceback, with the source line", () => {
