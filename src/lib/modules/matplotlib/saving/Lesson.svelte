@@ -372,7 +372,9 @@
 		</dd>
 	</dl>
 
-	<PythonPanel code={code(layout, dpi, format)} label={s.code} />
+	{#key code(layout, dpi, format)}
+		<PythonPanel code={code(layout, dpi, format)} label={s.code} />
+	{/key}
 </div>
 
 <style>

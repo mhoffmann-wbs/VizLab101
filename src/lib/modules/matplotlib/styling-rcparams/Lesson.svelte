@@ -479,7 +479,9 @@
 		</table>
 	</div>
 
-	<PythonPanel code={code(style, mine === 'on', when)} label={s.code} />
+	{#key code(style, mine === 'on', when)}
+		<PythonPanel code={code(style, mine === 'on', when)} label={s.code} />
+	{/key}
 </div>
 
 <style>

@@ -13,6 +13,11 @@ const contentSources = import.meta.glob<string>('./*/*/content.*.md', {
 	query: '?raw',
 	import: 'default'
 });
+const lessonSources = import.meta.glob<string>('./*/*/Lesson.svelte', {
+	eager: true,
+	query: '?raw',
+	import: 'default'
+});
 function strings(value: unknown): string[] {
 	if (typeof value === 'string') return [value];
 	if (typeof value === 'function') return [];
@@ -61,5 +66,24 @@ describe('module registry', () => {
 				.map((line) => `${path}: ${line}`)
 		);
 		expect(bad).toEqual([]);
+	});
+
+	it('keys every lesson panel whose code changes, so the panel shows the code of the current state', () => {
+		// PythonPanel copies its code once (the reader may edit it); a new state needs a new panel.
+		const unkeyed: string[] = [];
+		for (const [path, src] of Object.entries(lessonSources)) {
+			const lines = src.split('\n');
+			lines.forEach((line, i) => {
+				const m = line.match(/<PythonPanel\s+(?:code=\{([^}]+)\}|\{code\})/);
+				if (!m) return;
+				const prev =
+					lines
+						.slice(0, i)
+						.reverse()
+						.find((l) => l.trim()) ?? '';
+				if (!prev.trim().startsWith('{#key')) unkeyed.push(`${path}:${i + 1}`);
+			});
+		}
+		expect(unkeyed, 'PythonPanel outside {#key …}').toEqual([]);
 	});
 });

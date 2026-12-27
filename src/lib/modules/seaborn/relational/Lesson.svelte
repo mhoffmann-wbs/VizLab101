@@ -316,7 +316,9 @@
 		</div>
 	{/if}
 
-	<PythonPanel code={code(st)} label={s.code} />
+	{#key code(st)}
+		<PythonPanel code={code(st)} label={s.code} />
+	{/key}
 </div>
 
 <style>
