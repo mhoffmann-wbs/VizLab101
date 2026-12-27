@@ -792,7 +792,27 @@ Altair as the main code.
       (`set_xticks(labels=)`). TryThis (`size=3` → 4 birds on an edge; `whis=(0, 100)` → no fliers)
       pinned. Docs gained seaborn `swarmplot`, pandas `SeriesGroupBy.agg`, `Series.items`,
       matplotlib `Collection.get_offsets`, `FigureCanvasBase.draw`
-- [ ] `seaborn/relational`
+- [x] `seaborn/relational`: `scatterplot` of wing against mass of the 323 blackcaps (`blackcaps.ts`;
+      wings 69–80 mm, masses 15.8–23.8 g; mass goes with wing, r 0.54, and fat, 0.70; wing and fat
+      0.01), with `fat` / `sex` / `age` (or none) on `hue` and `size`, `sex` / `age` on `style`; 48
+      states. seaborn's rule: a number (fat, int64) is a range, sorted; a text column a list, in
+      order of first appearance (the first blackcap is an adult male: M, adult first). `hue="fat"`:
+      the "ch:" cubehelix colormap light → dark, fat 0 `#edd1cb` at 1.44:1 on white (54 birds nearly
+      gone). `size="fat"`: 18 → 72 pt² linear from the smallest to the largest value, not from 0
+      (fat 5 four times fat 0). `size` on a category: 72 for the first level, 18 for the last, so the
+      males (and adults) look four times as big. `style`: "o", "X". Three different columns: 24
+      combinations, 13 legend entries. The lesson draws the white Axes, markers sized in points like
+      matplotlib, a legend as seaborn builds it (one column: its name as title; more: names as
+      entries; size/style entries in `".2"` grey once hue is in use), a table of every level's
+      colour (with contrast), area or marker. The test runs all 48 states in .venv: every point's
+      position, colour, area and marker, legend title, texts and every handle; axes 68.45–80.55 /
+      15.4–24.2. Python: the colour and area per fat score read back (`get_facecolor`,
+      `get_sizes`); then `palette="ch:light=.55"` (fat 0 `#b77495`, 3.53:1) + `style="sex"`.
+      TryThis (`sizes=(20, 200)` → 20–200 pt²; `size_order=["F", "M"]` → females 72;
+      `palette="viridis"` → fat 5 `#fde725`, 1.26:1) pinned. `ax.collections` has no docs page, so
+      the snippet unpacks it (`[points] = ax.collections`) instead of indexing. Docs gained pandas
+      `DataFrame.drop_duplicates`, `Series.to_numpy`, matplotlib `Collection.get_facecolor`,
+      `PathCollection.get_sizes`
 - [ ] `seaborn/regression`
 - [ ] `seaborn/figure-level`
 - [ ] `seaborn/objects-interface`
@@ -937,6 +957,11 @@ Altair as the main code.
 - `seaborn/categorical`: `hue=` inside the classes (age: adults and first-years side by side,
   `dodge`), `split=True` violins; `inner="quart"` / `"stick"`; `boxenplot` for the 4,499 birds;
   `pointplot` and `barplot` with their error bars (mean ± what?); `native_scale=True` for a numeric x
+- `seaborn/relational`: `lineplot` with `hue`/`style` (dashes) on the captures per day of the three
+  strategies, and its default mean ± 95 % CI band; the brief legend of a numeric hue with more than
+  6 levels (robins, fat 0–6: `MaxNLocator` ticks, entries that aren't in the data); `hue_norm` /
+  `size_norm` to put fat on a fixed 0–8 scale across species; `style="fat"` (six markers);
+  `sns.set_theme()` switching the categorical colours from tab10 to "deep"
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since

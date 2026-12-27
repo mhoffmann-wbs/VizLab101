@@ -90,6 +90,8 @@ const apis = [
 	'text#Text.get_fontsize',
 	'text#Text.get_text',
 	'collections#Collection.get_offsets',
+	'collections#Collection.get_facecolor',
+	'collections#PathCollection.get_sizes',
 	'backend_bases#FigureCanvasBase.draw',
 	'axes.Axes.set_xticklabels',
 	'axes.Axes.get_xticklabels',
