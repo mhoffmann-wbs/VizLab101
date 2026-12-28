@@ -901,7 +901,29 @@ Altair as the main code.
       range goes from −8.5–205 to −4.1–140; a double-click on WILWA leaves it alone on 4.1–77 mm.
       The lesson's own autorange (5 % + marker radius) is rougher and stated nowhere. Docs gained
       plotly `graph_objects.Scattergl`, `Figure.add_trace` and the guides `legend`, `performance`
-- [ ] `interactive/hover-and-tooltips`
+- [x] `interactive/hover-and-tooltips`: all 4,499 captures in one `px.scatter` without colour
+      (`hover.ts`), with `hover_name` none/`"species"` and `hover_data` any of `ring`, `caught_at`,
+      `ringer` in the order you add them (32 states). The lesson draws the label plotly.js shows:
+      the trace's hovertemplate filled in for the nearest point (bold `hovertext` and an empty line
+      for `hover_name`, one `col=%{customdata[i]}` line per `hover_data` column, in the list's
+      order). The story: the five planted errors (192 g robin, 131 g reed warbler, 126 g lesser
+      whitethroat, 63 g yellow-browed warbler, the swapped willow warbler at 8.2 mm; every other
+      bird under 100 mm wing ≤ 30.7 g) show only wing and mass by default; with ring and time each
+      label points at one entry (none of the five shares its minute; up to 7 birds do elsewhere);
+      with ringer: three ringers (AK, LT, AK, EB, LT), not one person's habit. A table lists the
+      five with the label each would show, and its buttons pin the label (keyboard, no pointer).
+      The test runs all 32 states in one .venv run: one `scattergl` trace in `#636efa`,
+      `hovermode="closest"`, hovertemplate, customdata and hovertext of the five. Python:
+      `custom_data` carries the columns without a line (the template still names species, wing,
+      mass), then `update_traces(hovertemplate=…)` with `%{y:.1f}`; Altair has no tooltip until
+      `tooltip=[…]` (six fields, nominal but wing/mass). TryThis (no tooltip line → none;
+      `mark_circle(tooltip=True)` → the encoded x and y only; `alt.Tooltip(…, format=".1f")`
+      with a title; `hover_data={"wing_mm": False, "ring": True}` → `ROBIN`, `mass_g`, `ring`)
+      pinned, the Altair ones also as the tooltip signal Vega-Lite compiles. Checked in
+      the browser: plotly.js shows the lesson's label line for line and `73 mm, 192.0 g` for the
+      own template; vega-embed's tooltip lists the six fields for the robin. Docs gained Altair
+      `channels/Tooltip`, the guide `marks/circle` (`mark_circle`); plotly's `figure-structure`
+      now covers `data`, `hover-text-and-formatting` covers `customdata`
 - [ ] `interactive/plotly-facets-animation`
 - [ ] `interactive/altair-selections`
 - [ ] `interactive/when-interactive-helps`
@@ -1064,6 +1086,11 @@ Altair as the main code.
   column (traces per combination: 25 × 2); `px.histogram(color=…)` stacks by default
   (`barmode="relative"`); `legendgroup` shared by two traces so one click hides both;
   `fig.to_json()` and its size with 4,499 points as base64 `bdata`
+- `interactive/hover-and-tooltips`: `hovermode="x unified"` on the captures per day by strategy
+  (one label for every trace at a date); `hoverlabel` (bgcolor, font, `namelength`); dates in a
+  hovertemplate (`%{customdata[1]|%d %b %H:%M}` after `parse_dates`, and Altair's
+  `alt.Tooltip("caught_at:T", format=…)` with its time-zone question); `hover_data` as a dict with
+  a format (`"mass_g": ":.1f"`); `fig.update_layout(hovermode=False)`
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since
