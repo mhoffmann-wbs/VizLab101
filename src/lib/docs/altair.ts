@@ -20,6 +20,11 @@ const apis = [
 	'core/Scale',
 	'core/BinParams',
 	'api/selection_interval',
+	'api/selection_point',
+	'api/when',
+	'api/layer',
+	'core/DateTime',
+	'toplevel/VConcatChart',
 	'api/condition',
 	'api/value'
 ] as const;
@@ -45,7 +50,12 @@ const guides = {
 	compound_charts: { title: 'Layered & Multi-View Charts' },
 	scale_resolve: { title: 'Scale & Guide Resolution', covers: ['resolve_scale'] },
 	internals: { title: 'Altair Internals', covers: ['to_dict'] },
-	'interactions/index': { title: 'Interactive Charts', covers: ['add_params'] }
+	'interactions/index': { title: 'Interactive Charts', covers: ['add_params'] },
+	'interactions/parameters': {
+		title: 'Parameters, Conditions, & Filters',
+		covers: ['then', 'otherwise']
+	},
+	'interactions/bindings_widgets': { title: 'Bindings & Widgets', covers: ['interactive'] }
 } as const;
 
 export type AltairApi = (typeof apis)[number];

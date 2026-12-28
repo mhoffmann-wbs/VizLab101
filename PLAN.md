@@ -947,7 +947,32 @@ Altair as the main code.
       `frames` were lost and play did nothing; it now passes the figure with its frames. Docs
       gained pandas `DataFrame.merge`, `MultiIndex.from_product`/`to_frame`, the plotly guide
       `animations`
-- [ ] `interactive/altair-selections`
+- [x] `interactive/altair-selections`: linked brushing on all 4,499 captures (`brush.ts`): above,
+      the captures per day (`mark_bar` over `yearmonthdate(caught_at)`, 238 days, 286 on
+      14 October) with `alt.selection_interval(name="brush", encodings=["x"])`; below, wing against
+      mass, linked three ways: colour (`alt.when(brush).then(…).otherwise(…)`), on top
+      (`alt.layer` of a grey base and the same chart with `transform_filter(brush)`) and filter
+      (`transform_filter` alone, the axes refit as Vega-Lite's zero + nice scale). Brush by drag
+      (snapped to days; a click clears, as in Vega) or buttons: none / May (472 birds, 7 with a wing
+      over 100 mm) / August (685, one, and the swapped 8.2 mm willow warbler; filtered axes
+      0–110 × 0–65) / October (1,394, 456 thrushes) / 14 October (286, 89). The lesson's code puts
+      the brush in as the selection's `value` (`alt.DateTime`, to noon of the last day). The test
+      renders all 15 states headless with Vega: every point's fill in drawing order, the bars, the
+      scales. Found on the way: Vega tests a timeUnit brush on the start of each day, both ends
+      included, so a day counts when the brush covers the left edge of its bar (noon 14 → noon
+      15 October: 157 birds, 15 October only; midnight to midnight: 443); with the colour condition
+      Vega draws in row order, so May's blue birds lie under later grey ones (hence the layer); a
+      conditional `order` value doesn't change that order; a layered bar chart of species with
+      `sort="-x"` on one layer loses its sort (on both: sorted by the sum of the layers), so the
+      second view is the scatter, not species bars. Python: the selection, the colour condition
+      and the filter printed from `to_dict()`. TryThis (`empty=False` → all grey / empty scatter;
+      `selection_point` on x → a click on 14 October gives 286, shift-click toggles;
+      `.interactive()` → a second param bound to the scales) pinned headless. Checked in vega-embed
+      in the browser: the layered chart as drawn, and real drags on the days chart (inside
+      14 October short of its start: 0; over its start: 286; over both starts: 443). Docs gained
+      Altair `api/selection_point`, `api/when`, `api/layer`, `core/DateTime`,
+      `toplevel/VConcatChart`, the guides `interactions/parameters` (covers `then`, `otherwise`) and
+      `interactions/bindings_widgets` (covers `interactive`)
 - [ ] `interactive/when-interactive-helps`
 
 ### Phase 5 – Chart builder sandbox (+ Python scratchpad)
