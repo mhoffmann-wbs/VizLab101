@@ -34,6 +34,7 @@ const guides = {
 		covers: ['customdata']
 	},
 	'facet-plots': { title: 'Facet and Trellis Plots in Python' },
+	animations: { title: 'Intro to Animations in Python' },
 	'discrete-color': { title: 'Discrete Colors in Python' },
 	colorscales: { title: 'Continuous Color Scales and Color Bars in Python' },
 	'horizontal-bar-charts': { title: 'Horizontal Bar Charts in Python' },

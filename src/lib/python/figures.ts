@@ -14,7 +14,7 @@ import type { FigSpec } from './figspec.ts';
 
 export type Figure = (
 	| { kind: 'png'; data: string }
-	/** `fig.to_json()`: `{ data, layout }` for plotly.js. */
+	/** `fig.to_json()`: `{ data, layout }` for plotly.js, and `frames` for an animation. */
 	| { kind: 'plotly'; spec: string }
 	/** `chart.to_json()`: a Vega-Lite spec with the data inline. */
 	| { kind: 'vegalite'; spec: string }

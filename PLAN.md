@@ -924,7 +924,29 @@ Altair as the main code.
       own template; vega-embed's tooltip lists the six fields for the robin. Docs gained Altair
       `channels/Tooltip`, the guide `marks/circle` (`mark_circle`); plotly's `figure-structure`
       now covers `data`, `hover-text-and-formatting` covers `customdata`
-- [ ] `interactive/plotly-facets-animation`
+- [x] `interactive/plotly-facets-animation`: all 4,499 captures, wing against mass, coloured by
+      strategy (merged from `species.csv`), month from `caught_at` (`frames.ts`), as
+      `facet_col="month", facet_col_wrap=3` or `animation_frame="month"`, the animation with two
+      fixes on/off (`range_x=[0, 160], range_y=[0, 200]`; a row for every month and strategy via
+      `MultiIndex.from_product(…).to_frame()` + `merge(how="left")`), 5 states, 9 frames. Facets:
+      25 traces (no long-distance in March, no short-distance in July), March top left, shared
+      axes, one legend entry per strategy. Animation as px builds it: `fig.data` = March's two
+      traces; plotly.js hands frame trace k to figure trace k and drops the third, so the 1,523
+      long-distance migrants never appear except July's 44 (green, while the legend still says
+      short-distance/resident); the axes keep March's autorange (birds to 135 mm, 112.6 g; 59
+      October birds beyond: 39 fieldfares, 7 blackbirds, 9 goldcrests, 4 wrens). Filled + ranges:
+      three traces in every frame, colours and legend stay. The test runs all 5 states in .venv:
+      every trace's name, panel (from the facet titles' positions), points, colour, legend, each
+      frame's traces and points, ranges, slider, 500 ms frames. Python: `fig.data` against each
+      frame. TryThis (`category_orders` changes the order, not the two traces; `facet_col_wrap=5`
+      → March–July on top; `update_yaxes(matches=None)` → own y axes, June ends near 26.7 g)
+      pinned. Checked in plotly.js 4.4 in the browser: the warnings "trace index ( 2 ) … out of
+      bounds", July's traces, legend and range as the lesson draws them; filled + ranges: three
+      traces, three legend entries, 0–160 × 0–200 in every frame. Fix found on the way:
+      `FigureView` passed only `data` and `layout` to `Plotly.newPlot`, so an animation's
+      `frames` were lost and play did nothing; it now passes the figure with its frames. Docs
+      gained pandas `DataFrame.merge`, `MultiIndex.from_product`/`to_frame`, the plotly guide
+      `animations`
 - [ ] `interactive/altair-selections`
 - [ ] `interactive/when-interactive-helps`
 
@@ -1091,6 +1113,11 @@ Altair as the main code.
   hovertemplate (`%{customdata[1]|%d %b %H:%M}` after `parse_dates`, and Altair's
   `alt.Tooltip("caught_at:T", format=…)` with its time-zone question); `hover_data` as a dict with
   a format (`"mass_g": ":.1f"`); `fig.update_layout(hovermode=False)`
+- `interactive/plotly-facets-animation`: `animation_group` (a bird's ring across frames, the
+  recaptures moving); `facet_row="age"` with `facet_col="strategy"`; an animated bar chart of the
+  captures per day (the guide's `range_y` advice for bars); the frame duration
+  (`fig.layout.updatemenus[0].buttons[0].args[1]["frame"]["duration"]`); facets with
+  `facet_col_spacing` and `fig.for_each_annotation` to shorten the titles (`month=3` → `3`)
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since

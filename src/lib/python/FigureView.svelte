@@ -24,8 +24,10 @@
 			if (kind === 'plotly') {
 				const { default: Plotly } = await import('plotly.js-dist-min');
 				if (cancelled) return;
-				const { data, layout } = JSON.parse(spec);
-				await Plotly.newPlot(el, data, layout, { responsive: true, displaylogo: false });
+				// The frames too: without them an animation's play button and slider do nothing.
+				const { data, layout, frames } = JSON.parse(spec);
+				const config = { responsive: true, displaylogo: false };
+				await Plotly.newPlot(el, { data, layout, frames, config });
 				cleanup = () => Plotly.purge(el);
 			} else {
 				const { default: embed } = await import('vega-embed');
