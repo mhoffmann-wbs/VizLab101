@@ -94,6 +94,8 @@ const apis = [
 	'Series.dt.day',
 	'Series.dt.hour',
 	'Series.dt.minute',
+	'Series.dt.dayofyear',
+	'api.typing.DataFrameGroupBy.transform',
 	'DataFrame.to_string',
 	'Series.iloc',
 	'Series.unstack',

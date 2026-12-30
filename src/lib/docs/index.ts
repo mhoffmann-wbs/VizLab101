@@ -56,6 +56,7 @@ export function docMembers(ref: DocRef): string[] {
 const NOT_TAUGHT = new Set([
 	'np',
 	'numpy',
+	'linalg', // np.linalg
 	'warnings',
 	'time',
 	'math',

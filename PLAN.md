@@ -1109,7 +1109,24 @@ names one, and a mission that teaches one library's feature says so and checks t
       TryThis (errors kept → 0.18; fat by hour 2.30 at 5 h / 1.74 at 12 h; without `x_estimator` the
       same line) pinned in .venv. Docs gained `DataFrame.corrwith`, `DataFrame.copy`,
       `DataFrameGroupBy.mean`
-- [ ] `eda/multivariate`: many columns at once: a pair plot and a correlation heat map, species as hue
+- [x] `eda/multivariate`: many columns at once: a pair plot and a correlation heat map, species as hue ✅ (2026-12-30)
+      Lesson (`matrix.ts`, lib/viz): the 5 × 5 correlation heat map of `wing_mm`, `mass_g`, `fat`,
+      `hour`, `day` (`dt.dayofyear`), as measured or each bird against its species (`relative_wing`,
+      `relative_mass`), every cell coloured as seaborn's `heatmap(vmin=-1, vmax=1, cmap="RdBu")` and
+      labelled in seaborn's text colour; a cell (click or arrow keys) draws the pair behind it, the
+      diagonal its histogram; hue by the species' strategy (colour and shape), as the pair plot's
+      `hue`. Findings: as measured wing–mass 0.95 and everything else with wing or mass ≤ 0.19 (fat
+      −0.07); against the species wing–mass 0.54, fat–mass 0.62, hour–mass 0.16, fat–hour −0.10 (the
+      triangle); hour–day 0.38 hides the dawn curve (earliest catch before 3 h in June, after 7.5 h in
+      November; September/October the busiest months); fat by strategy 2.77 / 1.69 / 1.09, hour 8.67 h
+      short- vs 6.60 h long-distance. Python: `merge` for the strategy, `transform("median")` on two
+      columns, `corr` → seaborn `heatmap(annot=True)`, `pairplot(hue="strategy", corner=True)` (9 Axes:
+      3 scatters, 3 empty diagonal Axes, 3 twins with the filled KDEs), `np.linalg.lstsq` of
+      `relative_mass` on fat and hour: +3.83 % per class, +0.66 % per hour (alone 3.70 / 0.47; planted
+      0.7). Cells, fills and label colours pinned against seaborn; TryThis (as measured 0.95 / −0.07;
+      without `vmin/vmax` −0.10 becomes the darkest red; `corr(numeric_only=True)` takes `capture_id`
+      and `recapture`, id–day 0.94) pinned in .venv. Docs gained `Series.dt.dayofyear`,
+      `DataFrameGroupBy.transform`; `np.linalg` counts as untaught numpy in `usedMembers`
 - [ ] `eda/time-patterns`: season by strategy, the fall of 14 October, time of day; the weekday as a
       pattern that isn't there
 - [ ] `eda/place`: the nets on the island, captures per net, recoveries from Norway to the Gulf of
@@ -1288,6 +1305,10 @@ names one, and a mission that teaches one library's feature says so and checks t
 - `eda/bivariate`: hours since sunrise instead of UTC hours (the planted effect, closer to 0.7 %);
   `sns.jointplot` with marginal histograms (the univariate view on both axes); `hexbin` for the 4,499
   dots of wing against mass; residuals from the fat line against the hour
+- `eda/multivariate`: the heat map in the four-library panel (plotly `px.imshow(text_auto=True)`,
+  Altair `mark_rect` + `mark_text`); Spearman (`corr(method="spearman")`) next to Pearson on the
+  dawn curve; `pairplot(kind="kde")` / `diag_kind="hist"` for the integer `fat`; a clustered heat
+  map (`sns.clustermap`) of measurements per species
 - `eda/univariate`: the same columns as one box per species (the engine's `boxplot` mark, all 25
   species) in the four-library panel: the slips as outliers, but Tukey's 1.5 IQR also flags real
   birds (a comparison with the median-ratio rule); `fat` (0–8, a count column) as bars instead of a
