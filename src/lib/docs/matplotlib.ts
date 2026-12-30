@@ -43,6 +43,7 @@ const apis = [
 	'axes.Axes.legend',
 	'axes.Axes.annotate',
 	'axes.Axes.axline',
+	'axes.Axes.axhline',
 	'axes.Axes.text',
 	'figure.Figure.savefig',
 	'figure.Figure.colorbar',

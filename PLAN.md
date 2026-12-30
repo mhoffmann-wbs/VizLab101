@@ -1193,8 +1193,26 @@ names one, and a mission that teaches one library's feature says so and checks t
       Bins pinned against seaborn for every selection × binning × RS mode, digits against crosstab;
       TryThis (the 8.2 column; `bins="auto"` → 17 bins of 0.71 mm; no `aspect` → "auto") pinned in
       .venv. Docs gained `Series.where`, `Axes.axline`
-- [ ] `eda/from-patterns-to-questions`: from what the charts show to questions you can check (per
-      net-hour → chapter 10; easterlies → the fall)
+- [x] `eda/from-patterns-to-questions`: from what the charts show to questions you can check (per
+      net-hour → chapter 10; easterlies → the fall) ✅ (2026-12-30)
+      The two open questions of `eda/eda-workflow`. Effort (text): 14 October 54 net-hours against a
+      median of 69, 530 birds per 100 net-hours against 25.7, first of 240 days, the 15th second (283).
+      Lesson (`questions.ts`, lib/viz): the east-wind question with four switches, each a part of a
+      precise question (days: all / April, May, August–October; measure: migrants per 100 net-hours
+      / against the month's median day; wind: that day / the day before; 14–15 October in / out),
+      the question written out as a sentence, one strip per direction with medians, easterly days as
+      diamonds, the comparison and its ratio. Findings: loosely 25.7 vs 23.6 (1.09; 1.05 without the
+      fall); easterlies on 20 of 28 June days, June's median day no migrant (the month measure drops
+      those 28 days); migration months 55.8 vs 29.5 (1.89, the months mixed); against the month 1.29
+      vs 0.94 (1.38); the wind of the day before 1.45 vs 0.92 (1.57); NE 1.48, E 1.76, SE 1.20, W
+      0.80, NW 0.82; per month May 33.7/19.8, September 56.6/30.6, October 94.6/45.7, no easterly
+      day before in April and August. Python: one row per ringing day (`reindex(fill_value=0)`),
+      `nlargest`, `shift(1)` on the weather, `index.month.isin`, `drop`, `transform("median")`,
+      `unstack` by month, seaborn `stripplot` (hue) + `pointplot(estimator="median")`, `axhline`.
+      All 16 versions pinned against pandas; TryThis (no `shift` → 1.29 / 0.94; with the fall 1.45 /
+      0.92; raw rates 61.0 / 28.6) pinned in .venv. Docs gained `Series.shift`, `Series.to_frame`,
+      `DataFrame.nlargest`, `DataFrame.median`, `DataFrame.drop`, `DatetimeIndex.month`,
+      `Axes.axhline`
 - [ ] `lib/missions/` (from PandasLab101): types, `compare.ts` on figspecs (rules at the top, pinned in
       `compare.test.ts`), progress in localStorage, routes `missions/` + `missions/[id]/`,
       `missions.test.ts` plays every reference solution in all the libraries it accepts in `.venv`
