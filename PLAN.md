@@ -1213,9 +1213,27 @@ names one, and a mission that teaches one library's feature says so and checks t
       0.92; raw rates 61.0 / 28.6) pinned in .venv. Docs gained `Series.shift`, `Series.to_frame`,
       `DataFrame.nlargest`, `DataFrame.median`, `DataFrame.drop`, `DatetimeIndex.month`,
       `Axes.axhline`
-- [ ] `lib/missions/` (from PandasLab101): types, `compare.ts` on figspecs (rules at the top, pinned in
+- [x] `lib/missions/` (from PandasLab101): types, `compare.ts` on figspecs (rules at the top, pinned in
       `compare.test.ts`), progress in localStorage, routes `missions/` + `missions/[id]/`,
-      `missions.test.ts` plays every reference solution in all the libraries it accepts in `.venv`
+      `missions.test.ts` plays every reference solution in all the libraries it accepts in `.venv` ✅ (2026-12-30)
+      A mission names its library (starter code, solution shown, reference figure); a goal lists one
+      solution per library it accepts (`solutions`; matplotlib and seaborn are one figure family), and
+      the test requires each to reach its goal and no other. Rules: the same facet values and
+      coordinates; the same scale per axis and the same categories (order only with `order`); every
+      mark kind of the reference (more allowed unless `only`); numbers per kind to 1e-6 (points: as
+      many; lines: each reference line among yours, points as a set; category bars: the same bars;
+      histograms: the same values counted or the same area, the same bins only with `bins`; boxes:
+      groups and medians; cells; wedge shares); the reference's legend entries; colours and texts
+      (`text: { title: 'same' | 'set' }`) only where asked. Feedback: the closest goal's first fault
+      (library, panels, scale, categories, missing marks, count, values, legend, order, colours,
+      text), one sentence each in EN/DE. `figures.ts` fills an Altair figspec with Vega's numbers
+      (gg/vega.ts, loaded on demand); `runCells` jobs take `figures: true`. Fixed on the way: plotly
+      histograms on categories are counted (as plotly.js does, missing values left out), an auto-binned
+      one reports the values it bins (`binned`: plotly.js picks the bins in the browser); a shared
+      matplotlib category axis without its own converter (catplot's second panel) is read as
+      categories; Vega's reading of a vertical `mark_boxplot`. Pinned: Altair draws missing values as
+      a "null" category. Chapter pages list their missions. Pilot mission `choosing-first-years`
+      (bars per age class, wing boxes per age; 3,102 / 1,397, both medians 72 mm) in all four libraries
 - [ ] Missions for chapters 0–4
 - [ ] Missions for chapters 5–8
 

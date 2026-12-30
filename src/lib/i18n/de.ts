@@ -27,6 +27,87 @@ export default {
 	'notFound.back': 'Zurück zur Startseite',
 	'home.missions':
 		'Kleine Aufgaben in der Vogelwarte Skerryholm. Dein Diagramm wird daran geprüft, was es zeigt, nicht an seinen Pixeln.',
+	'missions.title': 'Missionen',
+	'missions.intro':
+		'Kleine Aufgaben in der Vogelwarte Skerryholm. Jede Mission sagt, welches Diagramm die Station braucht, und du schreibst den Code in jeder Bibliothek, die das Ziel annimmt. Die Prüfung liest, was dein Diagramm zeigt, nicht seine Pixel.',
+	'missions.chapterLink': 'Zuerst lernen: Kapitel {n}, {chapter}',
+	'missions.goalCount': '{n} Ziele',
+	'missions.progress': '{done} von {n} Zielen erreicht',
+	'missions.complete': 'Geschafft',
+	'missions.forChapter': 'Missionen zu diesem Kapitel',
+	'missions.goals': 'Ziele',
+	'missions.goalDone': 'erreicht',
+	'missions.goalOpen': 'offen',
+	'missions.accepts': 'In {libraries}',
+	'missions.howTo':
+		'Dein Code läuft wie eine Notebook-Zelle. Jedes Ziel wird an den Diagrammen geprüft, die er zeichnet: an ihren Markierungen, Achsen, Zahlen und der Legende, nicht an ihren Pixeln. matplotlib und seaborn zeichnen sofort; eine plotly-Figure oder ein Altair-Chart zählt, wenn dein Code damit endet oder show() aufruft.',
+	'missions.editor': 'Dein Code',
+	'missions.checking': 'Dein Diagramm wird mit den Zielen verglichen …',
+	'missions.reached': 'Ziel erreicht: {goal}',
+	'missions.reachedMany': '{n} Ziele erreicht',
+	'missions.success': 'Mission geschafft!',
+	'missions.next': 'Nächste Mission: {title}',
+	'missions.allDone': 'Zurück zu allen Missionen',
+	'missions.hints': 'Tipps',
+	'missions.hint': 'Tipp zeigen ({shown}/{n})',
+	'missions.anotherHint': 'Noch ein Tipp ({shown}/{n})',
+	'missions.solution': 'Lösung zeigen',
+	'missions.hideSolution': 'Lösung verbergen',
+	'missions.useCode': 'In den Editor',
+	'missions.otherLibraries': 'Dasselbe Diagramm in anderen Bibliotheken',
+	'missions.restart': 'Mission neu starten',
+	'missions.restartDone':
+		'Die Mission beginnt von vorn: Ziele zurückgesetzt, und dein nächster Lauf startet ohne Variablen.',
+	'missions.feedbackError':
+		'Dein Code hat einen Fehler ausgelöst, also gibt es noch kein Diagramm zu prüfen.',
+	'missions.feedbackNoFigure':
+		'Dein Code hat kein Diagramm gezeichnet. Rufe eine Plot-Funktion auf, oder beende den Code mit der plotly-Figure oder dem Altair-Chart.',
+	'missions.feedbackNone': 'Dieses Diagramm passt zu keinem offenen Ziel.',
+	'missions.feedbackLibrary':
+		'Ähnlichstes Ziel: „{goal}“. Es verlangt ein Diagramm aus {libraries}.',
+	'missions.feedbackPanels':
+		'Ähnlichstes Ziel: „{goal}“. Es braucht ein Teildiagramm pro Wert ({values}); deins hat {actual}.',
+	'missions.feedbackOnePanel':
+		'Ähnlichstes Ziel: „{goal}“. Es braucht ein einziges Diagramm ohne Facetten; deins hat {actual}.',
+	'missions.feedbackPolar': 'Ähnlichstes Ziel: „{goal}“. Es braucht Polarkoordinaten.',
+	'missions.feedbackNotPolar':
+		'Ähnlichstes Ziel: „{goal}“. Es braucht gewöhnliche x- und y-Achsen, keine Polarkoordinaten.',
+	'missions.feedbackScale':
+		'Ähnlichstes Ziel: „{goal}“. Seine {axis}-Achse zeigt {expected}; deine zeigt {actual}.',
+	'missions.feedbackCategories':
+		'Ähnlichstes Ziel: „{goal}“. Die {axis}-Achse braucht die Kategorien {categories}.',
+	'missions.feedbackMarks':
+		'Ähnlichstes Ziel: „{goal}“. Es zeichnet {marks}; dein Diagramm hat keine.',
+	'missions.feedbackExtra': 'Ähnlichstes Ziel: „{goal}“. Es zeichnet keine {marks}: Lass sie weg.',
+	'missions.feedbackCount':
+		'Ähnlichstes Ziel: „{goal}“. Es braucht {expected} {mark}; dein Diagramm hat {actual}.',
+	'missions.feedbackValues':
+		'Ähnlichstes Ziel: „{goal}“. Diagrammart und Achsen passen, aber die {mark} zeigen andere Zahlen. Prüfe, welche Zeilen und welche Spalte du zeichnest.',
+	'missions.feedbackLegend':
+		'Ähnlichstes Ziel: „{goal}“. Es braucht eine Legende mit den Einträgen {entries}: Färbe nach dieser Spalte.',
+	'missions.feedbackColorbar': 'Ähnlichstes Ziel: „{goal}“. Es braucht eine Farbskala.',
+	'missions.feedbackOrder':
+		'Ähnlichstes Ziel: „{goal}“. Die Kategorien auf der {axis}-Achse stimmen, aber nicht in der Reihenfolge, die das Ziel verlangt.',
+	'missions.feedbackColors':
+		'Ähnlichstes Ziel: „{goal}“. Das Diagramm passt, aber seine Farben sind nicht die, die das Ziel verlangt.',
+	'missions.feedbackTextSame': 'Ähnlichstes Ziel: „{goal}“. Als {which} sollte „{text}“ dastehen.',
+	'missions.feedbackTextSet': 'Ähnlichstes Ziel: „{goal}“. Es braucht einen {which}.',
+	'missions.scale.band': 'Kategorien',
+	'missions.scale.linear': 'Zahlen auf linearer Skala',
+	'missions.scale.log': 'Zahlen auf logarithmischer Skala',
+	'missions.scale.time': 'Datum und Uhrzeit',
+	'missions.mark.point': 'Punkte',
+	'missions.mark.line': 'Linien',
+	'missions.mark.bar': 'Balken',
+	'missions.mark.area': 'Flächen',
+	'missions.mark.rect': 'Heatmap-Zellen',
+	'missions.mark.arc': 'Tortenstücke',
+	'missions.mark.box': 'Boxen',
+	'missions.mark.text': 'Textbeschriftungen',
+	'missions.text.title': 'Titel',
+	'missions.text.x': 'Titel der x-Achse',
+	'missions.text.y': 'Titel der y-Achse',
+	'missions.text.legend': 'Titel der Legende',
 	'module.docs': 'Dokumentation',
 	'docs.reference': 'API-Referenz',
 	'docs.guide': 'User Guide',

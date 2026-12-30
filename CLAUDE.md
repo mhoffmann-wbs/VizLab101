@@ -97,7 +97,7 @@ lint, test and build; on `main` it deploys `build/` to Pages.
 Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come. `perception/encoding-ranking` is the module to copy.
 
 - **Shell (from PandasLab101)**: routes `[lang=lang]/` → home, `[chapter]/`, `[chapter]/[module]/`, `builder/`,
-  `doctor/`, `missions/`, `glossary/` (placeholders, `ui/Placeholder`, until their phase; the nav lists them from
+  `missions/` + `missions/[id]/`, `doctor/`, `glossary/` (the last two placeholders, `ui/Placeholder`, until their phase; the nav lists them from
   one `practice` array in the layout and the home page); `dev/python/` is a dev-only bench with one panel per
   library (404 in builds); the root `/` redirects by browser language. `modules/registry.ts` discovers modules via `import.meta.glob`, so adding a module never touches routes.
   Chapters (numbered from 0) are fixed in `chapters.ts`. Shared UI strings go in `src/lib/i18n/{en,de}.ts` (same
@@ -131,7 +131,18 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   "Saved files"; note the panel itself crops figures with `bbox_inches="tight"`. `LibraryPanels` shows one chart's code per library behind a switch (a module's four-library panel; take the code from `gg/codegen` and pin it equal in the module test). `capture.ts`
   (`_lab_run`) runs code as a notebook cell in a named scope and returns the last value and the variables as data
   (for missions and the scratchpad). Tests run the same Python in `.venv` via `runSnippet` / `runFigures` /
-  `runCells` (`python/testing.ts`), guarded by `describe.skipIf(!hasVenvPython())`.
+  `runCells` (`python/testing.ts`; `figures: true` on a job brings its figures back too), guarded by
+  `describe.skipIf(!hasVenvPython())`.
+- **`src/lib/missions/`** (format from PandasLab101): a mission names one library (its starter code and the
+  solution shown); each goal has a solution per library it accepts (`solutions`), and the one in the mission's
+  library draws the reference figure. `compare.ts` compares your figures with it by figspec (the rules are at the
+  top of the file: scales, categories, mark kinds, numbers per kind, legend; order, bins, colours, text only
+  where the goal asks), `figures.ts` fills an Altair figspec with Vega's numbers, `check.ts` picks the closest
+  goal's first fault for the feedback. `compare.test.ts` pins every rule on real figures from all four libraries;
+  `missions.test.ts` runs every solution in every library it lists and requires it to reach its goal and no
+  other, so a goal only lists libraries it really accepts. Missions live in one file per chapter
+  (`choosing.ts`, …), listed in `index.ts`. Data with missing values: Altair draws a "null" category, the others
+  don't, so drop them in the setup of a mission that accepts Altair.
 - **`src/lib/gg/`**: the grammar engine (the counterpart to PandasLab101's `frame/`). One `ChartSpec` (`spec.ts`)
   → `render.ts` (stat applied, facet panels, axes as Altair or matplotlib would draw them) → `GGChart.svelte`
   (lib/viz), and → `codegen/` (matplotlib, seaborn, plotly, Altair). A library-neutral **figspec**

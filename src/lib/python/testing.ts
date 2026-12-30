@@ -140,10 +140,15 @@ export interface CellJob {
 	fresh?: boolean;
 	/** Print the last expression's repr, as the mission and sandbox panels do. */
 	display?: boolean;
+	/**
+	 * Prepare the run and collect its figures afterwards, as the worker does (`_lab_prepare`,
+	 * `_lab_figures`): the outcome then carries them, PNGs without their pixels.
+	 */
+	figures?: boolean;
 }
 
 export type CellOutcome =
-	| ({ ok: true; stdout: string } & CellRun)
+	| ({ ok: true; stdout: string; figures?: Figure[] } & CellRun)
 	| { ok: false; stdout: string; error: string; errorType: string };
 
 const DRIVER = String.raw`
@@ -154,8 +159,12 @@ for job in jobs:
     buf = io.StringIO()
     try:
         with contextlib.redirect_stdout(buf):
+            if job.get("figures"):
+                _lab_prepare(job["code"])
             ns = _lab_namespace(job.get("scope", "default"), job.get("fresh", False))
             result = json.loads(_lab_run(job["code"], ns, job.get("display", False)))
+            if job.get("figures") and "error" not in result:
+                result["figures"] = [{**f, "data": ""} if f["kind"] == "png" else f for f in json.loads(_lab_figures())]
         outcomes.append({"ok": "error" not in result, "stdout": buf.getvalue(), **result})
     except Exception as e:
         outcomes.append({"ok": False, "stdout": buf.getvalue(), "error": f"{type(e).__name__}: {e}", "errorType": type(e).__name__})

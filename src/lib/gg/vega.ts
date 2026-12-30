@@ -127,9 +127,11 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 			);
 			if (mark === 'boxplot') {
 				// A composite mark: the box is a rect whose datum holds the quartiles, the whiskers are
-				// rules (their datum holds the ends), the outliers are symbols.
-				const f = xEnc.field!;
-				const g = enc.y?.field;
+				// rules (their datum holds the ends), the outliers are symbols. The values run along the
+				// quantitative channel (x for horizontal boxes, y for vertical ones), grouped by the other.
+				const vertical = enc.y?.type === 'quantitative' && xEnc.type !== 'quantitative';
+				const f = (vertical ? enc.y!.field : xEnc.field)!;
+				const g = vertical ? xEnc.field : enc.y?.field;
 				const group = (d: Record<string, unknown>) => (g ? str(d[g]) : '');
 				for (const i of items) {
 					const d = i.datum!;

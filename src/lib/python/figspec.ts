@@ -53,6 +53,11 @@ export interface FigMark {
 	opacity?: number;
 	/** Arcs (pie wedges): each wedge's share of the circle, 0–1, in drawing order. */
 	shares?: number[];
+	/**
+	 * Bars a library bins in the viewer (a plotly histogram that leaves its bins to plotly.js): how
+	 * many values it bins. The bars themselves are not in the figure.
+	 */
+	binned?: number;
 	/** Rect cells: [x category, y category, value]. */
 	cells?: [string, string, number][];
 	/** Rect cells read off Vega's scene graph (gg/vega.ts): each cell's colour (hex), as `cells`. */
@@ -169,9 +174,12 @@ def _fs_mpl_axis(ax, which, fig):
     # (a polar angle wraps its locator in a ThetaLocator)
     locator = getattr(axis.get_major_locator(), "base", axis.get_major_locator())
     fixed = isinstance(locator, FixedLocator) and isinstance(axis.get_major_formatter(), (FixedFormatter, FuncFormatter))
-    if "StrCategory" in name or fixed:
+    # A shared axis (sharex) keeps the converter on the first Axes only; the others still have the
+    # category locator.
+    category = "StrCategory" in name or "StrCategory" in type(locator).__name__
+    if category or fixed:
         lo, hi = min(lim), max(lim)
-        mapping = getattr(axis.units, "_mapping", None) if "StrCategory" in name else None
+        mapping = getattr(axis.units, "_mapping", None) if category else None
         if mapping and not any(texts):
             # Shared axes (sharex/sharey) hide the inner Axes' tick labels: take the categories from
             # the axis's unit mapping (category → position) instead.
@@ -569,6 +577,9 @@ def _fs_plotly(fig):
             cats = []
             for tr in traces:
                 for v in tr.get("x" if name.startswith("x") else "y", []):
+                    # plotly.js draws nothing for a missing value (null in the figure's JSON)
+                    if v is None or (isinstance(v, float) and math.isnan(v)):
+                        continue
                     s = _fs_label(v)
                     if s not in cats:
                         cats.append(s)
@@ -696,6 +707,29 @@ def _fs_plotly(fig):
                         if c:
                             v = float(ys[inside].mean()) if avg else float(c)
                             m["bars"].append([[start + b * size, start + (b + 1) * size], min(0.0, v), max(0.0, v)])
+                elif kind_of(x) == "band":
+                    # Categories: plotly.js gives each its rows' count (histfunc "count", the default),
+                    # or the sum or mean of y over them; traces stack under barmode "relative"/"stack".
+                    func = tr.get("histfunc") or "count"
+                    ys = np.asarray(y, dtype=float) if y is not None and func != "count" else None
+                    groups = {}
+                    for j, xv in enumerate(x):
+                        if xv is None or (isinstance(xv, float) and math.isnan(xv)) or (ys is not None and math.isnan(ys[j])):
+                            continue
+                        groups.setdefault(_fs_label(xv), []).append(1.0 if ys is None else float(ys[j]))
+                    for k, vs in groups.items():
+                        v = float(sum(vs)) if func in ("count", "sum") else float(np.mean(vs)) if func == "avg" else None
+                        if v is None or v == 0:
+                            continue
+                        base = stack.get(k, 0) if barmode in ("relative", "stack") else 0
+                        m["bars"].append([k, float(min(base, base + v)), float(max(base, base + v))])
+                        if barmode in ("relative", "stack"):
+                            stack[k] = base + v
+                elif x is not None:
+                    # Numbers without stated bins: plotly.js picks the bins in the browser, so the figure
+                    # holds no bars, only the values it will bin.
+                    vals = np.asarray(x, dtype=float)
+                    m["binned"] = m.get("binned", 0) + int((~np.isnan(vals)).sum())
                 m["n"] = len(m["bars"])
             elif typ == "pie":
                 vals = np.asarray(tr.get("values"), dtype=float)
