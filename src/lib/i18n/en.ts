@@ -50,7 +50,9 @@ export default {
 	'nav.builder': 'Chart builder',
 	'nav.doctor': 'Chart Doctor',
 	'home.builder':
-		'Drag columns onto x, y, colour and facets, and get the chart plus its code in four libraries.',
+		'Put columns on x, y, colour and facets, and get the chart plus its code in four libraries.',
+	'builder.intro':
+		'Pick a table, a mark and a column for each channel. The engine draws the chart as Altair or matplotlib would, and writes the same chart for matplotlib, seaborn, plotly and Altair, ready to run. What it doesn’t draw, it says why.',
 	'home.doctor': 'Broken charts from the observatory: find what misleads, then fix it.',
 	'placeholder.soon': 'This part is still being built. The chapters come first.',
 	'python.savedFiles': 'Saved files',

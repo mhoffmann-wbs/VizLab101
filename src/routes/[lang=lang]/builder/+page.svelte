@@ -1,8 +1,31 @@
+<!-- The chart builder (lib/builder): one grammar-of-graphics spec from menus, drawn by the engine and
+     written for matplotlib, seaborn, plotly and Altair. -->
 <script lang="ts">
-	import Placeholder from '#lib/ui/Placeholder.svelte';
+	import Builder from '#lib/builder/Builder.svelte';
+	import { t } from '#lib/i18n/index.ts';
+	import PageMeta from '#lib/ui/PageMeta.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	const lang = $derived(data.lang);
 </script>
 
-<Placeholder lang={data.lang} title="nav.builder" intro="home.builder" />
+<PageMeta
+	title={`${t(lang, 'nav.builder')} – VizLab101`}
+	description={t(lang, 'home.builder')}
+	{lang}
+/>
+
+<div class="page">
+	<h1>{t(lang, 'nav.builder')}</h1>
+	<p class="lead">{t(lang, 'builder.intro')}</p>
+	<Builder {lang} />
+</div>
+
+<style>
+	.lead {
+		max-width: var(--content-width);
+		font-size: 1.05rem;
+		color: var(--ink-2);
+	}
+</style>

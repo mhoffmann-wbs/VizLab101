@@ -54,7 +54,9 @@ export default {
 	'nav.builder': 'Diagramm-Baukasten',
 	'nav.doctor': 'Diagramm-Doktor',
 	'home.builder':
-		'Zieh Spalten auf x, y, Farbe und Facetten und bekomm das Diagramm samt Code in vier Bibliotheken.',
+		'Leg Spalten auf x, y, Farbe und Facetten und bekomm das Diagramm samt Code in vier Bibliotheken.',
+	'builder.intro':
+		'Wähl eine Tabelle, eine Mark und für jeden Kanal eine Spalte. Die Engine zeichnet das Diagramm, wie Altair oder matplotlib es zeichnen würde, und schreibt dasselbe Diagramm für matplotlib, seaborn, plotly und Altair, bereit zum Ausführen. Was sie nicht zeichnet, begründet sie.',
 	'home.doctor': 'Kaputte Diagramme aus der Vogelwarte: Finde, was täuscht, und repariere es.',
 	'placeholder.soon': 'Dieser Teil ist noch im Bau. Zuerst kommen die Kapitel.',
 	'python.savedFiles': 'Gespeicherte Dateien',

@@ -999,6 +999,34 @@ Altair as the main code.
 
 ### Phase 5 – Chart builder sandbox (+ Python scratchpad)
 
+The builder is the grammar engine with every control exposed: one `ChartSpec` built from menus, drawn
+by `render.ts` + `GGChart`, written by `codegen/` for the four libraries. It offers only what the engine
+covers; a choice it refuses says why, in the page's language (the engine refuses rather than draw a
+chart the libraries disagree on). Planned 2026-12-30:
+
+- [x] `lib/builder/`: the builder's state (table, mark, x, y, colour, column facet, sort, title; the
+      columns of the table plus derived ones: month / day / hour of a date column, and a column looked
+      up from another table, e.g. a capture's `strategy` from `species`) → `ChartSpec`; field types
+      from the column types (overridable: a number as ordinal); state ⇄ URL (`?c=`, shareable) and
+      localStorage; a few start charts. `messages.ts`: every refusal `validate()` and `codegen()` can
+      give, in en and de (a test walks the builder's states and requires a translation for each).
+      Done: `state.ts` (`fieldsFor`: own columns, month / day_of_month (/ day / hour of a timestamp),
+      lookups through `species.code` and `nets.net_id` only), `url.ts` (forgiving `normalise`),
+      `presets.ts` (8 start charts), `messages.ts`; `builder.test.ts` walks 3,000 seeded states:
+      every refusal translated, every drawable one renders in both styles, every library writes it
+      or gives a translated reason (no engine crash found)
+- [x] `builder/` page: controls, the chart (Altair or matplotlib axes), the refusal in words, the code
+      for each library behind a switch (a library that can't draw it says why), "open in the
+      scratchpad". Done (`Builder.svelte`); the URL follows the state by a shallow `goto`
+- [ ] Python scratchpad on the same page (from PandasLab101's sandbox): a panel with its own scope
+      (variables carry over), history in localStorage, the six tables with their columns and first
+      lines, a button that loads a table
+- [ ] Builder crosscheck: a seeded sample of the builder's valid states run in all four libraries in
+      .venv and compared by figspec (`crosscheck` from `gg/crosscheck.ts`); what it finds goes into the
+      engine (and the corpus) or into `validate()` as a refusal
+- [ ] Hand-offs: "open in the builder" from `choosing/chart-chooser` and the grammar lessons (the spec in
+      the URL); the sixth question of `why-look/questions-to-charts` answered in the builder
+
 ### Phase 6 – Chapter 8 (guided EDA) + Missions
 
 ### Phase 7 – Chapters 9–10 + Chart Doctor
