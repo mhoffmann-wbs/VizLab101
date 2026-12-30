@@ -1092,8 +1092,23 @@ names one, and a mission that teaches one library's feature says so and checks t
       `stripplot`s (suspects as diamonds); TryThis (`wing_mm` → only 1706; `k = 1.2` → 97; no log →
       the 192 g bar one bird tall) pinned in .venv. Docs gained `Series.agg`,
       `SeriesGroupBy.median`
-- [ ] `eda/bivariate`: two columns: mass against fat (about 5 % per class) and against the hour (about
-      0.7 % per hour); the swapped wing/mass pair as the point off the cloud
+- [x] `eda/bivariate`: two columns: mass against fat (about 5 % per class) and against the hour (about
+      0.7 % per hour); the swapped wing/mass pair as the point off the cloud ✅ (2026-12-30)
+      Lesson (`pairs.ts`, lib/viz): mass (`mass_g` or `relative_mass` = mass / species median) against
+      `wing_mm`, `fat` or `hour` for every capture; the five errors kept (diamonds) or left out; over
+      the cloud nothing, the mean per x (grouped as regplot's `x_estimator` / `x_bins`: the nearest
+      centre, ties to the lower one) or the line; a table with n, r and the line in g or % per unit.
+      Findings: wing r 0.94 (0.95 without the errors), the yellow-browed warbler 55 mm / 63 g plausible
+      in each column, impossible as a pair; fat against raw mass r −0.07 and the means _fall_ (26.9 g
+      at fat 0 → 22.1 g at fat 4: thrushes are heavy and lean, fat 1.65 vs 2.09); against relative
+      mass r 0.62, 0.92 → 1.12 from fat 0 to 5, +3.7 % per class (the planted 5 % is per class of a bird's lean mass; the text states the
+      data's 3.7 %); with the errors kept r 0.18; hour
+      r 0.16, means 0.98 at 3 h → 1.05 at 15 h, +0.47 % per hour (the planted 0.7 % is per hour after
+      sunrise, and morning birds carry more fat). Python: `corrwith`, means per fat class, `np.polyfit`,
+      seaborn `scatterplot` + two `regplot`s; r and lines pinned to 1e-10, regplot's means to 1e-9;
+      TryThis (errors kept → 0.18; fat by hour 2.30 at 5 h / 1.74 at 12 h; without `x_estimator` the
+      same line) pinned in .venv. Docs gained `DataFrame.corrwith`, `DataFrame.copy`,
+      `DataFrameGroupBy.mean`
 - [ ] `eda/multivariate`: many columns at once: a pair plot and a correlation heat map, species as hue
 - [ ] `eda/time-patterns`: season by strategy, the fall of 14 October, time of day; the weekday as a
       pattern that isn't there
@@ -1270,6 +1285,9 @@ names one, and a mission that teaches one library's feature says so and checks t
   captures per day (the guide's `range_y` advice for bars); the frame duration
   (`fig.layout.updatemenus[0].buttons[0].args[1]["frame"]["duration"]`); facets with
   `facet_col_spacing` and `fig.for_each_annotation` to shorten the titles (`month=3` → `3`)
+- `eda/bivariate`: hours since sunrise instead of UTC hours (the planted effect, closer to 0.7 %);
+  `sns.jointplot` with marginal histograms (the univariate view on both axes); `hexbin` for the 4,499
+  dots of wing against mass; residuals from the fat line against the hour
 - `eda/univariate`: the same columns as one box per species (the engine's `boxplot` mark, all 25
   species) in the four-library panel: the slips as outliers, but Tukey's 1.5 IQR also flags real
   birds (a comparison with the median-ratio rule); `fat` (0–8, a count column) as bars instead of a
