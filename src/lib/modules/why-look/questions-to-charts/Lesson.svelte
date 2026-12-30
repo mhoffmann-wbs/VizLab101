@@ -6,6 +6,10 @@
 	import { currentLang } from '#lib/i18n/index.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
+	import OpenInBuilder from '#lib/builder/OpenInBuilder.svelte';
+	import { startState } from '#lib/builder/state.ts';
+	import { encodeState } from '#lib/builder/url.ts';
+	import { builderHref } from '#lib/paths.ts';
 	import { KINDS, QUESTIONS, type Kind } from './questions.ts';
 
 	const S = {
@@ -25,7 +29,13 @@
 			wrong: 'Not this one: it answers a different question.',
 			theRight: 'This is the chart that answers it.',
 			answers: 'Answers:',
-			score: (n: number, of: number) => `${n} of ${of} questions answered with the right chart.`
+			score: (n: number, of: number) => `${n} of ${of} questions answered with the right chart.`,
+			sixth: 'A sixth question, your own',
+			sixthText:
+				'Write down something you would like to know about the station. The chart builder opens with your question as the title: build the chart under it that answers it.',
+			mine: 'Your question',
+			example: 'At what time of day are most birds caught?',
+			build: 'Answer it in the chart builder'
 		},
 		de: {
 			kind: 'Art der Frage',
@@ -44,7 +54,13 @@
 			theRight: 'Dieses Diagramm beantwortet sie.',
 			answers: 'Beantwortet:',
 			score: (n: number, of: number) =>
-				`${n} von ${of} Fragen mit dem richtigen Diagramm beantwortet.`
+				`${n} von ${of} Fragen mit dem richtigen Diagramm beantwortet.`,
+			sixth: 'Eine sechste Frage, deine eigene',
+			sixthText:
+				'Schreib auf, was du über die Station wissen möchtest. Der Diagramm-Baukasten öffnet sich mit deiner Frage als Titel: Bau darunter das Diagramm, das sie beantwortet.',
+			mine: 'Deine Frage',
+			example: 'Zu welcher Tageszeit werden die meisten Vögel gefangen?',
+			build: 'Im Diagramm-Baukasten beantworten'
 		}
 	};
 	const lang = $derived(currentLang());
@@ -60,6 +76,11 @@
 	const choice = $derived(picked[kind]);
 	const score = $derived(QUESTIONS.filter((x) => picked[x.kind] === x.right).length);
 	const done = $derived(Object.keys(picked).length);
+
+	let mine = $state('');
+	const mineHref = $derived(
+		`${builderHref(lang)}?c=${encodeState({ ...startState(), title: mine.trim().slice(0, 200) })}`
+	);
 </script>
 
 <div class="lesson">
@@ -95,12 +116,25 @@
 						<p class="verdict"><span aria-hidden="true">✓</span> {s.theRight}</p>
 					{/if}
 					<p class="answers"><span class="muted">{s.answers}</span> {c.answers[lang]}</p>
+					<OpenInBuilder spec={c.spec} {lang} />
 				{/if}
 			</section>
 		{/each}
 	</div>
 
 	<p class="score" aria-live="polite">{done ? s.score(score, done) : ''}</p>
+
+	<section class="sixth" aria-labelledby="sixth-h">
+		<h3 id="sixth-h">{s.sixth}</h3>
+		<p>{s.sixthText}</p>
+		<label class="mine">
+			<span class="muted">{s.mine}</span>
+			<input type="text" bind:value={mine} placeholder={s.example} maxlength="200" />
+		</label>
+		{#if mine.trim()}
+			<p><a href={mineHref}>{s.build} →</a></p>
+		{/if}
+	</section>
 </div>
 
 <style>
@@ -153,5 +187,30 @@
 	}
 	.muted {
 		color: var(--muted);
+	}
+	.sixth {
+		margin-top: 1rem;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--border);
+	}
+	.sixth h3 {
+		font-size: 1rem;
+	}
+	.sixth p {
+		margin: 0.4rem 0;
+	}
+	.mine {
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+		max-width: 36rem;
+	}
+	.mine input {
+		font: inherit;
+		color: var(--ink);
+		background: var(--bg);
+		border: 1px solid var(--border);
+		border-radius: var(--radius);
+		padding: 0.3rem 0.45rem;
 	}
 </style>

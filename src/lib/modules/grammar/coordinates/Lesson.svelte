@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { currentLang } from '#lib/i18n/index.ts';
 	import GGChart from '#lib/gg/GGChart.svelte';
+	import OpenInBuilder from '#lib/builder/OpenInBuilder.svelte';
 	import { codegen } from '#lib/gg/codegen/index.ts';
 	import { render } from '#lib/gg/render.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
@@ -159,6 +160,7 @@
 
 	<p class="say" aria-live="polite">{s.say[`${coord}${order}` as const]}</p>
 	<GGChart {rendered} {lang} height={coord === 'polar' ? 340 : 300} />
+	<OpenInBuilder {spec} {lang} />
 
 	{#key code}
 		<PythonPanel {code} label={s.code} />

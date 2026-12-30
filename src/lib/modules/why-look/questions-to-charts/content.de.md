@@ -34,6 +34,10 @@ Schau dir auch die Frage zur Verteilung an. Der mittlere Flügel je Art beantwor
 Flügel?“, und das liegt nah an der Frage. Aber ein Balken pro Art kann keine Streuung zeigen. Nur das
 Histogramm zeigt, dass die beiden Arten zwei getrennte Gipfel bilden.
 
+Unter den fünf Fragen ist Platz für eine sechste, deine eigene. Schreib sie zuerst auf und bau dann ihr
+Diagramm im Diagramm-Baukasten, der sich mit deiner Frage als Titel öffnet. Ist das Diagramm fertig, lies
+den Titel noch einmal: Beantwortet das Diagramm ihn?
+
 ## Die Bibliothek zeichnet es
 
 Hier ist die Antwort auf die letzte Frage, die Netzstunden pro Tag über die Saison, in allen vier Bibliotheken.

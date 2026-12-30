@@ -3,7 +3,7 @@
 // codegen `reason`: what it can't draw in the browser and what to use instead). builder.test.ts walks
 // the builder's states and fails on any refusal without a translation.
 import type { Lang } from '#lib/i18n/langs.ts';
-import { MAX_PANELS, type BuilderProblem } from './state.ts';
+import { MAX_PANELS, type BuilderProblem, type Extra } from './state.ts';
 
 type Text = Record<Lang, string>;
 type Rule = [RegExp, (m: RegExpMatchArray) => Text];
@@ -380,4 +380,47 @@ export function problemText(p: BuilderProblem, lang: Lang): string | null {
 /** A library's reason for not writing a spec, in words. */
 export function reasonText(reason: string, lang: Lang): string | null {
 	return find(LIBRARY, reason)?.[lang] ?? null;
+}
+
+/** What a lesson's chart set that the builder has no menu for, in words (shown with a remove button). */
+export function extraText(e: Extra, lang: Lang): string {
+	const list = (xs: (string | number)[], or: string) => {
+		const v = xs.length > 8 ? [...xs.slice(0, 8).map(String), '…'] : xs.map(String);
+		return v.length > 1 && v.at(-1) !== '…'
+			? `${v.slice(0, -1).join(', ')} ${or} ${v.at(-1)}`
+			: v.join(', ');
+	};
+	if (e.kind === 'filter') {
+		const f = e.filter;
+		if ('oneOf' in f)
+			return {
+				en: `only rows where ${f.field} is ${list(f.oneOf, 'or')}`,
+				de: `nur Zeilen, in denen ${f.field} ${list(f.oneOf, 'oder')} ist`
+			}[lang];
+		if ('gt' in f)
+			return {
+				en: `only rows where ${f.field} is above ${f.gt}`,
+				de: `nur Zeilen, in denen ${f.field} über ${f.gt} liegt`
+			}[lang];
+		return {
+			en: `only rows where ${f.field} is below ${f.lt}`,
+			de: `nur Zeilen, in denen ${f.field} unter ${f.lt} liegt`
+		}[lang];
+	}
+	if (e.kind === 'title')
+		return {
+			en: `${e.channel} axis titled “${e.title}”`,
+			de: `${e.channel}-Achse heißt „${e.title}“`
+		}[lang];
+	if (e.kind === 'zero')
+		return { en: `${e.channel} doesn’t start at 0`, de: `${e.channel} beginnt nicht bei 0` }[lang];
+	if (e.kind === 'stack')
+		return {
+			en: `stacked to 100 % on ${e.channel}`,
+			de: `auf ${e.channel} zu 100 % gestapelt`
+		}[lang];
+	return {
+		en: `${e.channel} in the order ${e.order.map(String).join(', ')}`,
+		de: `${e.channel} in der Reihenfolge ${e.order.map(String).join(', ')}`
+	}[lang];
 }

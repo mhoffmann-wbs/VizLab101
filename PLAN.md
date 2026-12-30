@@ -997,7 +997,7 @@ Altair as the main code.
       `text-and-annotations`, `interactive-html-export`, `static-image-export`, Altair
       `saving_charts` (covers `save`); `os.path` counts as not taught
 
-### Phase 5 – Chart builder sandbox (+ Python scratchpad)
+### Phase 5 – Chart builder sandbox (+ Python scratchpad) ✅ (2026-12-30)
 
 The builder is the grammar engine with every control exposed: one `ChartSpec` built from menus, drawn
 by `render.ts` + `GGChart`, written by `codegen/` for the four libraries. It offers only what the engine
@@ -1040,8 +1040,20 @@ chart the libraries disagree on). Planned 2026-12-30:
       them differently), missing values in a category ("nan" group in plotly and Altair), colour by
       numbers (a legend of each library's own), plus the data checks (panels, thin groups, negative
       stacks, flat colour)
-- [ ] Hand-offs: "open in the builder" from `choosing/chart-chooser` and the grammar lessons (the spec in
-      the URL); the sixth question of `why-look/questions-to-charts` answered in the builder
+- [x] Hand-offs: "open in the builder" from `choosing/chart-chooser` and the grammar lessons (the spec in
+      the URL); the sixth question of `why-look/questions-to-charts` answered in the builder ✅ (2026-12-30)
+      `fromSpec` (state.ts) turns a lesson's spec into a builder state and accepts it only if it turns
+      back into the very same spec with no refusal, so a link never opens a different picture;
+      `builder/OpenInBuilder.svelte` shows the link only then. What a lesson sets without a builder
+      menu travels as **extras** (a row filter, an axis that doesn't start at 0, stacked to 100 %, a
+      category order, an axis title): listed under "From the lesson" with a remove button, dropped when
+      you change that channel; the link reader (`normalise`) checks each one. The value checks
+      (missing values, log of 0) now read the filtered rows. Links on every chart-chooser candidate,
+      on the questions-to-charts candidates (after you pick) and under the chart of the six grammar
+      lessons; no link for polar coordinates, independent facet axes, layers, fitted lines and the
+      log axis over distances of 0 (`handoff.test.ts` pins the list). The sixth question: you type
+      it, and the builder opens with it as the title. The text alternative no longer puts a full stop
+      after a title that ends in "?".
 
 ### Phase 6 – Chapter 8 (guided EDA) + Missions
 
@@ -1053,8 +1065,7 @@ chart the libraries disagree on). Planned 2026-12-30:
 
 - `why-look/first-look`: `df.plot.box()` as a third view; a log count axis that makes the one-bird bars
   visible; `describe(include="all")` for the text columns
-- `why-look/questions-to-charts`: a sixth question you write yourself, answered in the builder (Phase 5);
-  a "which question does this chart answer?" reverse round
+- `why-look/questions-to-charts`: a "which question does this chart answer?" reverse round
 - `why-look/same-stats`: the Datasaurus Dozen (same stats, a dinosaur among them) as a second puzzle;
   drag a point and watch r and the line follow; `describe()` of the four nets side by side
 
@@ -1084,8 +1095,7 @@ chart the libraries disagree on). Planned 2026-12-30:
   time of day (captures per hour after sunrise) as a second time axis; Altair's `transform_window` for
   the rolling mean in the browser
 - `choosing/chart-chooser`: more columns (`fat` as an ordered category, `age`, `species` with 25
-  categories → top 10 + other); a reverse round (here is a chart: which columns and which question?);
-  hand the chosen candidate to the chart builder (Phase 5)
+  categories → top 10 + other); a reverse round (here is a chart: which columns and which question?)
 - `choosing/comparison`: a dot plot (Cleveland) next to the bars, without the zero; grouped vs. stacked
   bars for two factors (age within species); top 10 + "other"
 - `choosing/relationship`: fat score (0–8) against mass, where the dots stack in columns (strip or box

@@ -32,6 +32,10 @@ Look at the distribution question, too. The mean wing per species answers "which
 and it is close to the question. But one bar per species can't show a spread. Only the histogram shows that
 the two species form two separate humps.
 
+Below the five questions there is room for a sixth, your own. Write it down first, then build its chart
+in the chart builder, which opens with your question as the title. When the chart is done, read the title
+again: does the chart answer it?
+
 ## The library draws it
 
 Here is the answer to the last question, the net-hours per day through the season, in all four libraries.

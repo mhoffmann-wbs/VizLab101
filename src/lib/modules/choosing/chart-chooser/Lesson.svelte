@@ -7,6 +7,7 @@
 	import GGChart from '#lib/gg/GGChart.svelte';
 	import { render } from '#lib/gg/render.ts';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
+	import OpenInBuilder from '#lib/builder/OpenInBuilder.svelte';
 	import {
 		COLUMNS,
 		KIND_NAMES,
@@ -124,6 +125,7 @@
 				<GGChart rendered={renders[i]} {lang} height={210} />
 				<p>{c.shows[lang]}</p>
 				<p class="watch"><strong>{s.watch}</strong> {c.watch[lang]}</p>
+				<OpenInBuilder spec={c.spec} {lang} />
 			</li>
 		{/each}
 	</ul>

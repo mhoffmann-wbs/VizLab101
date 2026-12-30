@@ -5,6 +5,7 @@
 <script lang="ts">
 	import { currentLang } from '#lib/i18n/index.ts';
 	import GGChart from '#lib/gg/GGChart.svelte';
+	import OpenInBuilder from '#lib/builder/OpenInBuilder.svelte';
 	import { codegen } from '#lib/gg/codegen/index.ts';
 	import { render, rowsOf } from '#lib/gg/render.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
@@ -206,6 +207,7 @@
 
 	{#if rendered}
 		<GGChart {rendered} {lang} height={300} />
+		<OpenInBuilder {spec} {lang} />
 		<p class="say" aria-live="polite">{say}</p>
 	{:else}
 		<div class="refused" role="status">

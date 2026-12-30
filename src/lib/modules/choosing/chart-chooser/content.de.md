@@ -26,7 +26,8 @@ andere Art von Frage.
 Wähle eine oder zwei Spalten der Fangtabelle. Der Wegweiser zeichnet jeden Kandidaten aus den echten
 Daten und sagt, was er beantwortet und worauf du achten musst. Wähle dann die Art deiner Frage. Die
 Kandidaten, die eine andere Frage beantworten, bekommen einen gestrichelten Rahmen. Passt keiner, sagt
-dir der Wegweiser, welche Spalten deine Frage braucht.
+dir der Wegweiser, welche Spalten deine Frage braucht. Jeder Kandidat öffnet sich im Diagramm-Baukasten,
+wo du Spalten, Mark und Klassen selbst änderst und seinen Code in allen vier Bibliotheken bekommst.
 
 <Lesson />
 

@@ -26,6 +26,7 @@ import {
 	type ColorChannel,
 	type Derived,
 	type FieldType,
+	type Filter,
 	type Lookup,
 	type MarkType,
 	type PositionChannel,
@@ -133,6 +134,18 @@ export interface Slot {
 	log: boolean;
 }
 
+/**
+ * What a lesson's chart set that the builder has no menu for (a chart opened from a lesson keeps it):
+ * a row filter, an axis that doesn't start at 0, bars stacked to 100 %, categories in a given order,
+ * an axis title. The builder shows each one and lets you remove it; changing the channel drops it.
+ */
+export type Extra =
+	| { kind: 'filter'; filter: Filter }
+	| { kind: 'title'; channel: 'x' | 'y'; title: string }
+	| { kind: 'zero'; channel: 'x' | 'y' }
+	| { kind: 'stack'; channel: 'x' | 'y' }
+	| { kind: 'order'; channel: 'x' | 'y'; order: (string | number)[] };
+
 export interface BuilderState {
 	table: TableName;
 	mark: MarkType;
@@ -142,6 +155,7 @@ export interface BuilderState {
 	column: Slot;
 	sort: Sort;
 	title: string;
+	extras?: Extra[];
 }
 
 export const emptySlot = (): Slot => ({
@@ -170,6 +184,8 @@ function usedFields(s: BuilderState): FieldDef[] {
 	const defs = fieldsFor(s.table);
 	const slots = [s.x, usesY(s.mark) ? s.y : null, s.color, s.column];
 	const ids = new Set(slots.map((sl) => sl?.field).filter((f): f is string => !!f));
+	// A filter's field needs its lookup or derived column too.
+	for (const e of s.extras ?? []) if (e.kind === 'filter') ids.add(e.filter.field);
 	return defs.filter((d) => ids.has(d.id));
 }
 
@@ -267,25 +283,9 @@ export function toSpec(s: BuilderState): { spec: ChartSpec; problems: BuilderPro
 	const cDef = def(s.color);
 	if (cDef?.types.includes('quantitative') && s.mark !== 'rect')
 		problems.push({ code: 'colour-numeric', field: cDef.id });
-	// A missing value in a category: plotly and Altair draw a group "nan", the others leave it out.
-	for (const sl of [s.x, usesY(s.mark) ? s.y : null, s.color, s.column])
-		if (
-			sl?.field &&
-			(sl.type === 'nominal' || sl.type === 'ordinal') &&
-			valuesOf(s.table, sl.field).some((v) => v === null)
-		)
-			problems.push({ code: 'missing-values', field: sl.field });
 	// Bin edges at multiples of 0.1 or 0.05 aren't exact in binary: numpy's arange, Vega and the
 	// engine put the last edge a hair apart, and a value on it lands in different bins.
 	if (s.x.bin && !isExactStep(s.x.bin)) problems.push({ code: 'inexact-bin', step: s.x.bin });
-	// A log axis can't show 0 or less, and the libraries drop or keep those rows differently.
-	for (const sl of [s.x, usesY(s.mark) ? s.y : null])
-		if (
-			sl?.log &&
-			sl.field &&
-			valuesOf(s.table, sl.field).some((v) => typeof v === 'number' && v <= 0)
-		)
-			problems.push({ code: 'log-nonpositive', field: sl.field });
 	const lk = used.find((d) => d.lookup)?.lookup;
 	if (lk) spec.lookup = lk;
 	const derives = used.filter((d) => d.derive).map((d) => d.derive!);
@@ -304,6 +304,37 @@ export function toSpec(s: BuilderState): { spec: ChartSpec; problems: BuilderPro
 		cat.sort = s.sort;
 	}
 	if (s.title.trim()) spec.title = s.title.trim();
+	const filters: Filter[] = [];
+	for (const e of s.extras ?? []) {
+		if (e.kind === 'filter') {
+			filters.push(e.filter);
+			continue;
+		}
+		if (e.channel === 'y' && !usesY(s.mark)) continue;
+		const c = spec[e.channel];
+		if (e.kind === 'title') c.title = e.title;
+		else if (e.kind === 'zero') c.scale = { ...c.scale, zero: false };
+		else if (e.kind === 'stack') c.stack = 'normalize';
+		else if (s.sort === 'none') c.sort = e.order;
+	}
+	if (filters.length) spec.filter = filters.length === 1 ? filters[0] : filters;
+	// The checks on values look at the rows the chart draws (after a filter).
+	let rows: Record<string, unknown>[] | null = null;
+	// (With two lookups only the first is in the spec: those values are refused already.)
+	const valuesIn = (field: string) =>
+		lookups.length > 1 ? [] : (rows ??= rowsOf(spec)).map((r) => r[field] ?? null);
+	// A missing value in a category: plotly and Altair draw a group "nan", the others leave it out.
+	for (const sl of [s.x, usesY(s.mark) ? s.y : null, s.color, s.column])
+		if (
+			sl?.field &&
+			(sl.type === 'nominal' || sl.type === 'ordinal') &&
+			valuesIn(sl.field).some((v) => v === null)
+		)
+			problems.push({ code: 'missing-values', field: sl.field });
+	// A log axis can't show 0 or less, and the libraries drop or keep those rows differently.
+	for (const sl of [s.x, usesY(s.mark) ? s.y : null])
+		if (sl?.log && sl.field && valuesIn(sl.field).some((v) => typeof v === 'number' && v <= 0))
+			problems.push({ code: 'log-nonpositive', field: sl.field });
 	if (!problems.length)
 		problems.push(...validate(spec).map((message) => ({ code: 'engine' as const, message })));
 	// Facets: plotly can't space more than a few dozen panels, and nobody reads them.
@@ -374,3 +405,62 @@ export function startState(): BuilderState {
 }
 
 export { DISTRIBUTION_MARKS };
+
+/** Keys in a stable order, so two specs compare as JSON whatever order they were written in. */
+function canonical(v: unknown): unknown {
+	if (Array.isArray(v)) return v.map(canonical);
+	if (v && typeof v === 'object')
+		return Object.fromEntries(
+			Object.keys(v)
+				.filter((k) => (v as Record<string, unknown>)[k] !== undefined)
+				.sort()
+				.map((k) => [k, canonical((v as Record<string, unknown>)[k])])
+		);
+	return v;
+}
+
+/**
+ * A lesson's chart as a builder state, for "open in the builder"; null when the builder can't carry
+ * all of it (a filter, a layer, polar coordinates, a palette …) or would refuse it. The test: the
+ * state turns back into the very same spec, with no problems.
+ */
+export function fromSpec(spec: ChartSpec): BuilderState | null {
+	if (!TABLES.includes(spec.table) || !MARKS.includes(spec.mark)) return null;
+	const extras: Extra[] = [spec.filter ?? []]
+		.flat()
+		.map((filter) => ({ kind: 'filter' as const, filter }));
+	for (const ch of ['x', 'y'] as const) {
+		const c = spec[ch];
+		if (c.title !== undefined) extras.push({ kind: 'title', channel: ch, title: c.title });
+		if (c.scale?.zero === false) extras.push({ kind: 'zero', channel: ch });
+		if (c.stack === 'normalize') extras.push({ kind: 'stack', channel: ch });
+		if (Array.isArray(c.sort)) extras.push({ kind: 'order', channel: ch, order: c.sort });
+	}
+	const slot = (c: Channel | PositionChannel | ColorChannel | undefined): Slot => {
+		if (!c) return emptySlot();
+		const p = c as PositionChannel;
+		return {
+			field: c.field ?? null,
+			type: c.type,
+			aggregate: p.aggregate ?? null,
+			bin: p.bin?.step ?? null,
+			log: p.scale?.type === 'log'
+		};
+	};
+	const sortOf = (c: PositionChannel) =>
+		c.sort === 'ascending' || c.sort === 'descending' ? c.sort : undefined;
+	const state: BuilderState = {
+		table: spec.table,
+		mark: spec.mark,
+		x: slot(spec.x),
+		y: usesY(spec.mark) ? slot(spec.y) : emptySlot(),
+		color: slot(spec.color),
+		column: slot(spec.column),
+		sort: sortOf(spec.x) ?? sortOf(spec.y) ?? 'none',
+		title: spec.title ?? '',
+		...(extras.length ? { extras } : {})
+	};
+	const { spec: back, problems } = toSpec(state);
+	if (problems.length) return null;
+	return JSON.stringify(canonical(back)) === JSON.stringify(canonical(spec)) ? state : null;
+}

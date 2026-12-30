@@ -6,6 +6,7 @@
 	import { scaleLinear, scaleLog } from 'd3';
 	import { currentLang } from '#lib/i18n/index.ts';
 	import GGChart from '#lib/gg/GGChart.svelte';
+	import OpenInBuilder from '#lib/builder/OpenInBuilder.svelte';
 	import { codegen } from '#lib/gg/codegen/index.ts';
 	import { render, rowsOf } from '#lib/gg/render.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
@@ -237,6 +238,7 @@
 	{:else}
 		<p class="say" aria-live="polite">{say}</p>
 		<GGChart {rendered} {lang} height={300} />
+		<OpenInBuilder {spec} {lang} />
 	{/if}
 
 	{#key code}

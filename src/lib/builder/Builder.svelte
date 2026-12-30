@@ -13,7 +13,7 @@
 	import type { Aggregate, FieldType, MarkType, TableName } from '#lib/gg/spec.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
 	import SegmentedControl from '#lib/ui/SegmentedControl.svelte';
-	import { problemText, reasonText } from './messages.ts';
+	import { extraText, problemText, reasonText } from './messages.ts';
 	import { PRESETS } from './presets.ts';
 	import {
 		AGGREGATES,
@@ -77,6 +77,9 @@
 			sort: 'sort bars',
 			sorts: { none: 'by name', descending: 'largest first', ascending: 'smallest first' },
 			title: 'title',
+			extras: 'From the lesson',
+			extrasNote: 'No menu here for these; remove one to leave it out:',
+			remove: (what: string) => `Remove: ${what}`,
 			axes: 'Axes as drawn by',
 			computed: 'y is computed by the mark',
 			rows: (n: string) => `${n} rows`,
@@ -122,6 +125,9 @@
 			sort: 'Balken sortieren',
 			sorts: { none: 'nach Name', descending: 'größte zuerst', ascending: 'kleinste zuerst' },
 			title: 'Titel',
+			extras: 'Aus der Lektion',
+			extrasNote: 'Dafür gibt es hier kein Menü; entfern eins, um es wegzulassen:',
+			remove: (what: string) => `Entfernen: ${what}`,
 			axes: 'Achsen wie bei',
 			computed: 'y berechnet die Mark',
 			rows: (n: string) => `${n} Zeilen`,
@@ -216,7 +222,18 @@
 			y: { ...emptySlot(), type: 'quantitative', aggregate: 'count' }
 		};
 	}
+	/** A change on x or y drops what a lesson set on it (an order of other values, a title). */
+	function dropExtras(ch: Channel) {
+		if (!cfg.extras || (ch !== 'x' && ch !== 'y')) return;
+		const kept = cfg.extras.filter((e) => e.kind === 'filter' || e.channel !== ch);
+		cfg.extras = kept.length ? kept : undefined;
+	}
+	function removeExtra(i: number) {
+		const kept = (cfg.extras ?? []).filter((_, j) => j !== i);
+		cfg.extras = kept.length ? kept : undefined;
+	}
 	function setField(ch: Channel, id: string) {
+		dropExtras(ch);
 		const field = id === '' ? null : id;
 		const old = cfg[ch];
 		const def = defOf(field);
@@ -231,6 +248,7 @@
 		cfg[ch] = next;
 	}
 	function setType(ch: Channel, type: FieldType) {
+		dropExtras(ch);
 		cfg[ch] = {
 			...cfg[ch],
 			type,
@@ -240,6 +258,7 @@
 	}
 	function setAggregate(ch: Channel, v: string) {
 		const aggregate = v === '' ? null : (v as Aggregate);
+		dropExtras(ch);
 		const next = { ...cfg[ch], aggregate };
 		// A count needs no field and is a number.
 		if (aggregate === 'count') {
@@ -393,6 +412,29 @@
 			<span class="lbl">{s.title}</span>
 			<input type="text" bind:value={cfg.title} maxlength="200" />
 		</label>
+		{#if cfg.extras?.length}
+			<fieldset class="extras">
+				<legend>{s.extras}</legend>
+				<p class="note">{s.extrasNote}</p>
+				<ul>
+					{#each cfg.extras as e, i (i)}
+						{@const what = extraText(e, lang)}
+						<li>
+							<span>{what}</span>
+							<button
+								type="button"
+								class="remove"
+								aria-label={s.remove(what)}
+								title={s.remove(what)}
+								onclick={() => removeExtra(i)}
+							>
+								×
+							</button>
+						</li>
+					{/each}
+				</ul>
+			</fieldset>
+		{/if}
 		<div class="row actions">
 			<button type="button" onclick={copyLink}>{s.link}</button>
 			<button type="button" onclick={() => (cfg = startState())}>{s.reset}</button>
@@ -516,6 +558,40 @@
 		padding: 0 0.3rem;
 		font-family: var(--mono);
 		font-weight: 600;
+	}
+	.extras {
+		margin: 0;
+		padding: 0.35rem 0.5rem 0.5rem;
+		border: 1px dashed var(--border);
+		border-radius: var(--radius);
+	}
+	.extras legend {
+		padding: 0 0.3rem;
+		font-size: 0.85rem;
+	}
+	.extras .note {
+		margin: 0 0 0.3rem;
+		color: var(--muted);
+		font-size: 0.8rem;
+	}
+	.extras ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		display: flex;
+		flex-direction: column;
+		gap: 0.25rem;
+	}
+	.extras li {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.4rem;
+		font-size: 0.85rem;
+	}
+	.extras .remove {
+		padding: 0 0.45rem;
+		line-height: 1.4;
 	}
 	.check {
 		display: inline-flex;

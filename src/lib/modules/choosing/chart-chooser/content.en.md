@@ -26,7 +26,8 @@ different kind of question.
 Pick one or two columns of the captures table. The chooser draws every candidate from the real data and
 says what it answers and what to watch out for. Then pick the kind of question you have. The
 candidates that answer another question get a dashed frame. If none of them fits, the chooser says
-which columns your question needs.
+which columns your question needs. Each candidate opens in the chart builder, where you change its
+columns, mark and bins yourself and get its code in all four libraries.
 
 <Lesson />
 
