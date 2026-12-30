@@ -171,7 +171,13 @@ course in PracticeHub.
 - [x] Fix found on the way: Altair 6 + pandas 3 leave a missing value in a string column as `NaN` in the inline
       data, which isn't JSON (vega-embed failed). `_lab_figures` now writes Vega-Lite specs with NaN → null;
       pinned in `figures.test.ts`
-- [ ] Coastline data for the recovery map: waits for the maps question (Open questions)
+- [x] Coastline data for the recovery map ✅ (2026-12-30): `scripts/make_land.mjs` writes
+      `src/lib/data/land.json` from Natural Earth 1:110m land (public domain, via the `world-atlas`
+      devDependency): longitudes unwrapped at the antimeridian (Afro-Eurasia crosses it at the Bering
+      Strait; in plain lon/lat the jump is a band across the map), clipped to 75° W–90° E, 35° S–85° N
+      (Greenland whole, the box edges off every view the lesson draws), rings turned back where the
+      clip left d3's winding inverted, rounded to 0.01°; 26 KB. The panel gets it as `land.geojson`
+      (`datasetFiles`); `.prettierignore` skips the generated file
 
 ### Phase 2 – `lib/viz` + `lib/gg` core ✅ (2026-12-24)
 
@@ -1146,8 +1152,25 @@ names one, and a mission that teaches one library's feature says so and checks t
       bin of every clock pinned against pandas; TryThis (Wednesday 15.6; `"Mon"` → NaN row; no shuffle
       → 100 %) pinned in .venv. Docs gained `DatetimeIndex`, `DatetimeIndex.day_name`, `Timestamp`,
       `DataFrame.reindex`, `DataFrame.plot.bar`, `Series.drop`; `rng` counts as untaught numpy
-- [ ] `eda/place`: the nets on the island, captures per net, recoveries from Norway to the Gulf of
-      Guinea (decide the map question below first)
+- [x] `eda/place`: the nets on the island, captures per net, recoveries from Norway to the Gulf of
+      Guinea ✅ (2026-12-30)
+      Lesson (`place.ts`, lib/viz + d3-geo): the island (12 nets at x_km/y_km, one km the same both
+      ways, sized by captures or per 100 net-hours, colour and shape by habitat, every net in a table)
+      or the recoveries over `land.json` with a great-circle line from the station to each find and
+      rings every 1,000 km, in three projections: lon/lat as x/y (`geoEquirectangular`), x squeezed
+      by cos 45° (what the Python's `set_aspect` does), azimuthal equidistant on Skerryholm
+      (`clipAngle(90)`). Findings: N01 most captures (851), N08 most per 100 net-hours (61.5 vs 36.8;
+      open 165 days against 240), the three dune nets (west) 10.6–13.3; residents 10, all within 2 km;
+      all 16 migrants ringed March–May found between NNE and ESE (Norway, Denmark, Sweden, Finland),
+      all 34 ringed from July between south and north-west; long-distance median 2,295 km, three at
+      ~5,750 km (Gulf of Guinea); short-distance median 618 km, at most 2,310 (southern Spain); mean
+      1,177 vs median 559 km; the 1,000 km ring 1.86 / 1.32 / 1.00 times as wide as tall; rings from
+      4,000 km enclose the pole. Python: `value_counts` + `map` for captures and net-hours,
+      `drop_duplicates("ring")` + `merge` for each find's strategy, seaborn `scatterplot` (hue/size on
+      the island with `annotate`, hue/style on the map), `json.load` + `ax.fill` for the coastline,
+      `set_aspect("equal")` / `1 / cos 45°`, `move_legend`. TryThis (no `set_aspect` → auto; cos 57°;
+      size by captures) pinned in .venv. Docs gained `DataFrame.iloc`, `DataFrame.iterrows`,
+      `Axes.fill`, `Axes.set_xlim`, seaborn `move_legend`
 - [ ] `eda/quality-by-eye`: heaping (ringer RS, 1 mm bins), the decimal slips, the swapped pair
 - [ ] `eda/from-patterns-to-questions`: from what the charts show to questions you can check (per
       net-hour → chapter 10; easterlies → the fall)
@@ -1327,6 +1350,10 @@ names one, and a mission that teaches one library's feature says so and checks t
   calendar heat map of the season (weeks × weekdays, `calplot`-style) where the fall is one cell;
   weekday by strategy (still nothing); the permutation's distribution as a histogram with the real
   spread marked
+- `eda/place`: the recovery map in the four-library panel on `land.geojson` (plotly line traces or
+  Scattergeo with `topojsonURL`, Altair `mark_geoshape` + `project(type="azimuthalEquidistant")`);
+  recoveries by `days` (how fast: the chiffchaff 382 km in 5 days); a hexbin or KDE of the nets'
+  captures on the island; the island's outline (it isn't in Natural Earth)
 - `eda/multivariate`: the heat map in the four-library panel (plotly `px.imshow(text_auto=True)`,
   Altair `mark_rect` + `mark_text`); Spearman (`corr(method="spearman")`) next to Pearson on the
   dawn curve; `pairplot(kind="kde")` / `diag_kind="hist"` for the integer `fat`; a clustered heat
@@ -1354,8 +1381,10 @@ names one, and a mission that teaches one library's feature says so and checks t
   scatter of more than 1,000 rows; chapter 7 can still teach the switch.
 - First-run cost: Pyodide + pandas + matplotlib ≈ 10 s, plus seaborn/plotly from PyPI. Worth a "warm up Python"
   hint or a preload when a module page with panels opens?
-- Maps: plotly's geo charts fetch topojson from a CDN by default; bundle it in `static/` or draw recoveries over
-  our own coastline in all libraries? No tile servers either way.
+- ~~Maps: plotly's geo charts fetch topojson from a CDN by default; bundle it in `static/` or draw recoveries
+  over our own coastline in all libraries?~~ Decided 2026-12-30: our own coastline (`land.json`, Natural
+  Earth 1:110m) everywhere: d3-geo in the lessons, `ax.fill` in matplotlib, line traces (or Scattergeo with
+  `topojsonURL` on our copy) in plotly, `mark_geoshape` with inline data in Altair. No CDN, no tiles.
 - Island and station name ("Skerryholm" is a working name; check that no real place or observatory uses it).
 - Species names: data stays English (`name`, `scientific`); should German texts give the German name in
   parentheses on first use?

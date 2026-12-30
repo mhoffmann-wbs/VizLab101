@@ -10,7 +10,7 @@ import {
 	distanceKm,
 	skerryholm
 } from './skerryholm.ts';
-import { datasetCsv } from './index.ts';
+import { datasetCsv, datasetFiles } from './index.ts';
 import { toCsv } from './csv.ts';
 import type { Cell } from './types.ts';
 import { hasVenvPython, runSnippet } from '#lib/python/testing.ts';
@@ -87,6 +87,15 @@ describe('Skerryholm dataset', () => {
 		});
 		expect(csv).toBe('a,b,c\n1,"x, ""y""",2.0\n2,,2.5\n');
 		expect(datasetCsv()['nets.csv']).toContain('\nN01,garden,18,1.55,0.35,');
+	});
+
+	it('land.geojson: the coastline for the recovery map, one MultiPolygon, small enough to ship', () => {
+		const text = datasetFiles()['land.geojson'] as string;
+		expect(text.length).toBeLessThan(30_000);
+		const geo = JSON.parse(text);
+		expect(geo.type).toBe('FeatureCollection');
+		expect(geo.features).toHaveLength(1);
+		expect(geo.features[0].geometry.type).toBe('MultiPolygon');
 	});
 
 	it('peaks by strategy: long-distance in May and Aug/Sep, short-distance in April and October', () => {

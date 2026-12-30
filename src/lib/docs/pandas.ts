@@ -101,6 +101,8 @@ const apis = [
 	'DataFrame.reindex',
 	'DataFrame.plot.bar',
 	'Series.drop',
+	'DataFrame.iloc',
+	'DataFrame.iterrows',
 	'api.typing.DataFrameGroupBy.transform',
 	'DataFrame.to_string',
 	'Series.iloc',

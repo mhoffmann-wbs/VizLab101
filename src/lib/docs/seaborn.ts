@@ -7,6 +7,7 @@ const BASE = 'https://seaborn.pydata.org/';
 
 const apis = [
 	'histplot',
+	'move_legend',
 	'kdeplot',
 	'ecdfplot',
 	'swarmplot',

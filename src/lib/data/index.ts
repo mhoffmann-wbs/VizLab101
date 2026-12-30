@@ -4,8 +4,9 @@ import { skerryholm } from './skerryholm.ts';
 import { csvFiles } from './csv.ts';
 import { quartet } from './quartet.ts';
 import type { Cell } from './types.ts';
+import land from './land.json' with { type: 'json' };
 
-export { skerryholm, quartet };
+export { skerryholm, quartet, land };
 export type { TableDef, ColumnDef, ColType, Cell } from './types.ts';
 
 /**
@@ -16,9 +17,13 @@ export function datasetCsv(): Record<string, string> {
 	return csvFiles([...skerryholm, quartet]);
 }
 
-/** File name → content, written into the Python working directory before every run. */
+/**
+ * File name → content, written into the Python working directory before every run: the CSVs and
+ * `land.geojson`, the coastline the recovery map draws (Natural Earth 1:110m land, clipped to Europe,
+ * Africa and western Asia by scripts/make_land.mjs).
+ */
 export function datasetFiles(): Record<string, string | Uint8Array> {
-	return datasetCsv();
+	return { ...datasetCsv(), 'land.geojson': JSON.stringify(land) };
 }
 
 /** The values of one column (`table.column`), missing values included as null. */

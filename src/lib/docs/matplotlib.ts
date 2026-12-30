@@ -32,6 +32,8 @@ const apis = [
 	'axes.Axes.set_xlabel',
 	'axes.Axes.set_ylabel',
 	'axes.Axes.set_ylim',
+	'axes.Axes.set_xlim',
+	'axes.Axes.fill',
 	'axes.Axes.get_xlim',
 	'axes.Axes.set_xscale',
 	'axes.Axes.get_xscale',
