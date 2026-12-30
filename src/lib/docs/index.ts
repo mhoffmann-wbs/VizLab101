@@ -61,6 +61,7 @@ const NOT_TAUGHT = new Set([
 	'math',
 	'json',
 	'os',
+	'path', // os.path
 	'io',
 	'random',
 	'base64'

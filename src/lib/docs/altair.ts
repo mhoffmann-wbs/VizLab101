@@ -55,7 +55,8 @@ const guides = {
 		title: 'Parameters, Conditions, & Filters',
 		covers: ['then', 'otherwise']
 	},
-	'interactions/bindings_widgets': { title: 'Bindings & Widgets', covers: ['interactive'] }
+	'interactions/bindings_widgets': { title: 'Bindings & Widgets', covers: ['interactive'] },
+	saving_charts: { title: 'Saving Altair Charts', covers: ['save'] }
 } as const;
 
 export type AltairApi = (typeof apis)[number];

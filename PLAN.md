@@ -503,7 +503,7 @@ One item per module, each with one example first (more go to the backlog below).
       between dark and white with 8-bit colours, and N02's 121 birds in September sit on it; a link
       with `code` inside fails axe's contrast check (link colour on the code background)
 
-### Phase 4 – Chapters 4–7 (grammar, matplotlib, seaborn, interactive)
+### Phase 4 – Chapters 4–7 (grammar, matplotlib, seaborn, interactive) ✅ (2026-12-30)
 
 One item per module, each with one example first (more go to the backlog below). Chapter 4 uses
 Altair as the main code.
@@ -973,7 +973,29 @@ Altair as the main code.
       Altair `api/selection_point`, `api/when`, `api/layer`, `core/DateTime`,
       `toplevel/VConcatChart`, the guides `interactions/parameters` (covers `then`, `otherwise`) and
       `interactions/bindings_widgets` (covers `interactive`)
-- [ ] `interactive/when-interactive-helps`
+- [x] `interactive/when-interactive-helps`: the paper test (`paper.ts`): the five planted errors in
+      the `px.scatter` of all 4,499 captures, read on a screen or on paper, with four carriers on/off
+      (16 codes): the hover label (`hover_name` + `hover_data` ring, time), a title that states the
+      finding, a highlight (`update_traces(marker_color=error.map(…))`, crimson/darkgrey, still one
+      `scattergl`) and an annotation per bird (`add_annotation` with `ax`/`ay`, `xanchor="left"`;
+      the template's plain line, `arrowhead=0`). `(wing_mm < 100) & (mass_g > 50)` selects exactly
+      the five. Offsets placed by hand: REEWA/LESWH 5 g apart go up and down, WILWA's text would run
+      into YEBWA on the same 63 g, so it goes below (seen in plotly.js). Three questions under the
+      chart say what this reader gets (spot / meaning / which: page, pointer or none). Then
+      `Jobs.svelte` (`jobs.ts`): six jobs, each static / interactive / table, with a second form
+      that works and its cost, and a link to the module that shows it. Python: what an interactive
+      file weighs, `write_html` 5,009 kB (plotly.js inside), `include_plotlyjs="cdn"` 293 kB (the
+      data: every ring), Altair `save` 1,010 kB (all 12 columns inline, Vega from jsdelivr); the
+      paper copy in matplotlib (`annotate`, offset points, PNG at 200 dpi). TryThis
+      (`write_image` → RuntimeError, Kaleido; Altair PNG → vl-convert-python; five columns → 496 kB;
+      SVG about half a megabyte, every dot a `<use>`) pinned. The test runs all 16 codes in .venv:
+      trace type, colours, hovertemplate, title, annotations, template defaults. Checked in the
+      browser: Pyodide prints the same three sizes; its PNG is 78 kB against 67 kB in .venv (the
+      text says "well under 100 kB"); plotly.js draws the annotations where the lesson does (with
+      software WebGL: headless Chrome with `--disable-gpu` draws no `scattergl`). Docs gained pandas
+      `DataFrame.itertuples`, plotly `Figure.write_html`/`write_image` and the guides
+      `text-and-annotations`, `interactive-html-export`, `static-image-export`, Altair
+      `saving_charts` (covers `save`); `os.path` counts as not taught
 
 ### Phase 5 – Chart builder sandbox (+ Python scratchpad)
 
