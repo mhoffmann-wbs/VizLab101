@@ -81,6 +81,8 @@ const apis = [
 	'Series.max',
 	'Series.min',
 	'Series.median',
+	'Series.agg',
+	'api.typing.SeriesGroupBy.median',
 	'Series.idxmax',
 	'DataFrame.idxmax',
 	'DataFrame.loc',

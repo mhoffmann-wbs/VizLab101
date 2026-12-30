@@ -1077,8 +1077,21 @@ names one, and a mission that teaches one library's feature says so and checks t
       matplotlib figure with seaborn `countplot`/`lineplot` and the numbers each finding rests on;
       TryThis (the 15th: 157, 155 short-distance; 17 May the busiest spring day, 37; two days of
       100 or more). Docs gained `Series.between`.
-- [ ] `eda/univariate`: one column at a time: `wing_mm` bimodal across species, unimodal within;
-      `mass_g` with its long right tail (and the slips hiding in it)
+- [x] `eda/univariate`: one column at a time: `wing_mm` bimodal across species, unimodal within;
+      `mass_g` with its long right tail (and the slips hiding in it) ✅ (2026-12-30)
+      Lesson (`columns.ts`, lib/viz): the whole column as seaborn's histogram (bins 'auto', on log10
+      for `log_scale=True`; pinned to 1e-9) or one strip per species ordered by median (pandas'
+      order, `kind="stable"` for ties), linear or log x; a slider flags each value more than k× (or
+      under 1/k of) its species' median, as diamonds in both views and in a table. Findings: wings,
+      each species one band (≤ 20 mm wide), nothing between 102 mm (wheatear) and 108 (redwing);
+      mass, mean 25.5 / median 16.9, on log two humps with no bird between 31.8 and 53.1 g. The five
+      planted errors (four slips, the swapped willow warbler) sit at 6.6–10.9× their median, real
+      birds at 0.77–1.29×, so every k from 1.3 to 6.6 flags the same five; in the whole column only
+      the 192 g robin stands out (63 g among the redwings, 126/131 just above the heaviest
+      fieldfare). Python: `transform("median")` ratios, seaborn `histplot(log_scale=True)` + two
+      `stripplot`s (suspects as diamonds); TryThis (`wing_mm` → only 1706; `k = 1.2` → 97; no log →
+      the 192 g bar one bird tall) pinned in .venv. Docs gained `Series.agg`,
+      `SeriesGroupBy.median`
 - [ ] `eda/bivariate`: two columns: mass against fat (about 5 % per class) and against the hour (about
       0.7 % per hour); the swapped wing/mass pair as the point off the cloud
 - [ ] `eda/multivariate`: many columns at once: a pair plot and a correlation heat map, species as hue
@@ -1257,6 +1270,10 @@ names one, and a mission that teaches one library's feature says so and checks t
   captures per day (the guide's `range_y` advice for bars); the frame duration
   (`fig.layout.updatemenus[0].buttons[0].args[1]["frame"]["duration"]`); facets with
   `facet_col_spacing` and `fig.for_each_annotation` to shorten the titles (`month=3` → `3`)
+- `eda/univariate`: the same columns as one box per species (the engine's `boxplot` mark, all 25
+  species) in the four-library panel: the slips as outliers, but Tukey's 1.5 IQR also flags real
+  birds (a comparison with the median-ratio rule); `fat` (0–8, a count column) as bars instead of a
+  histogram; the engine learning `log` on a box plot's x
 - `eda/eda-workflow`: a fifth turn on effort (birds per 100 net-hours per day, the fall still on
   top?); the loop written as notebook cells you run one by one, the log as a Markdown cell
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
