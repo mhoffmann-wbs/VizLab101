@@ -1057,6 +1057,44 @@ chart the libraries disagree on). Planned 2026-12-30:
 
 ### Phase 6 – Chapter 8 (guided EDA) + Missions
 
+Chapter 8 walks the one dataset from first question to the questions it raises; each module finds one
+or two of the planted patterns (Dataset) and pins its numbers in the module test. Then the missions:
+the format from PandasLab101, compared by figspec. Decided 2026-12-30 (open question below): a mission
+accepts a chart from **any** of the four libraries, since figspec is library-neutral; its starter code
+names one, and a mission that teaches one library's feature says so and checks that library only.
+
+- [x] `eda/eda-workflow`: the loop (question → chart → what you see → next question) on the captures
+      table, one step at a time, with a log of what you found ✅ (2026-12-30)
+      Four turns (`steps.ts`), each a question, an engine chart and three statements of which one is
+      what the chart shows: birds per day (14 October 286, a median day 14), is the 14th an error (11
+      species, 278 of 286 short-distance migrants, 62 robins), what brought them down (east wind
+      12–14 October, the 14th 6 kn and 3 km; a table beside the chart gives wind in words), the
+      season by strategy (long-distance May 356 / August 601, short-distance April 444 / October
+      1,338). The right statement writes the finding into the log and opens the next question
+      (focus moves to it); the log ends with two open questions (east wind on other days; 54
+      net-hours on the 14th against a median of 69). The four charts crosschecked in four
+      libraries; each opens in the builder. Python: the loop as one notebook page, a 2×2
+      matplotlib figure with seaborn `countplot`/`lineplot` and the numbers each finding rests on;
+      TryThis (the 15th: 157, 155 short-distance; 17 May the busiest spring day, 37; two days of
+      100 or more). Docs gained `Series.between`.
+- [ ] `eda/univariate`: one column at a time: `wing_mm` bimodal across species, unimodal within;
+      `mass_g` with its long right tail (and the slips hiding in it)
+- [ ] `eda/bivariate`: two columns: mass against fat (about 5 % per class) and against the hour (about
+      0.7 % per hour); the swapped wing/mass pair as the point off the cloud
+- [ ] `eda/multivariate`: many columns at once: a pair plot and a correlation heat map, species as hue
+- [ ] `eda/time-patterns`: season by strategy, the fall of 14 October, time of day; the weekday as a
+      pattern that isn't there
+- [ ] `eda/place`: the nets on the island, captures per net, recoveries from Norway to the Gulf of
+      Guinea (decide the map question below first)
+- [ ] `eda/quality-by-eye`: heaping (ringer RS, 1 mm bins), the decimal slips, the swapped pair
+- [ ] `eda/from-patterns-to-questions`: from what the charts show to questions you can check (per
+      net-hour → chapter 10; easterlies → the fall)
+- [ ] `lib/missions/` (from PandasLab101): types, `compare.ts` on figspecs (rules at the top, pinned in
+      `compare.test.ts`), progress in localStorage, routes `missions/` + `missions/[id]/`,
+      `missions.test.ts` plays every reference solution in all the libraries it accepts in `.venv`
+- [ ] Missions for chapters 0–4
+- [ ] Missions for chapters 5–8
+
 ### Phase 7 – Chapters 9–10 + Chart Doctor
 
 ### Phase 8 – Glossary, chapter art, sibling links, polish, a11y, deploy
@@ -1219,6 +1257,8 @@ chart the libraries disagree on). Planned 2026-12-30:
   captures per day (the guide's `range_y` advice for bars); the frame duration
   (`fig.layout.updatemenus[0].buttons[0].args[1]["frame"]["duration"]`); facets with
   `facet_col_spacing` and `fig.for_each_annotation` to shorten the titles (`month=3` → `3`)
+- `eda/eda-workflow`: a fifth turn on effort (birds per 100 net-hours per day, the fall still on
+  top?); the loop written as notebook cells you run one by one, the log as a Markdown cell
 - gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
   third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since
@@ -1241,7 +1281,7 @@ chart the libraries disagree on). Planned 2026-12-30:
 - Island and station name ("Skerryholm" is a working name; check that no real place or observatory uses it).
 - Species names: data stays English (`name`, `scientific`); should German texts give the German name in
   parentheses on first use?
-- Do missions accept any library for a goal (figspec makes that possible), or does each mission name one?
+- ~~Do missions accept any library for a goal, or does each mission name one?~~ Any library (Phase 6).
 
 ## Files to reuse (copy, then adapt)
 

@@ -25,6 +25,7 @@ const apis = [
 	'DataFrame.drop_duplicates',
 	'Series.plot',
 	'Series.value_counts',
+	'Series.between',
 	'Series.reindex',
 	'Series.to_dict',
 	'Series.sort_index',
