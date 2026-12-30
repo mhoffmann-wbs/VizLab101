@@ -52,6 +52,7 @@ const apis = [
 	'crosstab',
 	'DataFrame.to_numpy',
 	'Series.map',
+	'Series.where',
 	'DataFrame.itertuples',
 	'Series.dt.month',
 	'DataFrame.set_index',

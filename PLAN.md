@@ -1171,7 +1171,28 @@ names one, and a mission that teaches one library's feature says so and checks t
       `set_aspect("equal")` / `1 / cos 45°`, `move_legend`. TryThis (no `set_aspect` → auto; cos 57°;
       size by captures) pinned in .venv. Docs gained `DataFrame.iloc`, `DataFrame.iterrows`,
       `Axes.fill`, `Axes.set_xlim`, seaborn `move_legend`
-- [ ] `eda/quality-by-eye`: heaping (ringer RS, 1 mm bins), the decimal slips, the swapped pair
+- [x] `eda/quality-by-eye`: heaping (ringer RS, 1 mm bins), the decimal slips, the swapped pair ✅ (2026-12-30)
+      Lesson (`quality.ts`, lib/viz) in two parts (`<Lesson part=…>`). Heaping: the wing histogram
+      (all species, robin, goldcrest, redwing) in seaborn's default bins or `discrete=True`
+      (`np.arange(min − .5, max + 1.5)`), RS in the bars, stacked at the bottom (hatched, as seaborn
+      stacks the legend's second level) or left out; the share of each last digit per ringer; count,
+      mean, median, std RS vs the rest. Findings: the default bins make a comb of their own (2.30 mm
+      over the whole column: 239 then 131, RS left out too; 0.71 mm for the robins: 6 of 17 bins
+      empty, 4 holding no whole mm); in 1 mm bins 65 mm 238 (94, 159), 75 mm 261 (80); RS's robins
+      63 at 70, 61 at 75, 1 at 80; other ringers 7–14 % per digit, 20–22 % on 0 or 5, RS 43 % / 57 %;
+      1,569 wings (35 %) end in 0 or 5; the robins' mean 72.52 vs 72.78, median 70 vs 73, std 2.59
+      vs 1.66; the only non-whole wing (8.2) is the swap. Pairs: mass against wing, one scale on both
+      axes (linear 0–200, log 5–250), the line mass = wing, the five masses over 3× their median and
+      an arrow to each fix (÷ 10; a wing under 40 mm → swap back). Every real bird lies below the line
+      (closest a thrush, 1.1 mm per g), all five errors above; slips 9.5–10.9×, one decade on log, on
+      linear 172.8 g (robin) vs 56.7 g (yellow-browed warbler); the swap is a mirror image across the
+      line; after the fixes 0.86–1.09× (mass), 0.95–1.03× (wing). Python:
+      `crosstab(ringer, wing_mm % 10, normalize="index")` → seaborn heatmap (11 columns, one of them 8.2), `Series.where` +
+      `histplot(discrete=True, hue, multiple="stack")` for the robins, `transform("median")`
+      suspects with `where` fixes, `annotate` arrows, `axline`, `set(aspect="equal")` on log axes.
+      Bins pinned against seaborn for every selection × binning × RS mode, digits against crosstab;
+      TryThis (the 8.2 column; `bins="auto"` → 17 bins of 0.71 mm; no `aspect` → "auto") pinned in
+      .venv. Docs gained `Series.where`, `Axes.axline`
 - [ ] `eda/from-patterns-to-questions`: from what the charts show to questions you can check (per
       net-hour → chapter 10; easterlies → the fall)
 - [ ] `lib/missions/` (from PandasLab101): types, `compare.ts` on figspecs (rules at the top, pinned in
