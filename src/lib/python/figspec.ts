@@ -646,7 +646,8 @@ def _fs_plotly(fig):
                         continue
                     k = _fs_label(xv)
                     base = stack.get(k, 0) if barmode in ("relative", "stack") else 0
-                    m["bars"].append([k, float(base), float(base + yv)])
+                    # lower end first, as for matplotlib's patches (a negative bar hangs below its base)
+                    m["bars"].append([k, float(min(base, base + yv)), float(max(base, base + yv))])
                     if barmode in ("relative", "stack"):
                         stack[k] = base + yv
                 m["n"] = len(m["bars"])
@@ -693,7 +694,8 @@ def _fs_plotly(fig):
                         inside = (k == b) & (vals >= start) & (vals < end + 1e-9)
                         c = int(inside.sum())
                         if c:
-                            m["bars"].append([[start + b * size, start + (b + 1) * size], 0.0, float(ys[inside].mean()) if avg else float(c)])
+                            v = float(ys[inside].mean()) if avg else float(c)
+                            m["bars"].append([[start + b * size, start + (b + 1) * size], min(0.0, v), max(0.0, v)])
                 m["n"] = len(m["bars"])
             elif typ == "pie":
                 vals = np.asarray(tr.get("values"), dtype=float)

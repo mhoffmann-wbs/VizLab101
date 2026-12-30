@@ -65,13 +65,16 @@ export interface BoxStats {
 /**
  * Box-plot statistics as `matplotlib.cbook.boxplot_stats(xs, whis=1.5)`, which both `plt.boxplot` and
  * `sns.boxplot` draw: quartiles by NumPy's linear rule; a whisker ends at the most extreme value inside its
- * fence (or at the quartile when there is none). Vega-Lite's boxplot does the same. `rule: 'plotly'`
- * takes plotly.js's quartiles (`plotlyQuantile`); its whiskers follow the same 1.5·IQR rule.
+ * fence, or at the quartile when that value lies inside the box (or there is none). Vega-Lite's
+ * boxplot ends it at that value even inside the box (`clamp: false`; seen when every value below Q1
+ * is an outlier). `rule: 'plotly'` takes plotly.js's quartiles (`plotlyQuantile`); its whiskers
+ * follow the same 1.5·IQR rule.
  */
 export function boxStats(
 	xs: ArrayLike<number>,
 	whis = 1.5,
-	rule: 'numpy' | 'plotly' = 'numpy'
+	rule: 'numpy' | 'plotly' = 'numpy',
+	clamp = true
 ): BoxStats {
 	const s = sorted(xs);
 	const qf = rule === 'plotly' ? plotlyQuantile : quantile;
@@ -82,8 +85,8 @@ export function boxStats(
 	const upperFence = q3 + whis * iqr;
 	const low = s.find((x) => x >= lowerFence);
 	const high = s.findLast((x) => x <= upperFence);
-	const whiskerLow = low === undefined || low > q1 ? q1 : low;
-	const whiskerHigh = high === undefined || high < q3 ? q3 : high;
+	const whiskerLow = low === undefined || (clamp && low > q1) ? q1 : low;
+	const whiskerHigh = high === undefined || (clamp && high < q3) ? q3 : high;
 	return {
 		q1,
 		median: qf(s, 0.5, true),

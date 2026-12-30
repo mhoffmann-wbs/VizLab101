@@ -465,5 +465,13 @@ export const corpus: Record<string, ChartSpec> = {
 		y: { field: 'species', type: 'nominal' },
 		color: { field: 'fat', type: 'quantitative', aggregate: 'mean' },
 		annotate: true
+	},
+	// Horizontal bars whose categories are numbers: with numbers on both axes seaborn takes x as
+	// the categories unless the code says orient="h".
+	barsNumericCategories: {
+		table: 'weather',
+		mark: 'bar',
+		x: { field: 'wind_kn', type: 'quantitative', aggregate: 'median' },
+		y: { field: 'visibility_km', type: 'ordinal' }
 	}
 };

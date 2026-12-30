@@ -3,7 +3,7 @@
 // codegen `reason`: what it can't draw in the browser and what to use instead). builder.test.ts walks
 // the builder's states and fails on any refusal without a translation.
 import type { Lang } from '#lib/i18n/langs.ts';
-import type { BuilderProblem } from './state.ts';
+import { MAX_PANELS, type BuilderProblem } from './state.ts';
 
 type Text = Record<Lang, string>;
 type Rule = [RegExp, (m: RegExpMatchArray) => Text];
@@ -25,6 +25,13 @@ const MARK: Record<string, Text> = {
 };
 
 const ENGINE: Rule[] = [
+	[
+		/^(x|y|color): (sum|mean|median) needs a quantitative field$/,
+		(m) => ({
+			en: `A ${m[2]} needs numbers: make ${CH[m[1]].en} a quantitative field, or count instead.`,
+			de: `${{ sum: 'Eine Summe', mean: 'Ein Mittelwert', median: 'Ein Median' }[m[2]]} braucht Zahlen: Mach ${CH[m[1]].de} zu einem quantitativen Feld, oder zähl stattdessen.`
+		})
+	],
 	[
 		/^(x|y|color|column) needs a field$/,
 		(m) => ({
@@ -110,6 +117,13 @@ const ENGINE: Rule[] = [
 		})
 	],
 	[
+		/^bar: no log scale on the values$/,
+		() => ({
+			en: 'Bars on a log scale have no zero to stand on, so each library starts them somewhere else: use points, or a linear scale.',
+			de: 'Balken auf logarithmischer Skala haben keine Null, auf der sie stehen, also beginnt jede Bibliothek sie woanders: Nimm Punkte oder eine lineare Skala.'
+		})
+	],
+	[
 		/^horizontal bar: y nominal or ordinal$/,
 		() => ({
 			en: 'Horizontal bars stand on categories: put a nominal or ordinal field on y.',
@@ -191,6 +205,13 @@ const ENGINE: Rule[] = [
 		() => ({
 			en: 'A heatmap has one cell per pair of categories: put nominal or ordinal fields on x and y.',
 			de: 'Eine Heatmap hat eine Zelle pro Paar von Kategorien: Leg nominale oder ordinale Felder auf x und y.'
+		})
+	],
+	[
+		/^rect: color on another field than x and y$/,
+		() => ({
+			en: 'A heatmap’s colour averages another field than its axes: the mean of a field per value of that same field is just the value.',
+			de: 'Die Farbe einer Heatmap mittelt ein anderes Feld als ihre Achsen: Der Mittelwert eines Felds pro Wert desselben Felds ist nur dieser Wert.'
 		})
 	],
 	[
@@ -286,11 +307,73 @@ const find = (rules: Rule[], message: string): Text | null => {
 
 /** A builder problem in words; null if there's no translation (the test makes sure there is). */
 export function problemText(p: BuilderProblem, lang: Lang): string | null {
+	const list = (xs: string[], and: string) =>
+		xs.length > 1 ? `${xs.slice(0, -1).join(', ')} ${and} ${xs.at(-1)}` : xs.join('');
 	if (p.code === 'two-lookups')
 		return {
-			en: `A chart takes columns of one other table: these come from ${p.tables.join(' and ')}.`,
-			de: `Ein Diagramm nimmt Spalten aus einer anderen Tabelle: Diese stammen aus ${p.tables.join(' und ')}.`
+			en: `A chart takes one column from another table, and ${list(p.fields, 'and')} are ${p.fields.length}: keep one of them.`,
+			de: `Ein Diagramm nimmt eine Spalte aus einer anderen Tabelle, und ${list(p.fields, 'und')} sind ${p.fields.length}: Behalte eine davon.`
 		}[lang];
+	if (p.code === 'same-field')
+		return {
+			en: `${p.field} is on both x and y, so the chart would only show the column against itself: pick another column for one of them.`,
+			de: `${p.field} liegt auf x und auf y, das Diagramm zeigte die Spalte also nur gegen sich selbst: Wähl für eine der beiden eine andere Spalte.`
+		}[lang];
+	if (p.code === 'box-numeric')
+		return {
+			en: `${p.field} holds numbers, and the libraries read numbers on y as an axis, not as groups: group the boxes by a text column.`,
+			de: `${p.field} enthält Zahlen, und die Bibliotheken lesen Zahlen auf y als Achse, nicht als Gruppen: Gruppier die Boxen nach einer Textspalte.`
+		}[lang];
+	if (p.code === 'log-nonpositive')
+		return {
+			en: `${p.field} has values of 0 or less, which a log scale can’t show.`,
+			de: `${p.field} hat Werte von 0 oder weniger, die eine logarithmische Skala nicht zeigen kann.`
+		}[lang];
+	if (p.code === 'colour-numeric')
+		return {
+			en: `${p.field} holds numbers, and each library makes its own legend for those (seaborn a short one, plotly a colour bar): colour by a text column, or put the numbers on an axis.`,
+			de: `${p.field} enthält Zahlen, und dafür macht jede Bibliothek ihre eigene Legende (seaborn eine kurze, plotly eine Farbleiste): Färb nach einer Textspalte, oder leg die Zahlen auf eine Achse.`
+		}[lang];
+	if (p.code === 'missing-values')
+		return {
+			en: `${p.field} has missing values, and plotly and Altair draw them as a group of their own (“nan”) while the others leave them out: pick another column.`,
+			de: `${p.field} hat fehlende Werte, und plotly und Altair zeichnen sie als eigene Gruppe („nan“), die anderen lassen sie weg: Wähl eine andere Spalte.`
+		}[lang];
+	if (p.code === 'sort-ties')
+		return {
+			en: 'Some bars have the same value, and pandas and Vega order such ties differently: sort by name, or pick a value that differs.',
+			de: 'Manche Balken haben denselben Wert, und pandas und Vega ordnen solche Gleichstände verschieden: Sortier nach Name, oder wähl einen Wert, der sich unterscheidet.'
+		}[lang];
+	if (p.code === 'negative-stack')
+		return {
+			en: 'Some segments are negative, and the libraries stack those differently (Vega below zero, matplotlib onto the others): drop the colour, or count instead.',
+			de: 'Manche Segmente sind negativ, und die Bibliotheken stapeln sie verschieden (Vega unter null, matplotlib auf die anderen): Lass die Farbe weg, oder zähl stattdessen.'
+		}[lang];
+	if (p.code === 'too-many-panels')
+		return {
+			en: `${p.field} has ${p.n} values, one panel each: too many to compare side by side (the builder draws ${MAX_PANELS} at most). Facet by a column with fewer values.`,
+			de: `${p.field} hat ${p.n} Werte, je ein Feld: zu viele, um sie nebeneinander zu vergleichen (der Baukasten zeichnet höchstens ${MAX_PANELS}). Facettier nach einer Spalte mit weniger Werten.`
+		}[lang];
+	if (p.code === 'inexact-bin')
+		return {
+			en: `Bins of ${p.step} aren’t exact in binary, so the libraries put the last edge a hair apart and a value on it lands in different bins: use a whole number, or a multiple of 0.25.`,
+			de: `Klassen zu ${String(p.step).replace('.', ',')} sind binär nicht exakt, die Bibliotheken setzen die letzte Kante also um ein Haar verschieden, und ein Wert darauf landet in verschiedenen Klassen: Nimm eine ganze Zahl oder ein Vielfaches von 0,25.`
+		}[lang];
+	if (p.code === 'flat-colour')
+		return {
+			en: 'Every cell has the same value, so the colour can’t tell them apart: pick fields that split the rows unevenly.',
+			de: 'Jede Zelle hat denselben Wert, die Farbe kann sie also nicht unterscheiden: Wähl Felder, die die Zeilen ungleich aufteilen.'
+		}[lang];
+	if (p.code === 'single-row-groups')
+		return p.mark === 'line'
+			? {
+					en: 'Some colours have a single row here, and a line of one point draws nothing: colour by a field with fewer groups.',
+					de: 'Manche Farben haben hier nur eine Zeile, und eine Linie aus einem Punkt zeichnet nichts: Färb nach einem Feld mit weniger Gruppen.'
+				}[lang]
+			: {
+					en: 'Some groups hold a single value here (once, or repeated), and a box of one value is just a dash: group by a field with fewer groups.',
+					de: 'Manche Gruppen haben hier nur einen Wert (einmal oder mehrfach), und eine Box aus einem Wert ist nur ein Strich: Gruppier nach einem Feld mit weniger Gruppen.'
+				}[lang];
 	return find(ENGINE, p.message)?.[lang] ?? null;
 }
 

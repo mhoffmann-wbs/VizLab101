@@ -83,8 +83,12 @@ def _lab_prepare(code):
     _lab_shown.clear()
     _lab_last_value = None
     # Every run starts from matplotlib's defaults (the backend is kept: rcdefaults leaves it alone).
-    import matplotlib
+    import matplotlib, sys
     matplotlib.rcdefaults()
+    # A run that raised leaves its figure open: the next run would draw onto it (seaborn and pyplot
+    # draw on the current axes). A notebook starts every cell without one, so close them here.
+    if "matplotlib.pyplot" in sys.modules:
+        sys.modules["matplotlib.pyplot"].close("all")
     # Agg in Pyodide passes the canvas size as floats and matplotlib 3.10 warns on every savefig of
     # the reader's own: not their problem (the panel's own savefig below silences it too).
     import warnings

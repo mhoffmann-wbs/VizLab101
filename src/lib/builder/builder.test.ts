@@ -6,64 +6,9 @@ import { LIBRARIES, codegen } from '#lib/gg/codegen/index.ts';
 import { render } from '#lib/gg/render.ts';
 import { problemText, reasonText } from './messages.ts';
 import { PRESETS } from './presets.ts';
-import {
-	AGGREGATES,
-	MARKS,
-	SORTS,
-	TABLES,
-	defaultBin,
-	emptySlot,
-	fieldsFor,
-	startState,
-	toSpec,
-	type BuilderState,
-	type Slot
-} from './state.ts';
+import { MARKS, TABLES, emptySlot, fieldsFor, startState, toSpec } from './state.ts';
 import { decodeState, encodeState, normalise } from './url.ts';
-
-/** mulberry32: a small seeded generator, so the walk is the same every run. */
-function rng(seed: number) {
-	return () => {
-		seed |= 0;
-		seed = (seed + 0x6d2b79f5) | 0;
-		let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-		t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	};
-}
-
-export function randomStates(n: number, seed = 1): BuilderState[] {
-	const r = rng(seed);
-	const one = <T>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
-	const out: BuilderState[] = [];
-	for (let i = 0; i < n; i++) {
-		const table = one(TABLES);
-		const fields = fieldsFor(table);
-		const slot = (pNone: number, pAgg: number, canBin: boolean): Slot => {
-			const f = r() < pNone ? null : one(fields);
-			const s: Slot = {
-				...emptySlot(),
-				field: f?.id ?? null,
-				type: f ? one(f.types) : 'quantitative',
-				aggregate: r() < pAgg ? one(AGGREGATES) : null
-			};
-			if (canBin && f && s.type === 'quantitative' && r() < 0.3) s.bin = defaultBin(table, f.id);
-			if (s.type === 'quantitative' && r() < 0.1) s.log = true;
-			return s;
-		};
-		out.push({
-			table,
-			mark: one(MARKS),
-			x: slot(0.05, 0.1, true),
-			y: slot(0.2, 0.4, false),
-			color: slot(0.6, 0.15, false),
-			column: slot(0.85, 0, false),
-			sort: r() < 0.2 ? one(SORTS) : 'none',
-			title: ''
-		});
-	}
-	return out;
-}
+import { randomStates } from './walk.ts';
 
 describe('the builder', () => {
 	const states = randomStates(3000);
@@ -80,7 +25,7 @@ describe('the builder', () => {
 	});
 
 	it('the walk finds drawable states of every mark', () => {
-		expect(valid.length).toBeGreaterThan(150);
+		expect(valid.length).toBeGreaterThan(100);
 		expect(new Set(valid.map((v) => v.spec.mark))).toEqual(new Set(MARKS));
 	});
 
@@ -127,7 +72,6 @@ describe('the builder', () => {
 			'mass_g',
 			'fat',
 			'ringer',
-			'recapture',
 			'month',
 			'day_of_month',
 			'day',
@@ -168,8 +112,8 @@ describe('the builder', () => {
 			y: { ...emptySlot(), field: 'habitat', type: 'nominal' },
 			color: { ...emptySlot(), type: 'quantitative', aggregate: 'count' }
 		});
-		expect(two.problems).toEqual([{ code: 'two-lookups', tables: ['species', 'nets'] }]);
-		expect(problemText(two.problems[0], 'en')).toContain('species and nets');
+		expect(two.problems).toEqual([{ code: 'two-lookups', fields: ['strategy', 'habitat'] }]);
+		expect(problemText(two.problems[0], 'en')).toContain('strategy and habitat are 2');
 	});
 
 	it('a state survives the URL; a broken link falls back', () => {

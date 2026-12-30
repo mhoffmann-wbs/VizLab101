@@ -278,6 +278,14 @@ export function validate(spec: ChartSpec): string[] {
 	need(color, 'color');
 	need(column, 'column');
 	if (x.aggregate && y.aggregate) errors.push('aggregate on one axis only');
+	// (pandas would average the codes of a category, or refuse; each library differently)
+	for (const [c, name] of [
+		[x, 'x'],
+		[y, 'y'],
+		[color, 'color']
+	] as const)
+		if (c?.aggregate && c.aggregate !== 'count' && c.type !== 'quantitative')
+			errors.push(`${name}: ${c.aggregate} needs a quantitative field`);
 	if (x.stack || (y.stack && mark !== 'bar')) errors.push('stack: on y of a vertical bar chart');
 	if (x.aggregate && mark !== 'bar')
 		errors.push('aggregate goes on y (x only for horizontal bars)');
@@ -342,6 +350,10 @@ export function validate(spec: ChartSpec): string[] {
 			if (y.type !== 'quantitative') errors.push('line: y quantitative');
 			break;
 		case 'bar':
+			// A log axis has no zero for a bar to stand on: Vega-Lite starts it at the domain's
+			// lower end, matplotlib at the axis edge, so the libraries draw different bars.
+			if (barChannels(spec).val.scale?.type === 'log')
+				errors.push('bar: no log scale on the values');
 			if (x.aggregate) {
 				if (!isDiscrete(y)) errors.push('horizontal bar: y nominal or ordinal');
 				if (x.bin) errors.push('horizontal bar: no bin');
@@ -369,6 +381,9 @@ export function validate(spec: ChartSpec): string[] {
 			if (!color?.aggregate || !(color.aggregate === 'count' || color.aggregate === 'mean'))
 				errors.push('rect: color needs count or mean');
 			if (column) errors.push('rect: no column facet');
+			// (pandas' pivot_table can't group by the column it averages)
+			if (color?.field && (color.field === x.field || color.field === y.field))
+				errors.push('rect: color on another field than x and y');
 			break;
 	}
 	return errors;

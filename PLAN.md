@@ -1022,9 +1022,24 @@ chart the libraries disagree on). Planned 2026-12-30:
       (variables carry over), history in localStorage, the six tables with their columns and first
       lines, a button that loads a table. Done (`Scratchpad.svelte`, scope `scratchpad`); checked in
       the browser: the heatmap start chart's Altair code opened in the scratchpad and drew there
-- [ ] Builder crosscheck: a seeded sample of the builder's valid states run in all four libraries in
+- [x] Builder crosscheck: a seeded sample of the builder's valid states run in all four libraries in
       .venv and compared by figspec (`crosscheck` from `gg/crosscheck.ts`); what it finds goes into the
-      engine (and the corpus) or into `validate()` as a refusal
+      engine (and the corpus) or into `validate()` as a refusal ✅ (2026-12-30)
+      `builder/walk.ts` (seeded random states, `drawableSample(perMark)`); `builder/crosscheck.test.ts`
+      runs 6 per mark, and one-off samples of 15 per mark on five seeds (~300 charts each) came out
+      green. Into the engine: an ECDF starts at 0; Altair's line, density and ECDF don't start x at 0;
+      a count heatmap in matplotlib gets cells of 0 for missing pairs (`pd.crosstab`), Vega draws none;
+      all-equal heatmap cells (Altair the middle colour, matplotlib the lowest); matplotlib's
+      zero-height stack segments are sticky edges (`zeroSegments`); matplotlib clamps a whisker to the
+      quartile, Vega doesn't (`boxStats(…, clamp)`); plotly heatmap axes `type="category"`; seaborn
+      horizontal bars on numeric categories need `orient="h"` (corpus `barsNumericCategories`); a
+      run that raised left its figure open and the next run drew onto it (`_lab_prepare` now closes
+      figures, in the browser too). Into `validate()`: a non-count aggregate needs a quantitative
+      field, no log scale on bar values, a heatmap's colour differs from x and y. Builder refusals
+      (en/de): same column on x and y, inexact bin steps (0.1, 0.05), sort ties (pandas and Vega break
+      them differently), missing values in a category ("nan" group in plotly and Altair), colour by
+      numbers (a legend of each library's own), plus the data checks (panels, thin groups, negative
+      stacks, flat colour)
 - [ ] Hand-offs: "open in the builder" from `choosing/chart-chooser` and the grammar lessons (the spec in
       the URL); the sixth question of `why-look/questions-to-charts` answered in the builder
 

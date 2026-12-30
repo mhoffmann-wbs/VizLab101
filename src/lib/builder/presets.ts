@@ -66,13 +66,16 @@ export const PRESETS: Preset[] = [
 		}
 	},
 	{
-		id: 'fat',
-		label: { en: 'Mass per fat score (box plots)', de: 'Masse pro Fettstufe (Boxplots)' },
+		id: 'habitat',
+		label: {
+			en: 'Wing length per habitat (box plots)',
+			de: 'Flügellänge pro Lebensraum (Boxplots)'
+		},
 		state: {
 			...base,
 			mark: 'boxplot',
-			x: slotOn('captures', 'mass_g'),
-			y: slotOn('captures', 'fat', { type: 'ordinal' })
+			x: slotOn('captures', 'wing_mm'),
+			y: slotOn('captures', 'habitat')
 		}
 	},
 	{

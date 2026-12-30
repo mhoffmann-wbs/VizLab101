@@ -61,7 +61,7 @@ export function plotly(spec: ChartSpec): Generated {
 			['x', x],
 			['y', y]
 		] as const)
-			if (ch.type === 'ordinal')
+			if (ch.type === 'ordinal' || numericField(spec, ch.field!))
 				code.push(
 					`fig.update_${a}axes(type="category")  # numbers as categories, not a number line`
 				);

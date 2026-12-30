@@ -28,6 +28,14 @@ import {
 
 /** A number with six significant digits, as a Python literal. */
 const sig = (v: number) => String(+v.toPrecision(6));
+/**
+ * A grid end to within a thousandth of `unit` (the bandwidth): 6 significant digits, more where the
+ * data sit far from 0 in a narrow range (latitudes near 57.15 with a bandwidth of 0.0016).
+ */
+const sigWithin = (v: number, unit: number) =>
+	String(
+		+v.toPrecision(Math.min(15, Math.max(6, Math.ceil(Math.log10(Math.abs(v) / (unit / 1000))))))
+	);
 
 const SHORT: Record<FieldType, string> = {
 	quantitative: 'Q',
@@ -98,7 +106,7 @@ export function altair(spec: ChartSpec): Generated {
 				'# estimate a narrower bandwidth of its own. steps=199 gives 200 points (Vega adds one).'
 			);
 			call = 'transform_density';
-			args = `${py(f)}, as_=[${py(f)}, ${py(name)}], bandwidth=${sig(k.bandwidth)}, extent=[${sig(lo)}, ${sig(hi)}], steps=${k.grid.length - 1}`;
+			args = `${py(f)}, as_=[${py(f)}, ${py(name)}], bandwidth=${sig(k.bandwidth)}, extent=[${sigWithin(lo, k.bandwidth)}, ${sigWithin(hi, k.bandwidth)}], steps=${k.grid.length - 1}`;
 		} else {
 			code.push('');
 			call = 'transform_window';

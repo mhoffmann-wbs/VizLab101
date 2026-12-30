@@ -394,7 +394,8 @@ export function crosscheck(title: string, specs: Record<string, ChartSpec>) {
 						y: fs.y.inches ? mplNbins(fs.y.inches, 'y') : 9
 					};
 					const quantiles = lib === 'plotly' ? 'plotly' : 'numpy';
-					const r = render(specs[name], { style, nbins, quantiles });
+					const zeroSegments = lib === 'matplotlib';
+					const r = render(specs[name], { style, nbins, quantiles, zeroSegments });
 					compareStructure(fs, r, lib);
 
 					if (lib === 'altair') {

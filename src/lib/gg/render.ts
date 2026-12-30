@@ -27,6 +27,7 @@ import {
 	yTitle,
 	type Aggregate,
 	type ChartSpec,
+	type MarkType,
 	type PositionChannel,
 	type ShapeName
 } from './spec.ts';
@@ -128,6 +129,13 @@ export interface RenderOptions {
 	nbins?: { x: number; y: number };
 	/** Box quartiles: NumPy's rule (matplotlib, seaborn, Vega-Lite) or plotly.js's (`plotlyQuantile`). */
 	quantiles?: 'numpy' | 'plotly';
+	/**
+	 * Stacked bars as matplotlib's code draws them (one `ax.bar` per colour over
+	 * `unstack(fill_value=0)`): a bar without the last colour gets a zero-height segment on top, and
+	 * a bar's bottom is a sticky edge, so when that bar is the tallest the y axis ends exactly at its
+	 * top, without a margin. Default: on in matplotlib's style (seaborn and plotly stack otherwise).
+	 */
+	zeroSegments?: boolean;
 }
 
 // ---- data -------------------------------------------------------------------------------------------
@@ -310,6 +318,13 @@ export function paletteMap(spec: ChartSpec, rows: Row[] = rowsOf(spec)): Map<str
 
 // ---- panels -----------------------------------------------------------------------------------------
 
+/** A bar from 0 to its value, lower end first (a negative value hangs below 0). */
+const spanFrom0 = (x: BarRect['x'], v: number): BarRect => ({
+	x,
+	y0: Math.min(0, v),
+	y1: Math.max(0, v)
+});
+
 function panelOf(
 	spec: ChartSpec,
 	rows: Row[],
@@ -342,7 +357,8 @@ function panelOf(
 		const byGroup = groupBy(rows, (r) => key(r[y.field!]));
 		for (const g of sortedKeys(rows.map((r) => r[y.field!]))) {
 			const vs = values(byGroup.get(g)!);
-			if (vs.length) panel.boxes.push({ group: g, stats: boxStats(vs, 1.5, quantiles) });
+			if (vs.length)
+				panel.boxes.push({ group: g, stats: boxStats(vs, 1.5, quantiles, style !== 'altair') });
 		}
 	} else if (mark === 'density') {
 		panel.series.push({ points: kde(values(rows)).grid });
@@ -426,7 +442,7 @@ function panelOf(
 			sums[i] += w;
 		}
 		panel.bars = counts.flatMap((c, i) =>
-			mean && !c ? [] : [{ x: [edges[i], edges[i + 1]], y0: 0, y1: mean ? sums[i] / c : c }]
+			mean && !c ? [] : [spanFrom0([edges[i], edges[i + 1]], mean ? sums[i] / c : c)]
 		);
 	} else if (mark === 'bar') {
 		const { cat, val } = barChannels(spec);
@@ -450,6 +466,10 @@ function panelOf(
 			}
 			// stack: 'normalize' divides each segment by its bar's total (shares that sum to 1).
 			const total = val.stack === 'normalize' ? segs.reduce((a, d) => a + d.v, 0) : 1;
+			if (!color) {
+				panel.bars.push(spanFrom0(c, segs[0].v));
+				continue;
+			}
 			let base = 0;
 			for (const { g, v } of segs) {
 				panel.bars.push({ x: c, y0: base, y1: base + v / total, group: g });
@@ -477,11 +497,23 @@ function panelOf(
 					...(spec.annotate ? { text: cellText(agg, value) } : {})
 				});
 		}
+		// A count as matplotlib, seaborn and plotly get it (`pd.crosstab`): a pair of categories without
+		// rows is a cell of 0, drawn in the colormap's lowest colour. Vega-Lite draws no cell there.
+		if (agg === 'count' && style === 'matplotlib') {
+			const have = new Set(panel.cells.map((c) => `${c.x}\u0000${c.y}`));
+			for (const cx of sortedKeys(rows.map((r) => r[x.field!])))
+				for (const cy of sortedKeys(rows.map((r) => r[y.field!])))
+					if (!have.has(`${cx}\u0000${cy}`))
+						panel.cells.push({ x: cx, y: cy, value: 0, ...(spec.annotate ? { text: '0' } : {}) });
+		}
 	}
 	return panel;
 }
 
 // ---- axes -------------------------------------------------------------------------------------------
+
+/** Marks Altair draws with `mark_line`: Vega-Lite doesn't start their x scale at zero. */
+const LINE_MARKS = new Set<MarkType>(['line', 'density', 'ecdf']);
 
 function continuousAxis(
 	c: PositionChannel,
@@ -540,7 +572,8 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 		width = view.width,
 		height = view.height,
 		nbins = { x: 9, y: 9 },
-		quantiles = 'numpy'
+		quantiles = 'numpy',
+		zeroSegments = style === 'matplotlib'
 	} = opts;
 	const rows = rowsOf(spec);
 	const { x, y, color, column, mark } = spec;
@@ -573,7 +606,9 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 				Math.max(b.stats.whiskerHigh, ...b.stats.outliers)
 			])
 		]),
-		y: panels.flatMap(yValues)
+		// An ECDF's steps start at 0 below the smallest value (matplotlib's ecdf, seaborn's ecdfplot,
+		// Vega's zero-based y): with ties there the first step is above 0.
+		y: [...panels.flatMap(yValues), ...(mark === 'ecdf' ? [0] : [])]
 	};
 	// A blank Altair log chart still takes its domains from the data.
 	const blank = style === 'altair' && logBlank(spec, rows);
@@ -599,9 +634,27 @@ export function render(spec: ChartSpec, opts: RenderOptions = {}): Rendered {
 	// matplotlib: a density's y starts at 0 (seaborn's sticky edge); an ECDF's y runs exactly 0 to 1.
 	const xSticky = horizontal ? [0] : [];
 	const ySticky = isBar || mark === 'density' ? [0] : mark === 'ecdf' ? [0, 1] : [];
+	if (zeroSegments && isBar && color && !x.bin && !y.stack && !horizontal) {
+		const last = sortedKeys(rows.map((r) => r[color.field!])).at(-1);
+		for (const p of panels)
+			for (const c of new Set(p.bars.map((b) => b.x as string))) {
+				const bs = p.bars.filter((b) => b.x === c);
+				if (!bs.some((b) => b.group === last)) ySticky.push(Math.max(...bs.map((b) => b.y1)));
+			}
+	}
 	const xAxis = isDiscrete(x)
 		? band(x)
-		: continuousAxis(x, all.x, style, width, nbins.x, xSticky, !!x.bin, blank, mark !== 'line');
+		: continuousAxis(
+				x,
+				all.x,
+				style,
+				width,
+				nbins.x,
+				xSticky,
+				!!x.bin,
+				blank,
+				!LINE_MARKS.has(mark)
+			);
 	// Vega-Lite ticks a binned axis at every bin edge (and hides labels that would overlap).
 	if (x.bin && style === 'altair') xAxis.ticks = edges;
 	const yAxis = isDiscrete(y)
@@ -670,5 +723,8 @@ export const cellText = (agg: Aggregate, value: number) =>
  */
 export function cellColor(r: Rendered, value: number): readonly [number, number, number] {
 	const [lo, hi] = r.colorbar!.domain;
-	return sampleColormap(VIRIDIS_RGB, (value - lo) / (hi - lo || 1));
+	// Every cell the same value: matplotlib's Normalize gives 0 (the lowest colour), Vega's scale the
+	// middle of its range.
+	if (hi === lo) return sampleColormap(VIRIDIS_RGB, r.style === 'altair' ? 0.5 : 0);
+	return sampleColormap(VIRIDIS_RGB, (value - lo) / (hi - lo));
 }

@@ -135,7 +135,7 @@ captures.head()
 					</p>
 					<p class="cols">
 						{#each info.table.columns as c (c.name)}
-							<code>{c.name}</code> <small>{c.type}</small>{' '}
+							<span><code>{c.name}</code> <small>{c.type}</small></span>
 						{/each}
 					</p>
 					<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -260,12 +260,14 @@ captures.head()
 		font-family: var(--mono);
 	}
 	.cols {
+		display: flex;
+		flex-wrap: wrap;
+		column-gap: 0.7rem;
 		margin: 0 0 0.5rem;
 		line-height: 1.8;
 	}
 	.cols small {
 		color: var(--muted);
-		margin-right: 0.4rem;
 	}
 	.head {
 		overflow-x: auto;

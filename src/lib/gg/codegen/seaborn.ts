@@ -145,9 +145,14 @@ export function seaborn(spec: ChartSpec): Generated {
 			order = 'order=order';
 		}
 		const [cx, cy] = isHorizontal(spec) ? ['y', 'x'] : ['x', 'y'];
+		// With numbers on both axes seaborn takes x as the categories: tell it the bars are horizontal.
+		const orient =
+			isHorizontal(spec) && val.aggregate !== 'count' && numericField(spec, cat.field!)
+				? ', orient="h"'
+				: '';
 		if (val.aggregate === 'count') call = `ax = sns.countplot(${df}, ${cx}=${c}, ${order})`;
 		else
-			call = `ax = sns.barplot(${df}, ${cx}=${c}, ${cy}=${py(val.field!)}, estimator=${py(val.aggregate!)}, errorbar=None, ${order})`;
+			call = `ax = sns.barplot(${df}, ${cx}=${c}, ${cy}=${py(val.field!)}, estimator=${py(val.aggregate!)}, errorbar=None, ${order}${orient})`;
 	} else {
 		const c = spec.color!;
 		const table =

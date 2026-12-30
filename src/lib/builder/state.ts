@@ -14,6 +14,7 @@
 // Types come from the column type (numbers quantitative, text nominal, dates temporal; month and day
 // of month ordinal) and can be changed: a number can be ordinal or nominal, as fat 0–8 often is.
 import { tickStep } from 'd3';
+import { render, rowsOf } from '#lib/gg/render.ts';
 import { skerryholm } from '#lib/data/index.ts';
 import type { ColType } from '#lib/data/types.ts';
 import {
@@ -76,11 +77,14 @@ const LOOKUPS: Record<string, { table: TableName; key: string }> = {
 export function fieldsFor(name: TableName): FieldDef[] {
 	const t = table(name);
 	const own = new Set(t.columns.map((c) => c.name));
-	const out: FieldDef[] = t.columns.map((c) => ({
-		id: c.name,
-		type: TYPES_OF[c.type][0],
-		types: TYPES_OF[c.type]
-	}));
+	// (booleans are left out: the libraries write them as True/False or true/false)
+	const out: FieldDef[] = t.columns
+		.filter((c) => c.type !== 'bool')
+		.map((c) => ({
+			id: c.name,
+			type: TYPES_OF[c.type][0],
+			types: TYPES_OF[c.type]
+		}));
 	const add = (f: FieldDef) => {
 		if (!own.has(f.id) && !out.some((o) => o.id === f.id)) out.push(f);
 	};
@@ -108,7 +112,7 @@ export function fieldsFor(name: TableName): FieldDef[] {
 		const lk = c.references && LOOKUPS[c.references];
 		if (!lk) continue;
 		for (const oc of table(lk.table).columns)
-			if (oc.name !== lk.key && TYPES_OF[oc.type])
+			if (oc.name !== lk.key && oc.type !== 'bool')
 				add({
 					id: oc.name,
 					type: TYPES_OF[oc.type][0],
@@ -169,13 +173,20 @@ function usedFields(s: BuilderState): FieldDef[] {
 	return defs.filter((d) => ids.has(d.id));
 }
 
-/** A bin width of about 20 bins over a field's range (d3's nice step; 1 for a derived hour). */
+/** A bin width whose edges are exact in binary floating point: a whole number or a multiple of 0.25. */
+export const isExactStep = (step: number) => step > 0 && Number.isInteger(step * 4);
+
+/**
+ * A bin width of about 20 bins over a field's range (d3's nice step, raised to an exact one: 0.25
+ * at least; 1 for a derived hour).
+ */
 export function defaultBin(tableName: TableName, field: string): number {
 	const vals = valuesOf(tableName, field).filter((v): v is number => typeof v === 'number');
 	if (!vals.length) return 1;
 	const lo = Math.min(...vals);
 	const hi = Math.max(...vals);
-	return hi > lo ? tickStep(lo, hi, 20) : 1;
+	const step = hi > lo ? tickStep(lo, hi, 20) : 1;
+	return isExactStep(step) ? step : step < 0.25 ? 0.25 : step < 0.5 ? 0.5 : Math.ceil(step);
 }
 
 /** The values of one of a table's own or looked-up fields (none for a derived one). */
@@ -194,7 +205,8 @@ function valuesOf(tableName: TableName, field: string): unknown[] {
 }
 
 function channel(slot: Slot, def: FieldDef | undefined): PositionChannel {
-	const c: PositionChannel = { type: slot.type };
+	// A count is a number, whatever the slot's type was before.
+	const c: PositionChannel = { type: slot.aggregate === 'count' ? 'quantitative' : slot.type };
 	if (def) c.field = def.id;
 	if (slot.aggregate) c.aggregate = slot.aggregate;
 	if (slot.bin) c.bin = { step: slot.bin };
@@ -202,8 +214,23 @@ function channel(slot: Slot, def: FieldDef | undefined): PositionChannel {
 	return c;
 }
 
+/** The most facet panels the builder draws (a row of 12 small ones is already a lot). */
+export const MAX_PANELS = 12;
+
 export type BuilderProblem =
-	{ code: 'two-lookups'; tables: string[] } | { code: 'engine'; message: string };
+	| { code: 'two-lookups'; fields: string[] }
+	| { code: 'same-field'; field: string }
+	| { code: 'box-numeric'; field: string }
+	| { code: 'log-nonpositive'; field: string }
+	| { code: 'single-row-groups'; mark: 'line' | 'boxplot' }
+	| { code: 'flat-colour' }
+	| { code: 'colour-numeric'; field: string }
+	| { code: 'missing-values'; field: string }
+	| { code: 'sort-ties' }
+	| { code: 'negative-stack' }
+	| { code: 'too-many-panels'; field: string; n: number }
+	| { code: 'inexact-bin'; step: number }
+	| { code: 'engine'; message: string };
 
 /**
  * The state as a spec, and what's wrong with it: the builder's own refusals (columns of two other
@@ -219,14 +246,54 @@ export function toSpec(s: BuilderState): { spec: ChartSpec; problems: BuilderPro
 		x: channel(s.x, def(s.x)),
 		y: usesY(s.mark) ? channel(s.y, def(s.y)) : { type: 'quantitative' }
 	};
-	const lookups = [...new Set(used.filter((d) => d.lookup).map((d) => d.lookup!.table))];
-	if (lookups.length > 1) problems.push({ code: 'two-lookups', tables: lookups });
+	// A spec carries one lookup: one column from one other table.
+	const lookups = used.filter((d) => d.lookup).map((d) => d.id);
+	if (lookups.length > 1) problems.push({ code: 'two-lookups', fields: lookups });
+	// One column on both axes shows it against itself, and the libraries don't agree on that
+	// either (seaborn turns x into text and then can't sum it as y). Counting rows is fine.
+	if (
+		usesY(s.mark) &&
+		s.x.field &&
+		s.x.field === s.y.field &&
+		s.x.aggregate !== 'count' &&
+		s.y.aggregate !== 'count'
+	)
+		problems.push({ code: 'same-field', field: s.x.field });
+	// Box plots on numbers as groups: each library reads a numeric y as an axis, not as groups.
+	const yDef = usesY(s.mark) ? def(s.y) : undefined;
+	if (s.mark === 'boxplot' && yDef?.types.includes('quantitative'))
+		problems.push({ code: 'box-numeric', field: yDef.id });
+	// Colour by numbers: seaborn draws a brief legend, plotly a colour bar, Altair every value.
+	const cDef = def(s.color);
+	if (cDef?.types.includes('quantitative') && s.mark !== 'rect')
+		problems.push({ code: 'colour-numeric', field: cDef.id });
+	// A missing value in a category: plotly and Altair draw a group "nan", the others leave it out.
+	for (const sl of [s.x, usesY(s.mark) ? s.y : null, s.color, s.column])
+		if (
+			sl?.field &&
+			(sl.type === 'nominal' || sl.type === 'ordinal') &&
+			valuesOf(s.table, sl.field).some((v) => v === null)
+		)
+			problems.push({ code: 'missing-values', field: sl.field });
+	// Bin edges at multiples of 0.1 or 0.05 aren't exact in binary: numpy's arange, Vega and the
+	// engine put the last edge a hair apart, and a value on it lands in different bins.
+	if (s.x.bin && !isExactStep(s.x.bin)) problems.push({ code: 'inexact-bin', step: s.x.bin });
+	// A log axis can't show 0 or less, and the libraries drop or keep those rows differently.
+	for (const sl of [s.x, usesY(s.mark) ? s.y : null])
+		if (
+			sl?.log &&
+			sl.field &&
+			valuesOf(s.table, sl.field).some((v) => typeof v === 'number' && v <= 0)
+		)
+			problems.push({ code: 'log-nonpositive', field: sl.field });
 	const lk = used.find((d) => d.lookup)?.lookup;
 	if (lk) spec.lookup = lk;
 	const derives = used.filter((d) => d.derive).map((d) => d.derive!);
 	if (derives.length) spec.derive = derives.length === 1 ? derives[0] : derives;
 	if (s.color.field || s.color.aggregate) {
-		const c: ColorChannel = { type: s.color.type };
+		const c: ColorChannel = {
+			type: s.color.aggregate === 'count' ? 'quantitative' : s.color.type
+		};
 		if (s.color.field) c.field = s.color.field;
 		if (s.color.aggregate) c.aggregate = s.color.aggregate;
 		spec.color = c;
@@ -239,7 +306,57 @@ export function toSpec(s: BuilderState): { spec: ChartSpec; problems: BuilderPro
 	if (s.title.trim()) spec.title = s.title.trim();
 	if (!problems.length)
 		problems.push(...validate(spec).map((message) => ({ code: 'engine' as const, message })));
+	// Facets: plotly can't space more than a few dozen panels, and nobody reads them.
+	if (!problems.length && spec.column) {
+		const n = new Set(rowsOf(spec).map((r) => r[spec.column!.field!])).size;
+		if (n > MAX_PANELS) problems.push({ code: 'too-many-panels', field: spec.column.field!, n });
+	}
+	if (!problems.length && thinGroups(spec))
+		problems.push({ code: 'single-row-groups', mark: spec.mark as 'line' | 'boxplot' });
+	if (!problems.length && spec.mark === 'bar') {
+		const bars = render(spec, { style: 'altair' }).panels.flatMap((p) => p.bars);
+		// Sorted bars with equal values: pandas and Vega order the ties differently.
+		if (s.sort !== 'none') {
+			const tops = bars.map((b) => b.y1 - b.y0);
+			if (new Set(tops).size < tops.length) problems.push({ code: 'sort-ties' });
+		}
+		// Negative segments in a stack: Vega stacks them below 0, matplotlib onto the others.
+		if (spec.color && bars.some((b) => b.y1 < b.y0 || b.y0 < 0))
+			problems.push({ code: 'negative-stack' });
+	}
+	// Every cell the same value: the colour scale has no range (and Vega and matplotlib pick
+	// different colours for it).
+	if (!problems.length && spec.mark === 'rect') {
+		const vals = render(spec, { style: 'altair' }).panels.flatMap((p) =>
+			p.cells.map((c) => c.value)
+		);
+		if (new Set(vals).size < 2) problems.push({ code: 'flat-colour' });
+	}
 	return { spec, problems };
+}
+
+/**
+ * Lines and boxes need two values in each group: a line of one point draws nothing, and a box of one
+ * value is a dash, which each library draws (or leaves out) its own way.
+ */
+function thinGroups(spec: ChartSpec): boolean {
+	if (spec.mark === 'line') {
+		const r = render(spec);
+		return r.panels.some((p) => p.series.some((sr) => sr.points.length < 2));
+	}
+	if (spec.mark === 'boxplot') {
+		// Two different values at least: a box of equal values is a dash too.
+		const n = new Map<string, Set<number>>();
+		for (const row of rowsOf(spec)) {
+			const g = row[spec.y.field!];
+			const v = row[spec.x.field!];
+			if (g === null || g === undefined || typeof v !== 'number') continue;
+			if (!n.has(String(g))) n.set(String(g), new Set());
+			n.get(String(g))!.add(v);
+		}
+		return [...n.values()].some((vs) => vs.size < 2);
+	}
+	return false;
 }
 
 /** What the builder opens with: the wings of all captures as a histogram. */
