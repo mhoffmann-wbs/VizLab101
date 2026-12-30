@@ -57,6 +57,7 @@ const NOT_TAUGHT = new Set([
 	'np',
 	'numpy',
 	'linalg', // np.linalg
+	'rng', // a numpy Generator: rng = np.random.default_rng(…)
 	'warnings',
 	'time',
 	'math',

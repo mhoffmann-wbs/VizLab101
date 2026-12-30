@@ -1127,8 +1127,25 @@ names one, and a mission that teaches one library's feature says so and checks t
       without `vmin/vmax` −0.10 becomes the darkest red; `corr(numeric_only=True)` takes `capture_id`
       and `recapture`, id–day 0.94) pinned in .venv. Docs gained `Series.dt.dayofyear`,
       `DataFrameGroupBy.transform`; `np.linalg` counts as untaught numpy in `usedMembers`
-- [ ] `eda/time-patterns`: season by strategy, the fall of 14 October, time of day; the weekday as a
-      pattern that isn't there
+- [x] `eda/time-patterns`: season by strategy, the fall of 14 October, time of day; the weekday as a
+      pattern that isn't there ✅ (2026-12-30)
+      (Season by strategy and the 7-day mean are in `eda/eda-workflow` and `choosing/change-over-time`;
+      this module is about the clock you count by.) Lesson (`time.ts`, lib/viz): birds per ringing day
+      (240 days with an `effort` row; 23 June and 9 July count as 0, the 6 closed season days not at
+      all) by date, ISO week, month, weekday or hour (UTC), mean or median of each bin's days, 14
+      October kept or left out and its bin marked (not on the hour clock: every hour holds every day);
+      below, a lineup of six weekday charts, five with the weekdays shuffled over the days (seeded), on
+      one y scale: pick the real one. Findings: Wednesday mean 23.3 (others 16.5–19.4) but median 12,
+      the lowest; without the 14th 15.6, the lowest; spread 3.9, and ~97 % of shuffles spread as widely
+      (numpy: 98 %); with the 14th kept most shuffled charts get a bar taller than the real Wednesday;
+      October 45.0 / 36.9 without the 14th, median 32 both; week 42 mean 92.4, median 47 below week 40;
+      March, November 15 ringing days, week 11 one; the hour wave peaks at 7 h (~3 per day). Python:
+      `reindex` on the effort days, `day_name()` + `agg(["mean", "median"])` + `reindex(weekdays)`, the
+      permutation with `rng.permutation`, `crosstab` hour × month → seaborn heatmap (brightest cell per
+      month: March 5 h, May/June 3 h, October 7 h, November 8 h; nearly half of 7 h is October). Every
+      bin of every clock pinned against pandas; TryThis (Wednesday 15.6; `"Mon"` → NaN row; no shuffle
+      → 100 %) pinned in .venv. Docs gained `DatetimeIndex`, `DatetimeIndex.day_name`, `Timestamp`,
+      `DataFrame.reindex`, `DataFrame.plot.bar`, `Series.drop`; `rng` counts as untaught numpy
 - [ ] `eda/place`: the nets on the island, captures per net, recoveries from Norway to the Gulf of
       Guinea (decide the map question below first)
 - [ ] `eda/quality-by-eye`: heaping (ringer RS, 1 mm bins), the decimal slips, the swapped pair
@@ -1305,6 +1322,11 @@ names one, and a mission that teaches one library's feature says so and checks t
 - `eda/bivariate`: hours since sunrise instead of UTC hours (the planted effect, closer to 0.7 %);
   `sns.jointplot` with marginal histograms (the univariate view on both axes); `hexbin` for the 4,499
   dots of wing against mass; residuals from the fat line against the hour
+- `eda/time-patterns`: hours after sunrise (an astronomical formula or a `sunrise` column in
+  `weather`) to separate time of day from season; the lineup for the hour × month heat map; a
+  calendar heat map of the season (weeks × weekdays, `calplot`-style) where the fall is one cell;
+  weekday by strategy (still nothing); the permutation's distribution as a histogram with the real
+  spread marked
 - `eda/multivariate`: the heat map in the four-library panel (plotly `px.imshow(text_auto=True)`,
   Altair `mark_rect` + `mark_text`); Spearman (`corr(method="spearman")`) next to Pearson on the
   dawn curve; `pairplot(kind="kde")` / `diag_kind="hist"` for the integer `fat`; a clustered heat
