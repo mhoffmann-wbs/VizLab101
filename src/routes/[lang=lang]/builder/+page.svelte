@@ -2,12 +2,14 @@
      written for matplotlib, seaborn, plotly and Altair. -->
 <script lang="ts">
 	import Builder from '#lib/builder/Builder.svelte';
+	import Scratchpad from '#lib/builder/Scratchpad.svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import PageMeta from '#lib/ui/PageMeta.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const lang = $derived(data.lang);
+	let scratch = $state<Scratchpad>();
 </script>
 
 <PageMeta
@@ -19,7 +21,8 @@
 <div class="page">
 	<h1>{t(lang, 'nav.builder')}</h1>
 	<p class="lead">{t(lang, 'builder.intro')}</p>
-	<Builder {lang} />
+	<Builder {lang} onscratch={(code) => scratch?.setCode(code)} />
+	<Scratchpad {lang} bind:this={scratch} />
 </div>
 
 <style>

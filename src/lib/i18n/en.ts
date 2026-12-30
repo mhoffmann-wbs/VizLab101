@@ -51,6 +51,21 @@ export default {
 	'nav.doctor': 'Chart Doctor',
 	'home.builder':
 		'Put columns on x, y, colour and facets, and get the chart plus its code in four libraries.',
+	'scratch.title': 'Python scratchpad',
+	'scratch.intro':
+		'Free Python with the six tables in the working directory and all four libraries. It runs like a notebook cell: variables carry over from one run to the next, and a figure or chart the cell ends with is drawn below it. The builder’s code lands here with “Open in the scratchpad”.',
+	'scratch.editor': 'Your code',
+	'scratch.clearVariables': 'Clear variables',
+	'scratch.variablesCleared': 'Your next run starts without variables.',
+	'scratch.data': 'The data',
+	'scratch.hint': 'Select a table to see its columns and first lines.',
+	'scratch.shape': '{rows} rows × {cols} columns',
+	'scratch.head': 'The first lines of {file}',
+	'scratch.load': 'Load {file} in the editor',
+	'scratch.history': 'History',
+	'scratch.historyEmpty': 'Code you run appears here.',
+	'scratch.clearHistory': 'Clear history',
+	'scratch.failed': 'error',
 	'builder.intro':
 		'Pick a table, a mark and a column for each channel. The engine draws the chart as Altair or matplotlib would, and writes the same chart for matplotlib, seaborn, plotly and Altair, ready to run. What it doesn’t draw, it says why.',
 	'home.doctor': 'Broken charts from the observatory: find what misleads, then fix it.',

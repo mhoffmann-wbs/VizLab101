@@ -55,6 +55,21 @@ export default {
 	'nav.doctor': 'Diagramm-Doktor',
 	'home.builder':
 		'Leg Spalten auf x, y, Farbe und Facetten und bekomm das Diagramm samt Code in vier Bibliotheken.',
+	'scratch.title': 'Python-Notizblock',
+	'scratch.intro':
+		'Freies Python mit den sechs Tabellen im Arbeitsverzeichnis und allen vier Bibliotheken. Es läuft wie eine Notebook-Zelle: Variablen bleiben von einem Lauf zum nächsten erhalten, und eine Figur oder ein Diagramm am Ende der Zelle wird darunter gezeichnet. Der Code des Baukastens landet hier mit „Im Notizblock öffnen“.',
+	'scratch.editor': 'Dein Code',
+	'scratch.clearVariables': 'Variablen löschen',
+	'scratch.variablesCleared': 'Dein nächster Lauf beginnt ohne Variablen.',
+	'scratch.data': 'Die Daten',
+	'scratch.hint': 'Wähl eine Tabelle, um ihre Spalten und ersten Zeilen zu sehen.',
+	'scratch.shape': '{rows} Zeilen × {cols} Spalten',
+	'scratch.head': 'Die ersten Zeilen von {file}',
+	'scratch.load': '{file} in den Editor laden',
+	'scratch.history': 'Verlauf',
+	'scratch.historyEmpty': 'Code, den du ausführst, erscheint hier.',
+	'scratch.clearHistory': 'Verlauf löschen',
+	'scratch.failed': 'Fehler',
 	'builder.intro':
 		'Wähl eine Tabelle, eine Mark und für jeden Kanal eine Spalte. Die Engine zeichnet das Diagramm, wie Altair oder matplotlib es zeichnen würde, und schreibt dasselbe Diagramm für matplotlib, seaborn, plotly und Altair, bereit zum Ausführen. Was sie nicht zeichnet, begründet sie.',
 	'home.doctor': 'Kaputte Diagramme aus der Vogelwarte: Finde, was täuscht, und repariere es.',

@@ -98,8 +98,8 @@ const ENGINE: Rule[] = [
 	[
 		/^line: x continuous or temporal$/,
 		() => ({
-			en: 'A line joins its points from left to right, as if there were values in between: put numbers or dates on x.',
-			de: 'Eine Linie verbindet ihre Punkte von links nach rechts, als gäbe es Werte dazwischen: Leg Zahlen oder Daten auf x.'
+			en: 'A line joins its points from left to right, as if there were values in between: put numbers or dates on x, without bins.',
+			de: 'Eine Linie verbindet ihre Punkte von links nach rechts, als gäbe es Werte dazwischen: Leg Zahlen oder Daten auf x, ohne Klassen.'
 		})
 	],
 	[

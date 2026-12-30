@@ -1018,9 +1018,10 @@ chart the libraries disagree on). Planned 2026-12-30:
 - [x] `builder/` page: controls, the chart (Altair or matplotlib axes), the refusal in words, the code
       for each library behind a switch (a library that can't draw it says why), "open in the
       scratchpad". Done (`Builder.svelte`); the URL follows the state by a shallow `goto`
-- [ ] Python scratchpad on the same page (from PandasLab101's sandbox): a panel with its own scope
+- [x] Python scratchpad on the same page (from PandasLab101's sandbox): a panel with its own scope
       (variables carry over), history in localStorage, the six tables with their columns and first
-      lines, a button that loads a table
+      lines, a button that loads a table. Done (`Scratchpad.svelte`, scope `scratchpad`); checked in
+      the browser: the heatmap start chart's Altair code opened in the scratchpad and drew there
 - [ ] Builder crosscheck: a seeded sample of the builder's valid states run in all four libraries in
       .venv and compared by figspec (`crosscheck` from `gg/crosscheck.ts`); what it finds goes into the
       engine (and the corpus) or into `validate()` as a refusal
