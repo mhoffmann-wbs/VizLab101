@@ -224,4 +224,115 @@ print(round(m.loc[0, "mean"], 2), round(m.loc[4, "mean"], 2), m.loc[5, "size"])
 print((g.groupby("fat")["mass_g"].agg(lambda x: x.max() - x.min()).loc[0:4] > 1).all())`);
 		expect(out.trim().split('\n')).toEqual(['5.44 6.54 4', 'True']);
 	});
+
+	it('matplotlib-words: October 1,394 captures, almost a third of the season', () => {
+		const out = runSnippet(String.raw`import pandas as pd
+c = pd.read_csv("captures.csv")
+m = pd.to_datetime(c["caught_at"]).dt.strftime("%b").value_counts()
+print(m.idxmax(), m.max(), round(m.max() / len(c), 2), sorted(m.index) == sorted(["Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"]))`);
+		expect(out.trim()).toBe('Oct 1394 0.31 True');
+	});
+
+	it('matplotlib-fall-and-fog: 286 birds on 14 October at 3 km, the season’s lowest; the 4 km days westerly', () => {
+		const out = runSnippet(String.raw`import pandas as pd
+c = pd.read_csv("captures.csv")
+d = pd.to_datetime(c["caught_at"]).dt.normalize().value_counts()
+print(d.idxmax().date(), d.max())
+w = pd.read_csv("weather.csv", parse_dates=["date"])
+w = w[w["date"].between("2026-03-15", "2026-11-15")]
+low = w.nsmallest(1, "visibility_km").iloc[0]
+print(low["date"].date(), low["visibility_km"], (w["visibility_km"] == 3).sum())
+four = w[w["visibility_km"] == 4]
+print(sorted(four["date"].dt.month.tolist()), sorted(four["wind_dir"].tolist()))`);
+		expect(out.trim().split('\n')).toEqual([
+			'2026-10-14 286',
+			'2026-10-14 3 1',
+			"[3, 4, 5] ['SW', 'W', 'W']"
+		]);
+	});
+
+	it('seaborn-two-warblers: 732 birds; 53–65 mm (median 59) and 60–73 (66); 370 of 373 at 64+; all 58 at 56 or less', () => {
+		const out = runSnippet(String.raw`import pandas as pd
+c = pd.read_csv("captures.csv")
+w = c[c["species"].isin(["CHIFF", "WILWA"])]
+print(len(w), w.loc[w["wing_mm"] < 20, ["species", "wing_mm", "mass_g"]].values.tolist())
+w = w[w["wing_mm"] > 20]
+for sp, g in w.groupby("species"):
+    print(sp, g["wing_mm"].min(), g["wing_mm"].max(), g["wing_mm"].median())
+long, short = w[w["wing_mm"] >= 64], w[w["wing_mm"] <= 56]
+print((long["species"] == "WILWA").sum(), len(long), (short["species"] == "CHIFF").sum(), len(short))`);
+		expect(out.trim().split('\n')).toEqual([
+			"732 [['WILWA', 8.2, 63.0]]",
+			'CHIFF 53.0 65.0 59.0',
+			'WILWA 60.0 73.0 66.0',
+			'370 373 58 58'
+		]);
+	});
+
+	it('seaborn-line-per-species: slopes 0.34 and 0.32 g/mm; the robins’ line about 5 g higher across the redstarts’ wings', () => {
+		const out = runSnippet(String.raw`import numpy as np, pandas as pd
+c = pd.read_csv("captures.csv")
+p = c[c["species"].isin(["ROBIN", "REDST"]) & (c["mass_g"] < 100)]
+f = {sp: np.polyfit(g["wing_mm"], g["mass_g"], 1) for sp, g in p.groupby("species")}
+print(round(f["ROBIN"][0], 2), round(f["REDST"][0], 2))
+r = p[p["species"] == "REDST"]["wing_mm"]
+print([round(np.polyval(f["ROBIN"], x) - np.polyval(f["REDST"], x)) for x in (r.min(), r.max())])`);
+		expect(out.trim().split('\n')).toEqual(['0.34 0.32', '[5, 5]']);
+	});
+
+	it('interactive-every-capture: four masses without their decimal point, the swapped willow warbler', () => {
+		const out = runSnippet(String.raw`import pandas as pd
+c = pd.read_csv("captures.csv")
+print(c.loc[(c["wing_mm"] < 100) & (c["mass_g"] > 60) & (c["wing_mm"] > 20), ["species", "mass_g"]].sort_values("mass_g", ascending=False).values.tolist())
+print(c.loc[c["wing_mm"] < 20, ["species", "wing_mm", "mass_g"]].values.tolist())
+y = c.loc[c["species"] == "YEBWA", "mass_g"]
+print(y[y < 60].max())`);
+		expect(out.trim().split('\n')).toEqual([
+			"[['ROBIN', 192.0], ['REEWA', 131.0], ['LESWH', 126.0], ['YEBWA', 63.0]]",
+			"[['WILWA', 8.2, 63.0]]",
+			'8.1'
+		]);
+	});
+
+	it('interactive-season-by-day: 238 days; 286 on 14 October, 278 short-distance; long-distance 39 on 4 September, 39 in October–November; residents at most 8', () => {
+		const out = runSnippet(String.raw`import pandas as pd
+c = pd.read_csv("captures.csv").merge(pd.read_csv("species.csv"), left_on="species", right_on="code")
+c["date"] = pd.to_datetime(c["caught_at"]).dt.normalize()
+d = c.groupby("date").size()
+print(len(d), d.idxmax().date(), d.max())
+t = c.groupby(["date", "strategy"]).size().unstack(fill_value=0)
+print(t.loc["2026-10-14", "short-distance"], t["long-distance"].idxmax().date(), t["long-distance"].max(), t["resident"].max())
+print(t.loc[t.index.month >= 10, "long-distance"].sum())`);
+		expect(out.trim().split('\n')).toEqual(['238 2026-10-14 286', '278 2026-09-04 39 8', '39']);
+	});
+
+	it('eda-nets-per-hour: N01 851 captures in 2,310 hours; N08 61.5 per 100 h in 760 h, then 37; N01 third; dune nets last', () => {
+		const out = runSnippet(String.raw`import pandas as pd
+c = pd.read_csv("captures.csv")
+e = pd.read_csv("effort.csv")
+n = c["net_id"].value_counts()
+h = e.groupby("net_id")["net_hours"].sum()
+r = (100 * n / h).sort_values(ascending=False)
+print(n.index[0], n.iloc[0], round(h["N01"]), round(h["N08"]))
+print(list(r.index[:3]), round(r.iloc[0], 1), round(r.iloc[1]))
+nets = pd.read_csv("nets.csv").set_index("net_id")["habitat"]
+print(nets[r.index[-3:]].unique().tolist(), nets[n.index[-3:]].unique().tolist())`);
+		expect(out.trim().split('\n')).toEqual([
+			'N01 851 2310 760',
+			"['N08', 'N02', 'N01'] 61.5 37",
+			"['dune'] ['dune']"
+		]);
+	});
+
+	it('eda-last-digits: RS’s 789 wings end in 0 (336) or 5 (453); 5 the most common digit for the other four', () => {
+		const out = runSnippet(String.raw`import pandas as pd
+c = pd.read_csv("captures.csv")
+c["digit"] = (c["wing_mm"].round() % 10).astype(int)
+t = pd.crosstab(c["ringer"], c["digit"])
+rs = t.loc["RS"]
+print(rs.sum(), rs[rs > 0].to_dict())
+others = t.drop("RS")
+print(len(others), (others.idxmax(axis=1) == 5).all(), (others > 0).all().all())`);
+		expect(out.trim().split('\n')).toEqual(['789 {0: 336, 5: 453}', '4 True True']);
+	});
 });

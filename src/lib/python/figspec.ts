@@ -384,6 +384,11 @@ def _fs_mpl_marks(ax, xa, ya):
         if id(line) in used:
             continue
         x, y = (np.asarray(d, dtype=float) if np.asarray(d).dtype.kind in "fiu" else np.asarray(d) for d in line.get_data())
+        # On a time axis, seaborn hands matplotlib date numbers (days since 1970), plt.plot datetimes.
+        if xa["scale"] == "time" and x.dtype.kind in "fiu":
+            x = (x * 86400000.0).astype("datetime64[ms]")
+        if ya["scale"] == "time" and y.dtype.kind in "fiu":
+            y = (y * 86400000.0).astype("datetime64[ms]")
         n = len(x)
         if n >= 2:
             lengths.append(n)

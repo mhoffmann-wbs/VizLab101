@@ -1061,7 +1061,7 @@ chart the libraries disagree on). Planned 2026-12-30:
       it, and the builder opens with it as the title. The text alternative no longer puts a full stop
       after a title that ends in "?".
 
-### Phase 6 – Chapter 8 (guided EDA) + Missions
+### Phase 6 – Chapter 8 (guided EDA) + Missions ✅ (2026-12-31)
 
 Chapter 8 walks the one dataset from first question to the questions it raises; each module finds one
 or two of the planted patterns (Dataset) and pins its numbers in the module test. Then the missions:
@@ -1251,7 +1251,23 @@ names one, and a mission that teaches one library's feature says so and checks t
       (Python and gg/vega.ts), both pinned in `compare.test.ts`; `_lab_run` no longer fails on a
       cell that ends in a ragged tuple (`plt.hist`'s return value; numpy 2's `np.ndim` raises),
       pinned in `capture.test.ts`
-- [ ] Missions for chapters 5–8
+- [x] Missions for chapters 5–8 ✅ (2026-12-31)
+      Eight more, two per chapter, each pinned in `missions.test.ts` (every solution in every
+      library it lists; every number its success text claims) and played in the browser build:
+      `matplotlib-words` (bars per month with `Month` / `Captures` and a title: `text` rules),
+      `matplotlib-fall-and-fog` (two Axes sharing x, captures and visibility per day: 286 birds
+      under the season's only 3 km day; matplotlib and seaborn only), `seaborn-two-warblers`
+      (chiffchaff and willow warbler wings with `hue`, then a box per species; the swapped bird
+      at 8.2 mm), `seaborn-line-per-species` (`lmplot` with `hue` on robins and redstarts,
+      `numbers: false`; lines about 5 g apart), `interactive-every-capture` (all 4,499 captures by
+      strategy with `hover_name`, then a panel per age; hover finds the four decimal slips),
+      `interactive-season-by-day` (Altair line per day with tooltip and `.interactive()`, then a
+      line per strategy), `eda-nets-per-hour` (captures per net, then per 100 net-hours, both
+      sorted: N01 first by count, N08 by rate), `eda-last-digits` (last digit of `wing_mm` per
+      ringer: RS only 0 and 5). Hover, zoom and tooltips aren't checked (figspec has no notion
+      of them). Fixed on the way: figspec reads a seaborn line on a time axis in ms (seaborn hands
+      matplotlib date numbers, `plt.plot` datetimes), pinned in `compare.test.ts`; `runCells`
+      takes up to 512 MiB of output (the 4,499-point plotly and Altair figures)
 
 ### Phase 7 – Chapters 9–10 + Chart Doctor
 

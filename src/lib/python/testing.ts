@@ -184,7 +184,7 @@ export function runCells(jobs: CellJob[]): CellOutcome[] {
 		);
 		const rewrite = `import base64\ndef _lab_rewrite():\n    for name, data in ${JSON.stringify(b64)}.items():\n        open(name, "wb").write(base64.b64decode(data))\n`;
 		const code = `${PRELUDE}\n${rewrite}\n${DRIVER.replace('buf = io.StringIO()', 'buf = io.StringIO()\n    _lab_rewrite()')}`;
-		const out = python(cwd, code, { input: JSON.stringify(jobs), maxBuffer: 64 * 1024 * 1024 });
+		const out = python(cwd, code, { input: JSON.stringify(jobs), maxBuffer: 512 * 1024 * 1024 });
 		return JSON.parse(out);
 	});
 }

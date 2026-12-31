@@ -16,6 +16,7 @@ import altair as alt
 captures = pd.read_csv("captures.csv", parse_dates=["caught_at"])
 sexed = captures.dropna(subset=["sex"])
 monthly = captures.groupby(captures["caught_at"].dt.month).size().rename("n").reset_index()
+daily = captures.groupby(captures["caught_at"].dt.normalize()).size().rename("n").reset_index()
 `;
 
 // Each entry draws one figure, run after SETUP.
@@ -51,6 +52,11 @@ const CODE = {
 	snsLineHalf: `sns.lineplot(data=monthly.assign(n=monthly["n"] / 2), x="caught_at", y="n")`,
 	snsLineTitled: `sns.lineplot(data=monthly, x="caught_at", y="n").set_title("October is the busiest month")`,
 	pxLineTitled: `px.line(monthly, x="caught_at", y="n", title="october is the  busiest month")`,
+	// Birds per day, on a time axis: seaborn gives matplotlib date numbers, plt.plot datetimes.
+	mplDays: `plt.plot(daily["caught_at"], daily["n"])`,
+	snsDays: `sns.lineplot(data=daily, x="caught_at", y="n")`,
+	pxDays: `px.line(daily, x="caught_at", y="n")`,
+	altDays: `alt.Chart(daily).mark_line().encode(x="caught_at:T", y="n:Q")`,
 	// Wing by age.
 	snsBox: `sns.boxplot(data=captures, x="age", y="wing_mm")`,
 	pxBox: `px.box(captures, x="age", y="wing_mm")`,
@@ -174,6 +180,12 @@ describe.skipIf(!hasVenvPython())('compareFigspec on real figures', () => {
 		});
 		expect(compareFigspec(f.snsLineHalf, f.snsLine)).toEqual({ kind: 'values', mark: 'line' });
 		same(['snsLineHalf'], 'snsLine', { numbers: false });
+	});
+
+	it('reads a line on a time axis in ms, from datetimes (plt.plot) or date numbers (seaborn)', () => {
+		expect(f.snsDays.x.scale).toBe('time');
+		expect(f.snsDays.panels[0].marks[0].points?.[0][0]).toEqual([Date.UTC(2026, 2, 15), 1]);
+		same(['snsDays', 'pxDays', 'altDays'], 'mplDays');
 	});
 
 	it('matches boxes by group and median (plotly’s quartile rule is its own)', () => {
