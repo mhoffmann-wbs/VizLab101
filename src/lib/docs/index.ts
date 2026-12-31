@@ -66,7 +66,8 @@ const NOT_TAUGHT = new Set([
 	'path', // os.path
 	'io',
 	'random',
-	'base64'
+	'base64',
+	'calendar' // calendar.month_abbr[m]
 ]);
 
 /**

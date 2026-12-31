@@ -1365,7 +1365,21 @@ list, fixed in code and checked by figspec (as the missions).
       `DataFrame.rename`, `Figure.supylabel`, plotly `Figure#for_each_annotation` (the facet guide
       covers `update`), Altair `channels/Facet` (`compound_charts` covers `facet`); `split` counts
       as a string method unless called on `.str`
-- [ ] `story/makeover`: one default chart, step by step, to the chart that says its finding
+- [x] `story/makeover`: one default chart, step by step, to the chart that says its finding ✅ (2026-12-31)
+      `makeover.ts` on captures per month by age (grammar engine): first-years 43–45 % March to June,
+      66 % in July, 78–80 % August to November; October 1,097 against 297. Lesson: seven steps you
+      walk through on one hand-drawn chart (pandas' `crosstab(…).plot.bar()` with 18 bars in C0/C1,
+      labels at 90°, `caught_at` and `age` as titles → the share as one line on `share.plot()`'s axes
+      → month names and 0–100 % → declutter → 50 % reference → autumn highlighted with both levels →
+      finding title + label subtitle), a sentence and the matplotlib call per step; the title in HTML
+      so it wraps. Python: the default, the shares (`crosstab(normalize="index")`,
+      `rename(index=…)` with `calendar.month_abbr`, notes computed), the made-over chart in four
+      libraries (two `ax.plot` / two `lineplot` / `add_scatter` / an Altair layer with
+      `transform_filter`; `axhline` / `add_hline` / `mark_rule`; `PercentFormatter`, `tickformat`,
+      `format="%"`). Pinned: pandas' bar `rot=90` and y 0–1151.85, `share.plot()` axes (2.6–11.4,
+      0.406–0.822), seaborn names the axes after the columns, Altair's points get their own colour (`point=True` drew them in Vega's blue, seen in the browser; pinned:
+      `point={"color": …}`) and Altair sorts months A–Z without `sort=None` (headless vega).
+      Docs gained `ticker#PercentFormatter`; `calendar` is not a taught module
 - [ ] `honest/truncated-axes`: lines vs. bars: where a cut axis is fine and where it lies (links
       `perception/bars-start-at-zero`)
 - [ ] `honest/dual-axes`: two y scales that make any two lines cross where you like

@@ -115,6 +115,7 @@ const apis = [
 	'ticker#MultipleLocator',
 	'ticker#FuncFormatter',
 	'ticker#StrMethodFormatter',
+	'ticker#PercentFormatter',
 	'pyplot.savefig',
 	'pyplot.close',
 	'pyplot.imread',

@@ -1,0 +1,70 @@
+import type { ModuleMetaInput } from '#lib/modules/registry.ts';
+
+export default {
+	order: 60,
+	title: {
+		en: 'Makeover: from the default to the finding',
+		de: 'Makeover: vom Standard zur Aussage'
+	},
+	summary: {
+		en: 'The default chart pandas draws for captures per month by age is 18 grouped bars with month numbers on their side. Six steps make it say one thing: plot the share, name the months, declutter, add a reference, highlight the autumn, state the finding. Four in five birds from August are this year’s young, in all four libraries.',
+		de: 'Das Standarddiagramm, das pandas für Fänge pro Monat nach Alter zeichnet, sind 18 gruppierte Balken mit Monatsnummern auf der Seite. Sechs Schritte bringen es dazu, eine Sache zu sagen: den Anteil zeigen, die Monate benennen, entrümpeln, einen Bezug setzen, den Herbst hervorheben, die Aussage nennen. Vier von fünf Vögeln ab August sind diesjährige Jungvögel, in allen vier Bibliotheken.'
+	},
+	docs: [
+		{ lib: 'pandas', api: 'read_csv' },
+		{ lib: 'pandas', api: 'DataFrame' },
+		{ lib: 'pandas', api: 'Series.dt.month' },
+		{ lib: 'pandas', api: 'Series.rename' },
+		{ lib: 'pandas', api: 'crosstab' },
+		{ lib: 'pandas', api: 'DataFrame.plot.bar' },
+		{ lib: 'pandas', api: 'Series.min' },
+		{ lib: 'pandas', api: 'Series.max' },
+		{ lib: 'pandas', api: 'Series.round' },
+		{ lib: 'pandas', api: 'Series.reset_index' },
+		{ lib: 'pandas', api: 'Series.isin' },
+		{ lib: 'matplotlib', api: 'pyplot.subplots' },
+		{ lib: 'matplotlib', api: 'axes.Axes.plot' },
+		{ lib: 'matplotlib', api: 'axes.Axes.axhline' },
+		{ lib: 'matplotlib', api: 'axes.Axes.text' },
+		{ lib: 'matplotlib', api: 'axes.Axes.set_ylim' },
+		{ lib: 'matplotlib', api: 'axis.Axis.set_major_formatter' },
+		{ lib: 'matplotlib', api: 'ticker#PercentFormatter' },
+		{ lib: 'matplotlib', api: 'spines#Spine' },
+		{ lib: 'matplotlib', api: 'artist.Artist.set_visible' },
+		{ lib: 'matplotlib', api: 'figure.Figure.suptitle' },
+		{ lib: 'matplotlib', api: 'axes.Axes.set_title' },
+		{ lib: 'matplotlib', api: 'axes.Axes.set' },
+		{ lib: 'matplotlib', api: 'pyplot.show' },
+		{ lib: 'seaborn', api: 'lineplot' },
+		{ lib: 'seaborn', api: 'despine' },
+		{ lib: 'plotly', api: 'express.line' },
+		{ lib: 'plotly', api: 'graph_objects.Figure#update_traces' },
+		{ lib: 'plotly', api: 'graph_objects.Figure#add_scatter' },
+		{ lib: 'plotly', api: 'graph_objects.Figure#add_hline' },
+		{ lib: 'plotly', api: 'graph_objects.Figure#add_annotation' },
+		{ lib: 'plotly', api: 'graph_objects.Figure#update_yaxes' },
+		{ lib: 'plotly', api: 'graph_objects.Figure#update_xaxes' },
+		{ lib: 'altair', api: 'toplevel/Chart' },
+		{ lib: 'altair', api: 'channels/X' },
+		{ lib: 'altair', api: 'channels/Y' },
+		{ lib: 'altair', api: 'channels/Color' },
+		{ lib: 'altair', api: 'core/Axis' },
+		{ lib: 'altair', api: 'core/Scale' },
+		{ lib: 'altair', api: 'core/TitleParams' },
+		{ lib: 'altair', api: 'api/layer' },
+		{ lib: 'altair', guide: 'marks/line' },
+		{ lib: 'altair', guide: 'marks/rule' },
+		{ lib: 'altair', guide: 'marks/text' },
+		{ lib: 'altair', guide: 'transform/filter' },
+		{ lib: 'altair', guide: 'encodings/index' },
+		{ lib: 'altair', guide: 'compound_charts' },
+		{ lib: 'altair', guide: 'customization' }
+	],
+	related: [
+		'story/title-states-finding',
+		'story/declutter',
+		'story/annotate',
+		'story/highlight',
+		'choosing/composition'
+	]
+} satisfies ModuleMetaInput;
