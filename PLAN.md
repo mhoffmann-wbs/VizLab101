@@ -1344,7 +1344,27 @@ list, fixed in code and checked by figspec (as the missions).
       matplotlib facecolor, plotly `marker.color`, Vega's fill; vega.ts reads horizontal bars of
       counted data) and honours plotly's `layout.showlegend=False`. Docs gained `DataFrame.join`,
       `Series.tolist`
-- [ ] `story/small-multiples-vs-overlay`: twelve nets as one tangle vs. twelve panels with a shared axis
+- [x] `story/small-multiples-vs-overlay`: twelve nets as one tangle vs. twelve panels with a shared axis
+      ✅ (2026-12-31)
+      `panels.ts` on grey-plus-one's `LINES` with each net's habitat (three per habitat, numbered in
+      habitat order, so three panels to a row give a row per habitat). Lesson: one chart (tab10,
+      N11/N12 repeat N01/N02) / 12 panels on one y axis / 12 panels with the other eleven in grey,
+      three or four per row; a sentence per view and per wrap (garden October 206–310, scrub the
+      same shape at 132–161, dune at 75 or below, reed April–September; four per row mixes the
+      habitats). Python: the overlay with `DataFrame.plot`, then the panels in four libraries from
+      one `context` table (every net in every panel, `merge(how="cross")`, 12 × 99 = 1,188 rows,
+      `self` column): matplotlib `subplots(4, 3, sharex, sharey)` + a loop; seaborn
+      `relplot(col=, col_wrap=3, hue="self", units=, estimator=None)`; plotly `facet_col_wrap=3`, `color="self"`,
+      `line_group=`, `for_each_annotation`; Altair two filtered layers `.facet(facet=, columns=3)`.
+      Pinned: px orders colour traces by first appearance (without the sort every panel draws its
+      net under the grey; seaborn draws by hue level either way); px switches to `scattergl` above
+      1,000 rows (`render_mode="svg"`); px numbers wrapped facets' axes from the bottom row (the
+      top-left panel is x10); `sharey=False` changes nothing with context; `col_wrap=4` puts N04 in
+      the garden row. figspec orders plotly panels as drawn (top row first) and finds facet titles
+      by position, so wrapped and renamed titles are read (and are no notes). Docs gained
+      `DataFrame.rename`, `Figure.supylabel`, plotly `Figure#for_each_annotation` (the facet guide
+      covers `update`), Altair `channels/Facet` (`compound_charts` covers `facet`); `split` counts
+      as a string method unless called on `.str`
 - [ ] `story/makeover`: one default chart, step by step, to the chart that says its finding
 - [ ] `honest/truncated-axes`: lines vs. bars: where a cut axis is fine and where it lies (links
       `perception/bars-start-at-zero`)

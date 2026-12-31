@@ -638,11 +638,26 @@ def _fs_plotly(fig):
     sub = (layout.get("title") or {}).get("subtitle") if isinstance(layout.get("title"), dict) else None
     if isinstance(sub, dict) and sub.get("text"):
         out["subtitle"] = sub["text"]
-    # Panels: one per x axis (facet_col), titled by the annotations in left-to-right order.
+    # Panels: one per x axis (facet_col, wrapped or not), in the order they are drawn: top row first,
+    # left to right (plotly express numbers wrapped facets' axes from the bottom row up).
     names = sorted({tr.get("xaxis", "x") for tr in traces}, key=lambda a: int(a[1:] or 1))
-    domains = {a: layout.get("xaxis" + a[1:], {}).get("domain", [0, 1])[0] for a in names}
-    names.sort(key=lambda a: domains[a])
-    notes = sorted([a for a in layout.get("annotations", []) if "=" in str(a.get("text", ""))], key=lambda a: a.get("x", 0))
+    yof = {}
+    for tr in traces:
+        yof.setdefault(tr.get("xaxis", "x"), tr.get("yaxis", "y"))
+    def dom(axis_name):
+        return layout.get(axis_name[0] + "axis" + axis_name[1:], {}).get("domain", [0, 1])
+    names.sort(key=lambda a: (-round(dom(yof[a])[1], 6), dom(a)[0]))
+    # A facet's title: the paper annotation at the top centre of its panel ("panel=N01 garden", or as
+    # renamed with for_each_annotation).
+    facet_titles = set()
+    notes = []
+    for a in names:
+        xd, yd = dom(a), dom(yof[a])
+        hit = next((n for n in layout.get("annotations", []) if n.get("xref") == "paper" and n.get("yref") == "paper"
+                    and abs(n.get("x", -1) - (xd[0] + xd[1]) / 2) < 1e-6 and abs(n.get("y", -1) - yd[1]) < 1e-6), None)
+        notes.append(hit or {"text": ""})
+        if hit is not None:
+            facet_titles.add(id(hit))
     barmode = layout.get("barmode")
     panels = []
     for i, a in enumerate(names):
@@ -802,7 +817,7 @@ def _fs_plotly(fig):
             k = ("line" if "lines" in mode else "point") if tr.get("type", "scatter") in ("scatter", "scattergl") else None
             if k and (not panel["order"] or panel["order"][-1] != k):
                 panel["order"].append(k)
-        if len(names) > 1 and i < len(notes):
+        if len(names) > 1 and notes[i]["text"]:
             panel["title"] = notes[i]["text"]
         panels.append(panel)
     out["panels"] = panels
@@ -834,7 +849,7 @@ def _fs_plotly(fig):
         if stops:
             out["colorbar"]["colors"] = [_fs_colorscale_at(stops, t) for t in _FS_COLOR_AT]
     plotly_notes = [str(a.get("text", "")).replace("<br>", "\n") for a in layout.get("annotations", [])
-                    if a.get("text") and not ("=" in str(a["text"]) and a.get("yref") == "paper")]
+                    if a.get("text") and id(a) not in facet_titles and not ("=" in str(a["text"]) and a.get("yref") == "paper")]
     if plotly_notes:
         out["notes"] = plotly_notes
     if layout.get("width") and layout.get("height") and len(out.get("panels", [])) <= 1:

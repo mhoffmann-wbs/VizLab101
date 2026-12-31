@@ -74,6 +74,8 @@ const NOT_TAUGHT = new Set([
  * with (`text.splitlines()`).
  */
 const FILE_METHODS = new Set(['read', 'readlines', 'write', 'close', 'splitlines']);
+/** String methods pandas also has under `.str` (`s.str.split(…)`): a string's own unless called on `.str`. */
+const STRING_METHODS = new Set(['split']);
 
 /**
  * Functions and methods a Python snippet calls: `sns.histplot(…)` → histplot, `ax.set_title(…)` →
@@ -85,6 +87,11 @@ export function usedMembers(code: string): string[] {
 	const code1 = code.replace(/#.*$/gm, '').replace(/(['"])(?:\\.|(?!\1).)*\1/g, '""');
 	// A chained call may start its own line: `)\n    .add(…)`.
 	for (const m of code1.matchAll(/(\w+|\]|\)\s*)\.([A-Za-z_]\w*)\s*[([]/g))
-		if (!NOT_TAUGHT.has(m[1]) && !FILE_METHODS.has(m[2])) found.add(m[2]);
+		if (
+			!NOT_TAUGHT.has(m[1]) &&
+			!FILE_METHODS.has(m[2]) &&
+			!(STRING_METHODS.has(m[2]) && m[1] !== 'str')
+		)
+			found.add(m[2]);
 	return [...found].sort();
 }

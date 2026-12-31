@@ -11,6 +11,7 @@ const apis = [
 	'Series',
 	'DataFrame.head',
 	'DataFrame.join',
+	'DataFrame.rename',
 	'Series.tolist',
 	'DataFrame.describe',
 	'DataFrame.groupby',
