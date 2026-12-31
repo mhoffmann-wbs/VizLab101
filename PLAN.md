@@ -1324,8 +1324,26 @@ list, fixed in code and checked by figspec (as the missions).
       per panel for `add_hline` on facets; Altair text layers with their own data or a literal
       text). Docs gained `Series.loc`, `Series.rename_axis`, `Axes.axvspan`, plotly `add_hline` /
       `add_vrect`, Altair `marks/rule`; `splitlines` counts as a string method
-- [ ] `story/highlight`: one series in colour, the others grey, chosen by the question (links
-      `colour/grey-plus-one`)
+- [x] `story/highlight`: one series in colour, the others grey, chosen by the question (links
+      `colour/grey-plus-one`) ✅ (2026-12-31)
+      `questions.ts` on choosing/comparison's `SPECIES` (25 species, 4,499): three questions, three
+      highlights on the same sorted bars: the robin (538, 12 %; the sort already answers it), the
+      11 long-distance migrants (1,523, 34 %; places 3, 7, 9, 11, 12, 16, 18, 19, 20, 24, 25, only
+      the willow warbler in the top six), the four under 60 (great tit 53, blue tit 52, yellow-browed
+      warbler 50, wheatear 27; 182, 4 %). Lesson: a question per radio or a click on any bar, the
+      lit bars in colour with their numbers, the title stating the answer, the pandas condition
+      under the chart. Python: the answers, then the chart in four libraries from one
+      `counts["highlight"]` column (title and a `label` column computed from it): `Series.map` →
+      `barh(color=)` + `invert_yaxis` + `bar_label`; seaborn `hue=` + palette dict, `saturation=1`,
+      `ax.containers[1]`; plotly `color=` + `color_discrete_map` (two traces) + `category_orders` +
+      `text=`; Altair `alt.when(alt.datum.highlight)` with `alt.value`, `sort=None`, a text layer.
+      Pinned: seaborn's `saturation` 0.75 turns `#1f77b4` into `#3274a1`; barh's first bar at the
+      bottom; px reverses `category_orders` on y, without it the traces bring their own order (grey
+      first, robin at the bottom); Altair A–Z without `sort`; `sort="-x"` in a layer with a text
+      mark warns about conflicting sorts. figspec gained bar colours (`colors` on bar marks:
+      matplotlib facecolor, plotly `marker.color`, Vega's fill; vega.ts reads horizontal bars of
+      counted data) and honours plotly's `layout.showlegend=False`. Docs gained `DataFrame.join`,
+      `Series.tolist`
 - [ ] `story/small-multiples-vs-overlay`: twelve nets as one tangle vs. twelve panels with a shared axis
 - [ ] `story/makeover`: one default chart, step by step, to the chart that says its finding
 - [ ] `honest/truncated-axes`: lines vs. bars: where a cut axis is fine and where it lies (links

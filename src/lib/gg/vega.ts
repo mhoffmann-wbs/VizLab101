@@ -99,8 +99,10 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	/** Each category's wedge: the centre of its angle (radians, clockwise from north). */
 	const centres = new Map<string, number>();
 	const xScale = (scaleOf('x') ?? {}) as { invert?: (p: number) => number };
-	// Horizontal bars: the categories on y, the aggregate on x.
-	const horizontal = mark === 'bar' && !!xEnc.aggregate;
+	// Horizontal bars: the categories on y, the aggregate (or a value counted beforehand) on x.
+	const band = (e?: Enc) => e?.type === 'nominal' || e?.type === 'ordinal';
+	const horizontal =
+		mark === 'bar' && (!!xEnc.aggregate || (band(enc.y) && xEnc.type === 'quantitative'));
 	const panels: VegaFigure['panels'] = [];
 
 	/** The datum key holding a bin's start, e.g. `bin_step_2_wing_mm`. */
@@ -226,8 +228,9 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 				m.n = m.texts!.length;
 				marks.set('text', m);
 			} else if (node.marktype === 'rect') {
-				const m = marks.get('bar') ?? { kind: 'bar', n: 0, bars: [] };
-				for (const i of items) {
+				const m = marks.get('bar') ?? { kind: 'bar', n: 0, bars: [], colors: [] };
+				for (const i of items as (Item & { fill?: string })[]) {
+					m.colors!.push(i.fill ? rgb(i.fill).formatHex() : null);
 					if (horizontal) {
 						const a = xScale.invert!(i.x!);
 						const b = xScale.invert!(i.x! + i.width!);

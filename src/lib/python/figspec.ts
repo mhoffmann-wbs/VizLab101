@@ -35,8 +35,9 @@ export interface FigMark {
 	/** Lines: the [x, y] points of each (finite ones; time in ms), in drawing order. */
 	points?: [number, number][][];
 	/**
-	 * Lines: the colour of each (hex), in drawing order; null where the figure leaves it to the
-	 * viewer (plotly.js picks a trace's colour itself when the figure has none).
+	 * Lines: the colour of each (hex), in drawing order. Bars: the fill of each, as `bars`. Null where
+	 * the figure leaves it to the viewer (plotly.js picks a trace's colour itself when the figure has
+	 * none).
 	 */
 	colors?: (string | null)[];
 	/**
@@ -412,13 +413,14 @@ def _fs_mpl_marks(ax, xa, ya):
     wedges = [p for p in ax.patches if isinstance(p, Wedge)]
     if wedges:
         marks["arc"] = {"kind": "arc", "n": len(wedges), "shares": [float(((w.theta2 - w.theta1) % 360 or 360) / 360) for w in wedges]}
-    bars = []
+    bars, fills = [], []
     for p in ax.patches:
         if not isinstance(p, Rectangle):
             continue
         w, h = p.get_width(), p.get_height()
         if not (np.isfinite(w) and np.isfinite(h)) or h == 0 or w == 0:
             continue
+        fills.append(to_hex(p.get_facecolor()))
         x0, y0 = p.get_x(), p.get_y()
         if ya["scale"] == "band" and xa["scale"] != "band":
             # Horizontal bars (barh, a categorical y in seaborn): the category from y, the span along x.
@@ -426,7 +428,7 @@ def _fs_mpl_marks(ax, xa, ya):
         else:
             bars.append([band_or_span(xa, x0, x0 + w), float(min(y0, y0 + h)), float(max(y0, y0 + h))])
     if bars:
-        marks["bar"] = {"kind": "bar", "n": len(bars), "bars": bars}
+        marks["bar"] = {"kind": "bar", "n": len(bars), "bars": bars, "colors": fills}
     for m in marks.values():
         if "cells" in m:
             m["n"] = len(m["cells"])
@@ -683,13 +685,17 @@ def _fs_plotly(fig):
                     m["points"].append(_fs_points(np.asarray(x)[ok], np.asarray(y)[ok]))
                     m["colors"].append(_fs_css_hex((tr.get("line") or {}).get("color")))
             elif typ == "bar":
-                m = marks.setdefault("bar", {"kind": "bar", "n": 0, "bars": []})
+                m = marks.setdefault("bar", {"kind": "bar", "n": 0, "bars": [], "colors": []})
                 # orientation "h": the categories in y, the values in x.
-                pairs = zip(y, x) if tr.get("orientation") == "h" else zip(x, y)
-                for xv, yv in pairs:
+                pairs = list(zip(y, x) if tr.get("orientation") == "h" else zip(x, y))
+                # marker.color: one for the trace or one per bar
+                mc = (tr.get("marker") or {}).get("color")
+                fills = list(mc) if isinstance(mc, (list, tuple, np.ndarray)) else [mc] * len(pairs)
+                for (xv, yv), fill in zip(pairs, fills):
                     yv = _fs_clean(yv)
                     if yv is None or yv == 0:
                         continue
+                    m["colors"].append(_fs_css_hex(fill))
                     k = _fs_label(xv)
                     base = stack.get(k, 0) if barmode in ("relative", "stack") else 0
                     # lower end first, as for matplotlib's patches (a negative bar hangs below its base)
@@ -808,7 +814,8 @@ def _fs_plotly(fig):
         out["x"]["categories"] = [_fs_label(v) for v in first.get("x")]
         ys = [_fs_label(v) for v in first.get("y")]
         out["y"]["categories"] = ys if layout.get("yaxis", {}).get("autorange") == "reversed" else ys[::-1]
-    shown = [tr for tr in traces if tr.get("showlegend", True) and tr.get("name")]
+    # layout.showlegend False hides the legend whatever the traces say
+    shown = [tr for tr in traces if tr.get("showlegend", True) and tr.get("name")] if layout.get("showlegend", True) else []
     legend_title = text(layout.get("legend"))
     if shown and legend_title:
         entries, colors = [], []

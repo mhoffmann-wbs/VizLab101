@@ -10,6 +10,8 @@ const apis = [
 	'DataFrame',
 	'Series',
 	'DataFrame.head',
+	'DataFrame.join',
+	'Series.tolist',
 	'DataFrame.describe',
 	'DataFrame.groupby',
 	'DataFrame.merge',
