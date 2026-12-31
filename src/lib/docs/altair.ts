@@ -41,6 +41,7 @@ const guides = {
 	'marks/circle': { title: 'Circle', covers: ['mark_circle'] },
 	'marks/line': { title: 'Line', covers: ['mark_line'] },
 	'marks/rect': { title: 'Rect', covers: ['mark_rect'] },
+	'marks/rule': { title: 'Rule', covers: ['mark_rule'] },
 	'marks/text': { title: 'Text', covers: ['mark_text'] },
 	'marks/arc': { title: 'Arc', covers: ['mark_arc'] },
 	customization: {

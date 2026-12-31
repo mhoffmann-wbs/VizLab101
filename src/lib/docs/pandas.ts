@@ -40,6 +40,8 @@ const apis = [
 	'Series.corr',
 	'Series.reset_index',
 	'Series.rename',
+	'Series.rename_axis',
+	'Series.loc',
 	'DataFrame.stack',
 	'api.typing.DataFrameGroupBy.size',
 	'api.typing.DataFrameGroupBy.agg',

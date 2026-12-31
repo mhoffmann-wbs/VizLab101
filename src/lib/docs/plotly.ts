@@ -21,6 +21,8 @@ const apis = [
 	'graph_objects.Figure#update_yaxes',
 	'graph_objects.Figure#update_traces',
 	'graph_objects.Figure#add_annotation',
+	'graph_objects.Figure#add_hline',
+	'graph_objects.Figure#add_vrect',
 	'graph_objects.Figure#add_scatter',
 	'graph_objects.Figure#add_trace',
 	'graph_objects.Figure#write_html',

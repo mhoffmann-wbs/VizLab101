@@ -69,8 +69,11 @@ const NOT_TAUGHT = new Set([
 	'base64'
 ]);
 
-/** Methods of Python file objects (`open("out.csv").read()`). */
-const FILE_METHODS = new Set(['read', 'readlines', 'write', 'close']);
+/**
+ * Methods of Python file objects (`open("out.csv").read()`) and strings that no library shares a name
+ * with (`text.splitlines()`).
+ */
+const FILE_METHODS = new Set(['read', 'readlines', 'write', 'close', 'splitlines']);
 
 /**
  * Functions and methods a Python snippet calls: `sns.histplot(…)` → histplot, `ax.set_title(…)` →

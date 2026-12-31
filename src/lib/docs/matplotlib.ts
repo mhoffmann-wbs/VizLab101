@@ -42,6 +42,7 @@ const apis = [
 	'axes.Axes.set_aspect',
 	'axes.Axes.legend',
 	'axes.Axes.grid',
+	'axes.Axes.axvspan',
 	'axes.Axes.bar_label',
 	'spines#Spine',
 	'axes.Axes.annotate',

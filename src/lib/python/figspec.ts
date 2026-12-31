@@ -94,6 +94,13 @@ export interface FigSpec {
 	 * matplotlib the one Axes' title (any `loc`) under a `fig.suptitle`.
 	 */
 	subtitle?: string;
+	/**
+	 * Annotations, as written (lines joined by "\n"): matplotlib's `ax.text` and `ax.annotate` with an
+	 * arrow (an annotate without one is a value label, as `bar_label` writes); plotly's layout
+	 * annotations but facet titles; Altair's text layers that bring their own data (a text layer on the
+	 * chart's data labels the marks).
+	 */
+	notes?: string[];
 	x: FigAxis;
 	y: FigAxis;
 	panels: FigPanel[];
@@ -529,6 +536,17 @@ def _fs_matplotlib(fig):
         # the angle on screen, counterclockwise from east, then as a compass bearing
         screen = ax.get_theta_offset() + ax.get_theta_direction() * (locs[0] if locs else 0.0)
         out["coord"] = {"kind": "polar", "start": round((90 - math.degrees(screen)) % 360, 9), "clockwise": bool(ax.get_theta_direction() < 0)}
+    from matplotlib.text import Annotation, Text
+    notes = []
+    for ax in axes:
+        heat = any(m.get("kind") == "text" for p in out["panels"] for m in p["marks"])
+        for t in ax.texts:
+            if heat or not t.get_text():
+                continue
+            if type(t) is Text or (isinstance(t, Annotation) and t.arrow_patch is not None):
+                notes.append(t.get_text())
+    if notes:
+        out["notes"] = notes
     if len(axes) == 1 and axes[0].name != "polar":
         box = axes[0].get_position()
         w, h = fig.get_size_inches()
@@ -808,6 +826,10 @@ def _fs_plotly(fig):
         stops = ca.get("colorscale")
         if stops:
             out["colorbar"]["colors"] = [_fs_colorscale_at(stops, t) for t in _FS_COLOR_AT]
+    plotly_notes = [str(a.get("text", "")).replace("<br>", "\n") for a in layout.get("annotations", [])
+                    if a.get("text") and not ("=" in str(a["text"]) and a.get("yref") == "paper")]
+    if plotly_notes:
+        out["notes"] = plotly_notes
     if layout.get("width") and layout.get("height") and len(out.get("panels", [])) <= 1:
         m = {"l": 80, "r": 80, "t": 100, "b": 80, **(layout.get("margin") or {})}
         out["aspect"] = (layout["width"] - m["l"] - m["r"]) / (layout["height"] - m["t"] - m["b"])
@@ -948,6 +970,24 @@ def _fs_altair(chart):
                 out["legend"]["colors"] = [by.get(e, "").lower() or None for e in out["legend"]["entries"]]
         else:
             out["colorbar"] = {"title": title(color)}
+    # Notes: text layers with their own data (or a literal text); one on the chart's data labels marks.
+    alt_notes = []
+    for layer in top.get("layer") or [top]:
+        m = layer.get("mark")
+        if (m.get("type") if isinstance(m, dict) else m) != "text":
+            continue
+        lit = (m.get("text") if isinstance(m, dict) else None) or (layer.get("encoding", {}).get("text") or {}).get("value")
+        if lit is not None:
+            alt_notes.append(lines(lit))
+            continue
+        own = layer.get("data")
+        field = (layer.get("encoding", {}).get("text") or {}).get("field")
+        if not own or not field:
+            continue
+        rows = spec.get("datasets", {}).get(own.get("name"), []) if "name" in own else own.get("values", [])
+        alt_notes += [str(r[field]) for r in rows if r.get(field) is not None]
+    if alt_notes:
+        out["notes"] = alt_notes
     return out
 
 def _lab_figspec(obj):

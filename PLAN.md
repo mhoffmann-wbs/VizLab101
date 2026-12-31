@@ -1307,8 +1307,23 @@ list, fixed in code and checked by figspec (as the missions).
       on the quantitative axis only (headless). TryThis pinned (`axis="y"` → 9 lines; one `ax.bar`
       call is C0). Docs gained `Axes.grid`, `Axes.bar_label`, `spines#Spine` (covers `ax.spines`),
       `despine`, `core/Axis`; `configure_view` under Customization; `containers` under `bar_label`
-- [ ] `story/annotate`: the fall of 14 October as text and an arrow on the season by day
-      (`annotate`, plotly `add_annotation`, Altair text layer)
+- [x] `story/annotate`: the fall of 14 October as text and an arrow on the season by day
+      (`annotate`, plotly `add_annotation`, Altair text layer) ✅ (2026-12-31)
+      `notes.ts` on change-over-time's `DAYS` (246 days, 4,499): 14 October 286 (then 157, 68),
+      median day 14 (the fall about 20 ×), October 1,394 (31 %); context from the weather table:
+      east wind 12–13 October (18, 16 kn), 6 kn and 3 km visibility on the 14th. Lesson: three
+      annotations to add (a note with an arrow, saying what happened or the context too; the
+      median as a reference line; October as a span), a sentence each. Python: the numbers, then
+      the chart in four libraries with the note texts computed from the data (`annotate` +
+      `text` + `axhline` + `axvspan`; plotly `add_annotation` + `add_hline` + `add_vrect`, lines
+      joined with `<br>`; Altair layers with their own one-row DataFrames, a point + `mark_text`
+      for the missing arrow, `lineBreak`). Pinned: xy/xytext in data coordinates, `axhline` /
+      `axvspan` cover the axes whatever the limits, `add_hline` spans the x domain and `add_vrect`
+      the y domain, no `mark_arrow` in Altair, TryThis mean 18.3. figspec gained `notes` (matplotlib
+      `ax.text` and arrowed `annotate`, not `bar_label`; plotly annotations but facet titles, one
+      per panel for `add_hline` on facets; Altair text layers with their own data or a literal
+      text). Docs gained `Series.loc`, `Series.rename_axis`, `Axes.axvspan`, plotly `add_hline` /
+      `add_vrect`, Altair `marks/rule`; `splitlines` counts as a string method
 - [ ] `story/highlight`: one series in colour, the others grey, chosen by the question (links
       `colour/grey-plus-one`)
 - [ ] `story/small-multiples-vs-overlay`: twelve nets as one tangle vs. twelve panels with a shared axis
