@@ -63,6 +63,7 @@ const apis = [
 	'axes.Axes.get_title',
 	'artist.Artist.get_zorder',
 	'axes.Axes.get_ylim',
+	'axes.Axes.twinx',
 	'figure.Figure.add_subplot',
 	'projections.polar#PolarAxes.set_theta_zero_location',
 	'projections.polar#PolarAxes.set_theta_direction',

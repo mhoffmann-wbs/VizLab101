@@ -1394,7 +1394,22 @@ list, fixed in code and checked by figspec (as the missions).
       0–302.84; Vega-Lite keeps zero for lines (0–16) until `zero=False` (3–16), sorts `N` months A–Z
       without `sort=None`; plotly.js fits the line (2.30–16.16, seen in the browser). Docs gained
       `Axes.fill_between`
-- [ ] `honest/dual-axes`: two y scales that make any two lines cross where you like
+- [x] `honest/dual-axes`: two y scales that make any two lines cross where you like ✅ (2026-12-31)
+      `twin.ts`: captures per month (Mar–Nov; Oct 1,394, Jun 94) and mean temperature (truncated-axes'
+      means; Jul 15.3 °C), r = 0.25. matplotlib's `twinx` fits each axis on its own (29–1,459; 4.78–15.77
+      °C): the lines cross Apr–May, Sep–Oct, Oct–Nov. `meetAxis` sets the right axis so the lines meet
+      in any month (the narrowest axis that keeps the whole line in view; the same arithmetic as the
+      panel): May 5.3–21.8, Aug 5.3–26.9, five months plausible (−30 to 40 °C), Jun/Jul/Nov/Oct need
+      162 / 153 / 59 / −71 °C. Lesson: twin axes with "where the lines meet" (matplotlib's choice or
+      a month), crossings ringed and listed; two panels on one x axis. Python: the table and r, the
+      twin axes with `meet` (`twinx`, `get_ylim`, `set_ylim`), the honest two panels in four
+      libraries (`subplots(2, 1, sharex=True)`; `relplot(row=, facet_kws={"sharey": False})`;
+      `facet_row` + `update_yaxes(matches=None)`; `.facet(row=)` + `resolve_scale(y="independent")`).
+      Pinned: meetAxis = matplotlib's limits and ticks in every month; `twinx` starts its own colour
+      cycle (both lines C0 without `color=`); px facet rows share y without `matches=None`; Altair's
+      captures row 0–1,400 even with `zero=False` (nice rounding), temperature 5–16. `AxisY` gained
+      `side="right"`. Docs gained `Axes.twinx`, `DataFrame.melt`, `DataFrame.rename_axis`,
+      `DataFrame.reset_index`
 - [ ] `honest/normalise-first`: the busiest net by count vs. per 100 net-hours
 - [ ] `honest/binning-choices`: bin width and start that make or hide a pattern
 - [ ] `honest/cherry-picked-ranges`: the window that tells the story you want
@@ -1406,6 +1421,12 @@ list, fixed in code and checked by figspec (as the missions).
 ### Phase 8 – Glossary, chapter art, sibling links, polish, a11y, deploy
 
 ## Additional examples (backlog)
+
+- `honest/dual-axes`: a scatter of captures against temperature, one labelled dot per month, as the
+  chart for "does the catch follow the temperature?"; both lines indexed to 100 at a base month (they
+  then meet at the base month: indexing chooses a crossing too); the same twin axes in plotly
+  (`make_subplots(specs=[[{"secondary_y": True}]])`) and Altair (a layer with
+  `resolve_scale(y="independent")`); bars + line (the climate-chart form)
 
 - `honest/truncated-axes`: the ratio-scale case as a second example (a line of robin mass on a cut axis
   is fine, its area filled to the cut base lies); a cut line that turns noise into a trend (monthly
