@@ -20,6 +20,7 @@ const apis = [
 	'core/Scale',
 	'core/BinParams',
 	'core/TitleParams',
+	'core/Axis',
 	'api/selection_interval',
 	'api/selection_point',
 	'api/when',
@@ -42,7 +43,10 @@ const guides = {
 	'marks/rect': { title: 'Rect', covers: ['mark_rect'] },
 	'marks/text': { title: 'Text', covers: ['mark_text'] },
 	'marks/arc': { title: 'Arc', covers: ['mark_arc'] },
-	customization: { title: 'Customizing Visualizations', covers: ['properties'] },
+	customization: {
+		title: 'Customizing Visualizations',
+		covers: ['properties', 'configure_view']
+	},
 	'transform/filter': { title: 'Filter', covers: ['transform_filter'] },
 	'transform/aggregate': { title: 'Aggregate', covers: ['transform_aggregate'] },
 	'transform/bin': { title: 'Bin' },

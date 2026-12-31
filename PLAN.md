@@ -1292,8 +1292,21 @@ list, fixed in code and checked by figspec (as the missions).
       title under a suptitle; plotly `title.subtitle`; Altair `title.subtitle`) and reads a matplotlib
       title at any `loc` (was centre only). Docs gained `core/TitleParams` (`alt.Title`),
       `Series.rename`, `DataFrame.stack`
-- [ ] `story/declutter`: remove one thing at a time (frame, grid, legend → direct labels, ticks, colour
-      that means nothing) and count the ink left
+- [x] `story/declutter`: remove one thing at a time (frame, grid, legend, colour that means nothing,
+      ticks, the y axis → numbers on the bars) and count what is left ✅ (2026-12-31)
+      `clutter.ts` on encoding-ranking's per-net counts (N01 851 … N06 121): matplotlib's chart with
+      one `ax.bar(label=…)` per net (tab10, N11/N12 repeat N01/N02), `ax.grid(True)` on both axes
+      (12 + 9 lines, y 0–893.55, ticks 0–800), a 12-entry legend, four spines. `inventory` counts
+      what is left besides the bars: 95 → 26, colours 10 → 1 (pinned against the figure in .venv).
+      Lesson: six switches, the axes drawn by hand, a sentence per step, the count table. Python:
+      the cluttered chart, then the decluttered one in four libraries (`bar_label`, `spines[…]`,
+      `yaxis.set_visible`, `tick_params(length=0)`; `sns.despine(left=True)`; plotly
+      `simple_white` + `text=` + `update_yaxes(visible=False)`; Altair text layer, `axis=None`,
+      `configure_view(stroke=None)`). Defaults pinned: `axes.grid` False; plotly template
+      `#E5ECF6` with white grid, `simple_white` no grid and axis lines; Vega-Lite frame `#ddd`, grid
+      on the quantitative axis only (headless). TryThis pinned (`axis="y"` → 9 lines; one `ax.bar`
+      call is C0). Docs gained `Axes.grid`, `Axes.bar_label`, `spines#Spine` (covers `ax.spines`),
+      `despine`, `core/Axis`; `configure_view` under Customization; `containers` under `bar_label`
 - [ ] `story/annotate`: the fall of 14 October as text and an arrow on the season by day
       (`annotate`, plotly `add_annotation`, Altair text layer)
 - [ ] `story/highlight`: one series in colour, the others grey, chosen by the question (links

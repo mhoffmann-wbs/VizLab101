@@ -41,6 +41,9 @@ const apis = [
 	'axes.Axes.set_box_aspect',
 	'axes.Axes.set_aspect',
 	'axes.Axes.legend',
+	'axes.Axes.grid',
+	'axes.Axes.bar_label',
+	'spines#Spine',
 	'axes.Axes.annotate',
 	'axes.Axes.axline',
 	'axes.Axes.axhline',
@@ -158,6 +161,15 @@ const guides = {
 } as const;
 
 export type MatplotlibApi = (typeof apis)[number];
+
+/**
+ * Attributes without a page of their own, covered by the page that documents what they hold:
+ * `ax.spines[…]` by `Spine`, `ax.containers[0]` (the bars seaborn drew) by `bar_label`, which takes one.
+ */
+const EXTRA_MEMBERS: Partial<Record<MatplotlibApi, string[]>> = {
+	'spines#Spine': ['spines'],
+	'axes.Axes.bar_label': ['containers']
+};
 export type MatplotlibGuide = keyof typeof guides;
 
 export const matplotlibDocs: LibDocs<MatplotlibApi, MatplotlibGuide> = {
@@ -187,5 +199,5 @@ export const matplotlibDocs: LibDocs<MatplotlibApi, MatplotlibGuide> = {
 			.replace(/^[a-z_.]+\.([A-Z]\w*)#/, '$1.')
 			.replace(/^[a-z_.]+#/, '')
 			.replace(/^[a-z_]+\.(?=[A-Z])/, ''),
-	members: (api) => [lastName(api)]
+	members: (api) => [lastName(api), ...(EXTRA_MEMBERS[api] ?? [])]
 };

@@ -16,6 +16,7 @@ const apis = [
 	'stripplot',
 	'countplot',
 	'barplot',
+	'despine',
 	'pointplot',
 	'scatterplot',
 	'lineplot',
