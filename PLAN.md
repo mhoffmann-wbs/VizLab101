@@ -1380,8 +1380,20 @@ list, fixed in code and checked by figspec (as the missions).
       0.406–0.822), seaborn names the axes after the columns, Altair's points get their own colour (`point=True` drew them in Vega's blue, seen in the browser; pinned:
       `point={"color": …}`) and Altair sorts months A–Z without `sort=None` (headless vega).
       Docs gained `ticker#PercentFormatter`; `calendar` is not a taught module
-- [ ] `honest/truncated-axes`: lines vs. bars: where a cut axis is fine and where it lies (links
-      `perception/bars-start-at-zero`)
+- [x] `honest/truncated-axes`: lines vs. bars: where a cut axis is fine and where it lies (links
+      `perception/bars-start-at-zero`) ✅ (2026-12-31)
+      `temps.ts`: mean temperature per month from the weather table (365 days; February 3.2 °C, April
+      7.6, July 15.3) in °C, °F and K. July / April from zero: 2.00 / 1.30 / 1.03; on a fitted axis 2.51
+      in every unit; the difference 7.6 °C = 7.6 K = 13.7 °F. Lesson: a question first (is July twice as
+      warm? no answer: a ratio needs a zero that means none), then mark (line, area, bars) × unit × axis
+      (from zero, fits the data) with matplotlib's limits (`mplAxis`, sticky 0); a sentence per state
+      (the line fills 90 % of a fitted frame in every unit, 75 / 35 / 4 % from zero). Python: the
+      numbers in three units (ratio and difference), then line / `fill_between` / bars as matplotlib
+      draws them, then the honest line in four libraries. Pinned: line 2.59–15.88, bars 0–16.03,
+      `fill_between` fills to 0 without a sticky edge (−0.76–16.03); in K line 275.74–289.03, bars
+      0–302.84; Vega-Lite keeps zero for lines (0–16) until `zero=False` (3–16), sorts `N` months A–Z
+      without `sort=None`; plotly.js fits the line (2.30–16.16, seen in the browser). Docs gained
+      `Axes.fill_between`
 - [ ] `honest/dual-axes`: two y scales that make any two lines cross where you like
 - [ ] `honest/normalise-first`: the busiest net by count vs. per 100 net-hours
 - [ ] `honest/binning-choices`: bin width and start that make or hide a pattern
@@ -1394,6 +1406,11 @@ list, fixed in code and checked by figspec (as the missions).
 ### Phase 8 – Glossary, chapter art, sibling links, polish, a11y, deploy
 
 ## Additional examples (backlog)
+
+- `honest/truncated-axes`: the ratio-scale case as a second example (a line of robin mass on a cut axis
+  is fine, its area filled to the cut base lies); a cut line that turns noise into a trend (monthly
+  means with n = 8, and seaborn's error band that shows it); pandas `plot.area` (which sets its bottom
+  to 0) next to `fill_between`; plotly `px.area` and `rangemode`
 
 - `why-look/first-look`: `df.plot.box()` as a third view; a log count axis that makes the one-bird bars
   visible; `describe(include="all")` for the text columns
