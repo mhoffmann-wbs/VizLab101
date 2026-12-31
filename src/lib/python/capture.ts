@@ -104,7 +104,13 @@ def _lab_capture(obj, limit=${CAPTURE_LIMIT}):
     if isinstance(obj, pd.Series):
         return {"kind": "series", "type": kind, "columns": [_lab_column(obj.name, obj.iloc[:limit].tolist(), obj.dtype, limit)],
                 "index": index_of(obj.index), "rows": len(obj)}
-    if isinstance(obj, (pd.Index, np.ndarray, pd.api.extensions.ExtensionArray, list, tuple)) and np.ndim(obj) == 1:
+    def flat(o):
+        # A ragged tuple (plt.hist's counts, edges and patches) has no shape: np.ndim raises.
+        try:
+            return np.ndim(o) == 1
+        except ValueError:
+            return False
+    if isinstance(obj, (pd.Index, np.ndarray, pd.api.extensions.ExtensionArray, list, tuple)) and flat(obj):
         values = list(obj[:limit])
         dtype = getattr(obj, "dtype", "object")
         return {"kind": "array", "type": kind, "columns": [_lab_column(getattr(obj, "name", None), values, dtype, limit)],

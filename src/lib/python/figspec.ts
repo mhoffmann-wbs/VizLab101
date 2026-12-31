@@ -784,10 +784,11 @@ def _fs_plotly(fig):
                 c = c or (tr.get("marker") or {}).get("color")
                 colors.append("#" + "".join(f"{round(v):02x}" for v in _fs_rgb(c)) if isinstance(c, str) else None)
         out["legend"] = {"title": legend_title, "entries": entries, "colors": colors}
-    cb = layout.get("coloraxis", {}).get("colorbar")
-    if cb is not None:
-        out["colorbar"] = {"title": text(cb)}
-        stops = layout.get("coloraxis", {}).get("colorscale")
+    # plotly.js draws a coloraxis' colour bar unless showscale is off; px.imshow sets only the colorscale.
+    ca = layout.get("coloraxis") or {}
+    if (ca.get("colorbar") is not None or ca.get("colorscale")) and ca.get("showscale", True):
+        out["colorbar"] = {"title": text(ca.get("colorbar") or {})}
+        stops = ca.get("colorscale")
         if stops:
             out["colorbar"]["colors"] = [_fs_colorscale_at(stops, t) for t in _FS_COLOR_AT]
     if layout.get("width") and layout.get("height") and len(out.get("panels", [])) <= 1:
@@ -832,8 +833,13 @@ def _fs_plotly_polar(layout, traces):
 
 def _fs_altair(chart):
     spec = chart.to_dict()
+    # A facet operator (chart.facet(column=…), the only way to facet a layered chart): its inner
+    # spec, with the column as if encoded.
+    inner = spec.get("spec") if isinstance(spec.get("facet"), dict) else None
+    facet = spec["facet"].get("column", spec["facet"]) if inner else None
     # A layered chart (e.g. grey lines + the highlighted one): its first layer's mark and encoding.
-    first = spec["layer"][0] if spec.get("layer") else spec
+    top = inner or spec
+    first = top["layer"][0] if top.get("layer") else top
     mark = first.get("mark")
     mark = mark.get("type") if isinstance(mark, dict) else mark
     enc = first.get("encoding", {})
@@ -900,7 +906,7 @@ def _fs_altair(chart):
         first = lo + (hi - lo) / n / 2
         out["coord"] = {"kind": "polar", "start": round(math.degrees(first) % 360, 9), "clockwise": hi > lo}
     kind = {"point": "point", "circle": "point", "square": "point", "line": "line", "bar": "bar", "rect": "rect", "area": "area", "arc": "arc", "boxplot": "box"}.get(mark, mark)
-    col = enc.get("column")
+    col = enc.get("column") or (facet if facet and facet.get("field") else None)
     if col:
         out["panels"] = [{"title": v, "marks": [{"kind": kind}]} for v in values(col["field"])]
         out["sharedY"] = (spec.get("resolve") or {}).get("scale", {}).get("y") != "independent"

@@ -57,15 +57,20 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	const view = new vega.View(vega.parse(compile(vl).spec), { renderer: 'none' });
 	await view.runAsync();
 	type Unit = { mark: string | { type: string }; encoding: Record<string, Enc | undefined> };
+	// A facet operator (`chart.facet(column=…)`, the only way to facet a layered chart): its inner
+	// spec, the column as if encoded.
+	type Layered = Unit & { layer?: Unit[] };
+	const op = vl as unknown as { facet?: Enc & { column?: Enc; row?: Enc }; spec?: Layered };
+	const facet = op.facet && op.spec ? (op.facet.column ?? op.facet.row ?? op.facet) : undefined;
 	// A layered chart (grey lines + the highlighted one): its first layer's mark and encoding.
-	const top = vl as unknown as Unit & { layer?: Unit[] };
+	const top = facet ? op.spec! : (vl as unknown as Layered);
 	const spec = top.layer?.[0] ?? top;
 	const mark = typeof spec.mark === 'string' ? spec.mark : spec.mark.type;
 	const enc = spec.encoding;
 	const xEnc = enc.x ?? {};
 	const colorEnc = enc.color;
 	// Facets in a row or a column of panels: either way one "cell" group per panel.
-	const column = (enc.column ?? enc.row)?.field;
+	const column = (enc.column ?? enc.row ?? facet)?.field;
 
 	const ticks: Record<'x' | 'y', number[] | undefined> = { x: undefined, y: undefined };
 	type Scale = { invert?: (p: number) => number; domain(): unknown[] };

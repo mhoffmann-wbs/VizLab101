@@ -1234,7 +1234,23 @@ names one, and a mission that teaches one library's feature says so and checks t
       categories; Vega's reading of a vertical `mark_boxplot`. Pinned: Altair draws missing values as
       a "null" category. Chapter pages list their missions. Pilot mission `choosing-first-years`
       (bars per age class, wing boxes per age; 3,102 / 1,397, both medians 72 mm) in all four libraries
-- [ ] Missions for chapters 0–4
+- [x] Missions for chapters 0–4 ✅ (2026-12-31)
+      Ten more, two per chapter (three in grammar), each pinned in `missions.test.ts` (every solution
+      in every library it lists; every number its success text claims): `why-look-quartet` (a panel
+      per net, then a line in each; `numbers: false`, each library samples its line itself),
+      `why-look-wings` (any histogram, then 1 mm bins from 44.5 with `bins`: the comb of ringer RS;
+      Altair needs `nice=False`), `choosing-wing-and-mass` (robins and redstarts by species),
+      `perception-fat-bars` (mean mass per fat class as bars, then as dots with `only`; the 192 g
+      slip left out, it lifted fat 1 above fat 2), `perception-pie-to-bars` (the strategies as
+      sorted bars, `order` + `only`), `colour-net-calendar` (net × month in viridis, colour bar
+      compared; the reed nets are open April–September only), `colour-okabe-ito` (three lines in
+      the Okabe–Ito colours, legend colours compared), `grammar-far-and-long` (linear, then log x;
+      the one recovery at 0 km left out), `grammar-strategy-panels` (a panel per strategy),
+      `grammar-goldcrest-layers` (points + a line of means). Fixed on the way: figspec reads the
+      colour bar of `px.imshow` (only a colorscale in the layout) and Altair's `.facet()` operator
+      (Python and gg/vega.ts), both pinned in `compare.test.ts`; `_lab_run` no longer fails on a
+      cell that ends in a ragged tuple (`plt.hist`'s return value; numpy 2's `np.ndim` raises),
+      pinned in `capture.test.ts`
 - [ ] Missions for chapters 5–8
 
 ### Phase 7 – Chapters 9–10 + Chart Doctor

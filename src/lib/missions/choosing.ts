@@ -69,4 +69,57 @@ const firstYears: Mission = {
 	}
 };
 
-export default [firstYears];
+const robinsAndRedstarts: Mission = {
+	id: 'choosing-wing-and-mass',
+	chapter: 'choosing',
+	library: 'altair',
+	title: { en: 'Robin or redstart?', de: 'Rotkehlchen oder Gartenrotschwanz?' },
+	story: {
+		en:
+			'Robins and redstarts are about the same size, and both have a red-orange front. Do they differ in shape? A question about two numbers per bird is a question for a scatter plot.\n\n' +
+			'`pair` holds the captures of both species (without one robin whose mass was typed as 192 g). Draw each bird as a point, `wing_mm` on x and `mass_g` on y, coloured by `species`, with a legend.',
+		de:
+			'Rotkehlchen und Gartenrotschwänze sind etwa gleich groß, und beide haben eine rotorange Brust. Unterscheiden sie sich in der Gestalt? Eine Frage nach zwei Zahlen je Vogel ist eine Frage für ein Streudiagramm.\n\n' +
+			'`pair` enthält die Fänge beider Arten (ohne ein Rotkehlchen, dessen Masse als 192 g getippt wurde). Zeichne jeden Vogel als Punkt, `wing_mm` auf x und `mass_g` auf y, gefärbt nach `species`, mit Legende.'
+	},
+	setup: `${setup}
+pair = captures[captures["species"].isin(["ROBIN", "REDST"]) & (captures["mass_g"] < 100)]`,
+	start: 'pair.groupby("species")[["wing_mm", "mass_g"]].median()',
+	goals: [
+		{
+			id: 'scatter',
+			label: {
+				en: 'A point per bird, `mass_g` against `wing_mm`, coloured by `species` with a legend',
+				de: 'Ein Punkt je Vogel, `mass_g` gegen `wing_mm`, gefärbt nach `species` mit Legende'
+			},
+			solutions: {
+				altair:
+					'alt.Chart(pair).mark_point().encode(x="wing_mm:Q", y="mass_g:Q", color="species:N")',
+				seaborn: 'sns.scatterplot(data=pair, x="wing_mm", y="mass_g", hue="species")',
+				matplotlib:
+					'for code, d in pair.groupby("species"):\n    plt.scatter(d["wing_mm"], d["mass_g"], label=code)\nplt.legend()',
+				plotly: 'px.scatter(pair, x="wing_mm", y="mass_g", color="species")'
+			}
+		}
+	],
+	hints: [
+		{
+			en: 'In Altair, a scatter plot is `mark_point()`; the columns go to channels in `encode()`.',
+			de: 'In Altair ist ein Streudiagramm `mark_point()`; die Spalten kommen in `encode()` auf Kanäle.'
+		},
+		{
+			en: 'Three channels: `x="wing_mm:Q"`, `y="mass_g:Q"` and `color="species:N"`. The legend comes with the colour.',
+			de: 'Drei Kanäle: `x="wing_mm:Q"`, `y="mass_g:Q"` und `color="species:N"`. Die Legende kommt mit der Farbe.'
+		},
+		{
+			en: '`alt.Chart(pair).mark_point().encode(x="wing_mm:Q", y="mass_g:Q", color="species:N")`',
+			de: '`alt.Chart(pair).mark_point().encode(x="wing_mm:Q", y="mass_g:Q", color="species:N")`'
+		}
+	],
+	success: {
+		en: 'Two clouds side by side: at the same wing length, a robin is heavier than a redstart. The redstart is a long-distance migrant to West Africa, built light with long wings; the robin hops about in hedges and only flies to southern Europe. Each dot is one bird, 537 robins and 81 redstarts.',
+		de: 'Zwei Wolken nebeneinander: Bei gleicher Flügellänge ist ein Rotkehlchen schwerer als ein Gartenrotschwanz. Der Gartenrotschwanz zieht bis Westafrika, leicht gebaut mit langen Flügeln; das Rotkehlchen hüpft durch Hecken und fliegt nur bis Südeuropa. Jeder Punkt ist ein Vogel, 537 Rotkehlchen und 81 Gartenrotschwänze.'
+	}
+};
+
+export default [firstYears, robinsAndRedstarts];

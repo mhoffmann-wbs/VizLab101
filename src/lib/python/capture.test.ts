@@ -5,7 +5,7 @@ import { hasVenvPython, runCells } from './testing.ts';
 describe.skipIf(!hasVenvPython())('_lab_run', () => {
 	const make =
 		'import pandas as pd\nbirds = pd.DataFrame({"species": ["robin", "wren", "robin"], "wing_mm": [74.0, 48.5, 76.0]})\n';
-	const [plain, error, syntax, display, shared, chart, soPlot] = runCells([
+	const [plain, error, syntax, display, shared, chart, soPlot, hist] = runCells([
 		{ code: `${make}long = birds[birds["wing_mm"] > 70]\nlong.shape`, scope: 'a', fresh: true },
 		{ code: `${make}x = 1\nbirds["nope"]`, scope: 'c', fresh: true },
 		{ code: 'birds[', scope: 'c' },
@@ -22,6 +22,11 @@ describe.skipIf(!hasVenvPython())('_lab_run', () => {
 			scope: 'f',
 			fresh: true,
 			display: true
+		},
+		{
+			code: `${make}import matplotlib.pyplot as plt\nplt.hist(birds["wing_mm"])`,
+			scope: 'g',
+			fresh: true
 		}
 	]);
 
@@ -32,6 +37,10 @@ describe.skipIf(!hasVenvPython())('_lab_run', () => {
 		// A tuple counts as a one-column array (like a list).
 		expect(plain.value).toMatchObject({ kind: 'array', type: 'tuple', rows: 2 });
 		expect(Object.keys(plain.vars)).toEqual(['birds', 'long']);
+	});
+
+	it('takes a ragged tuple as an object (plt.hist returns counts, edges and patches)', () => {
+		expect(hist).toMatchObject({ ok: true });
 	});
 
 	it('keeps variables per scope', () => {

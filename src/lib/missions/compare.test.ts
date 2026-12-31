@@ -63,6 +63,11 @@ const CODE = {
 	snsFacets: `sns.catplot(data=sexed, x="sex", col="age", kind="count")`,
 	pxFacets: `px.histogram(sexed, x="sex", facet_col="age")`,
 	altFacets: `alt.Chart(sexed).mark_bar().encode(x="sex:N", y="count()", column="age:N")`,
+	// The facet operator, the only way to facet a layered chart.
+	altFacetOp: `alt.Chart(sexed).mark_bar().encode(x="sex:N", y="count()").facet(column="age:N")`,
+	// A heat map of captures per age and sex: px.imshow sets only the colorscale, yet plotly.js draws a bar.
+	snsHeat: `sns.heatmap(pd.crosstab(sexed["sex"], sexed["age"]), cmap="viridis")`,
+	pxHeat: `px.imshow(pd.crosstab(sexed["sex"], sexed["age"]), color_continuous_scale="viridis")`,
 	// Birds without a sex: seaborn and plotly.js leave them out, Vega-Lite draws a "null" bar.
 	pxCountSex: `px.histogram(captures, x="sex")`,
 	altCountSex: `alt.Chart(captures).mark_bar().encode(x="sex:N", y="count()")`
@@ -220,12 +225,17 @@ describe.skipIf(!hasVenvPython())('compareFigspec on real figures', () => {
 			'adult',
 			'first-year'
 		]);
-		same(['pxFacets', 'altFacets'], 'snsFacets');
+		same(['pxFacets', 'altFacets', 'altFacetOp'], 'snsFacets');
 		expect(compareFigspec(f.snsCountSex, f.snsFacets)).toEqual({
 			kind: 'panels',
 			expected: f.snsFacets.panels.map((p) => facetValue(p.title)),
 			actual: 1
 		});
+	});
+
+	it('reads the colour bar plotly.js draws for px.imshow (viridis within 3 units of matplotlib’s)', () => {
+		expect(f.pxHeat.colorbar?.colors).toHaveLength(5);
+		same(['pxHeat'], 'snsHeat', { colors: true });
 	});
 
 	it('check: a goal accepts only its libraries; feedback names the closest goal’s first fault', () => {
