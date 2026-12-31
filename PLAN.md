@@ -1271,6 +1271,46 @@ names one, and a mission that teaches one library's feature says so and checks t
 
 ### Phase 7 – Chapters 9–10 + Chart Doctor
 
+Chapter 9 takes one finished chart at a time and makes it say one thing; chapter 10 shows charts that are
+correct and still mislead. Overlaps with earlier modules are on purpose and linked, not repeated:
+`perception/bars-start-at-zero` (bars), `colour/grey-plus-one` (one colour), mission `eda-nets-per-hour`
+(per net-hour). Then the Chart Doctor: each case a broken chart from the storyline, faults from a fixed
+list, fixed in code and checked by figspec (as the missions).
+
+- [x] `story/title-states-finding`: the same chart (captures per month by strategy) under six titles: a
+      label, three findings, a cause the chart can't show, a reading it contradicts; the subtitle keeps
+      what, where and when; title and subtitle in all four libraries ✅ (2026-12-31)
+      `titles.ts` on choosing/composition's `MONTHS`: October 1,394 of 4,499 (31 %), 1,338
+      short-distance (96 %); long-distance 356 in May, 601 in August, 31 in June; residents 62 vs 32
+      migrants in June, 82 vs 44 in July; May 472 → June 94, October → November 117. Lesson: six
+      radio titles over one unchanged line chart (lines named at their peaks), the label as subtitle,
+      a verdict with the numbers. Python: `pd.crosstab` numbers, then the chart with finding + label
+      in matplotlib/seaborn (`fig.suptitle` + `ax.set_title(loc="left")`), plotly
+      (`px.line(subtitle=…)`) and Altair (`alt.Title(subtitle=, anchor="start")`). Defaults pinned: matplotlib
+      `axes.titlelocation` center, 12 pt, normal; plotly template `title.x` 0.05; Vega-Lite title
+      centred, bold 13 px, subtitle 12 px (headless). figspec gained `subtitle` (matplotlib: the Axes
+      title under a suptitle; plotly `title.subtitle`; Altair `title.subtitle`) and reads a matplotlib
+      title at any `loc` (was centre only). Docs gained `core/TitleParams` (`alt.Title`),
+      `Series.rename`, `DataFrame.stack`
+- [ ] `story/declutter`: remove one thing at a time (frame, grid, legend → direct labels, ticks, colour
+      that means nothing) and count the ink left
+- [ ] `story/annotate`: the fall of 14 October as text and an arrow on the season by day
+      (`annotate`, plotly `add_annotation`, Altair text layer)
+- [ ] `story/highlight`: one series in colour, the others grey, chosen by the question (links
+      `colour/grey-plus-one`)
+- [ ] `story/small-multiples-vs-overlay`: twelve nets as one tangle vs. twelve panels with a shared axis
+- [ ] `story/makeover`: one default chart, step by step, to the chart that says its finding
+- [ ] `honest/truncated-axes`: lines vs. bars: where a cut axis is fine and where it lies (links
+      `perception/bars-start-at-zero`)
+- [ ] `honest/dual-axes`: two y scales that make any two lines cross where you like
+- [ ] `honest/normalise-first`: the busiest net by count vs. per 100 net-hours
+- [ ] `honest/binning-choices`: bin width and start that make or hide a pattern
+- [ ] `honest/cherry-picked-ranges`: the window that tells the story you want
+- [ ] `honest/pies-and-3d`: a 3D pie against bars on the same numbers
+- [ ] `lib/doctor/` + `doctor/` and `doctor/[id]/`: cases, fault list, mark the faults, fix in code,
+      checked by figspec
+- [ ] Missions for chapters 9–10
+
 ### Phase 8 – Glossary, chapter art, sibling links, polish, a11y, deploy
 
 ## Additional examples (backlog)

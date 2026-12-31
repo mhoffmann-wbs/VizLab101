@@ -19,6 +19,7 @@ const apis = [
 	'channels/Tooltip',
 	'core/Scale',
 	'core/BinParams',
+	'core/TitleParams',
 	'api/selection_interval',
 	'api/selection_point',
 	'api/when',
@@ -62,7 +63,10 @@ const guides = {
 export type AltairApi = (typeof apis)[number];
 
 /** Classes code writes by a shorter name than their page's (`alt.Bin` is `alt.BinParams`). */
-const ALIAS: Partial<Record<AltairApi, string>> = { 'core/BinParams': 'Bin' };
+const ALIAS: Partial<Record<AltairApi, string>> = {
+	'core/BinParams': 'Bin',
+	'core/TitleParams': 'Title'
+};
 export type AltairGuide = keyof typeof guides;
 
 export const altairDocs: LibDocs<AltairApi, AltairGuide> = {

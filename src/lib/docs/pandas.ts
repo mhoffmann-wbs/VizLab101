@@ -39,6 +39,8 @@ const apis = [
 	'Series.sum',
 	'Series.corr',
 	'Series.reset_index',
+	'Series.rename',
+	'DataFrame.stack',
 	'api.typing.DataFrameGroupBy.size',
 	'api.typing.DataFrameGroupBy.agg',
 	'api.typing.SeriesGroupBy.agg',

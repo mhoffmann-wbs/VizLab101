@@ -89,6 +89,11 @@ export interface FigPanel {
 export interface FigSpec {
 	library: 'matplotlib' | 'plotly' | 'vegalite';
 	title?: string;
+	/**
+	 * The line under the title: Altair's `alt.Title(subtitle=…)`, plotly's `title.subtitle`; in
+	 * matplotlib the one Axes' title (any `loc`) under a `fig.suptitle`.
+	 */
+	subtitle?: string;
 	x: FigAxis;
 	y: FigAxis;
 	panels: FigPanel[];
@@ -502,9 +507,13 @@ def _fs_matplotlib(fig):
         a.pop("_locs", None)
     out["x"], out["y"] = xa, ya
     sup = fig._suptitle.get_text() if fig._suptitle is not None else ""
-    title = sup or (axes[0].get_title() if len(axes) == 1 else "")
+    # One Axes: its title at any loc ("left", "center", "right"; the first one set wins).
+    ax_title = next((t for t in (axes[0].get_title(loc) for loc in ("left", "center", "right")) if t), "") if len(axes) == 1 else ""
+    title = sup or ax_title
     if title:
         out["title"] = title
+    if sup and ax_title:
+        out["subtitle"] = ax_title
     legend = next((ax.get_legend() for ax in axes if ax.get_legend() is not None), None) or (fig.legends[0] if fig.legends else None)
     if legend is not None:
         out["legend"] = {"title": legend.get_title().get_text(), "entries": [t.get_text() for t in legend.get_texts()],
@@ -606,6 +615,9 @@ def _fs_plotly(fig):
     title = text(layout)
     if title:
         out["title"] = title
+    sub = (layout.get("title") or {}).get("subtitle") if isinstance(layout.get("title"), dict) else None
+    if isinstance(sub, dict) and sub.get("text"):
+        out["subtitle"] = sub["text"]
     # Panels: one per x axis (facet_col), titled by the annotations in left-to-right order.
     names = sorted({tr.get("xaxis", "x") for tr in traces}, key=lambda a: int(a[1:] or 1))
     domains = {a: layout.get("xaxis" + a[1:], {}).get("domain", [0, 1])[0] for a in names}
@@ -918,8 +930,12 @@ def _fs_altair(chart):
     else:
         out["panels"] = [{"marks": [{"kind": kind}]}]
     t = spec.get("title")
+    def lines(v):
+        return "\n".join(v) if isinstance(v, list) else v
     if t:
-        out["title"] = t.get("text") if isinstance(t, dict) else t
+        out["title"] = lines(t.get("text") if isinstance(t, dict) else t)
+    if isinstance(t, dict) and t.get("subtitle"):
+        out["subtitle"] = lines(t["subtitle"])
     if isinstance(spec.get("width"), (int, float)) and isinstance(spec.get("height"), (int, float)) and not col:
         out["aspect"] = spec["width"] / spec["height"]
     color = enc.get("color")
