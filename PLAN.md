@@ -1410,7 +1410,21 @@ list, fixed in code and checked by figspec (as the missions).
       captures row 0–1,400 even with `zero=False` (nice rounding), temperature 5–16. `AxisY` gained
       `side="right"`. Docs gained `Axes.twinx`, `DataFrame.melt`, `DataFrame.rename_axis`,
       `DataFrame.reset_index`
-- [ ] `honest/normalise-first`: the busiest net by count vs. per 100 net-hours
+- [x] `honest/normalise-first`: the busiest net by count vs. per 100 net-hours ✅ (2026-12-31)
+      `rates.ts`: the 12 nets ranked four ways (captures; per day open; per 100 net-hours; per 1,000
+      metre-hours = hours × `length_m`). N01 851 captures in 2,310 h (9.6 a day, 240 days) goes 1st →
+      1st → 3rd → 7th; N08 4th → 2nd → 1st (61.5) → 1st (34.2); N03 3rd → 8th per 100 h; reed nets
+      up 165 days (15 Apr–30 Sep), the others 240; places 2–8 per 100 h within 30.8–37.2; the three
+      dune nets last by every measure (the finding that survives the denominator). Lesson: guess the
+      best net from the counts, then switch the measure and the sorted bars slide to their places,
+      each with ▲/▼ against the count (habitat as colour and in the label). Python: the table with
+      the three rates and `DataFrame.rank`, count and rate side by side (`Series.plot.barh`), the
+      honest chart (sorted by rate, finding as title, denominator as axis label) in four libraries.
+      Pinned: barh draws the first value at the bottom; seaborn `barplot` draws an (empty) error bar
+      per bar without `errorbar=None`; Altair A–Z without `sort="-y"`; TryThis per_1000mh puts N01
+      behind N08 and five 12 m nets. Overlaps on purpose with mission `eda-nets-per-hour` and
+      `eda/place` (count vs. per 100 h); new here: the choice of denominator. Docs gained
+      `DataFrame.rank`, `Series.plot.barh`
 - [ ] `honest/binning-choices`: bin width and start that make or hide a pattern
 - [ ] `honest/cherry-picked-ranges`: the window that tells the story you want
 - [ ] `honest/pies-and-3d`: a 3D pie against bars on the same numbers
@@ -1421,6 +1435,10 @@ list, fixed in code and checked by figspec (as the missions).
 ### Phase 8 – Glossary, chapter art, sibling links, polish, a11y, deploy
 
 ## Additional examples (backlog)
+
+- `honest/normalise-first`: a rate on little effort is noisy (captures per 100 net-hours per net and
+  month: the reed nets in April with few hours swing widest; a funnel plot of rate against hours);
+  per capita on a map (the classic choropleth trap) with the recoveries per country
 
 - `honest/dual-axes`: a scatter of captures against temperature, one labelled dot per month, as the
   chart for "does the catch follow the temperature?"; both lines indexed to 100 at a base month (they
