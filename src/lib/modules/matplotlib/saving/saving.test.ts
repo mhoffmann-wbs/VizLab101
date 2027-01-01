@@ -172,7 +172,12 @@ describe.skipIf(!hasVenvPython())('matplotlib in .venv', () => {
 			expect(r.linewidth, at).toBe(LINE_WIDTH);
 			expect(r.name, at).toBe(fileName(format));
 			const kb = format === 'png' ? KB[layout][dpi] : KB[layout][format];
-			expect(Math.abs(r.bytes / 1000 / kb - 1), `${at}: ${r.bytes} bytes`).toBeLessThan(0.1);
+			// A PNG's bytes depend on the build that compresses it (FreeType, zlib): Linux wheels write
+			// the 72 dpi file 12 % larger than macOS ones, Pyodide up to 16 %. The lesson says "up to a
+			// sixth larger", so PNGs may be that much over; vector files stay within 10 %.
+			const ratio = r.bytes / 1000 / kb - 1;
+			expect(ratio, `${at}: ${r.bytes} bytes`).toBeGreaterThan(-0.1);
+			expect(ratio, `${at}: ${r.bytes} bytes`).toBeLessThan(format === 'png' ? 1 / 6 : 0.1);
 			if (format === 'png') expect(r.pixels, at).toEqual(PIXELS[layout][dpi]);
 			// PDF writes the tight box to two decimals of its own: 537.45 against the SVG's 537.47.
 			else near(r.points, POINTS[layout], 0.05);
