@@ -85,7 +85,11 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 			return undefined; // (independent: no top-level scale of that name)
 		}
 	};
-	let yScale = scaleOf('y') as Scale;
+	// Layers with independent y scales (`resolve_scale(y="independent")`, twin axes) have no "y": each
+	// layer's marks ("layer_0_marks") sit on their own scale ("layer_0_y"), the first stands for the axis.
+	let yScale = (scaleOf('y') ?? scaleOf('layer_0_y')) as Scale;
+	const yOf = (node: Node) =>
+		(node.name?.endsWith('_marks') && scaleOf(node.name.replace(/_marks$/, '_y'))) || yScale;
 	let cellTicks: number[] | undefined;
 	// The kinds of points and lines in the order Vega draws them (a layered chart: layer by layer).
 	let order: FigMark['kind'][] = [];
@@ -203,7 +207,7 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 				const stroke = (items[0] as { stroke?: string }).stroke;
 				m.colors!.push(stroke ? rgb(stroke).formatHex() : null);
 				m.points!.push(
-					items.map((i) => [Number(xScale.invert!(i.x!)), Number(yScale.invert!(i.y!))])
+					items.map((i) => [Number(xScale.invert!(i.x!)), Number(yOf(node).invert!(i.y!))])
 				);
 				marks.set('line', m);
 			} else if (node.marktype === 'rect' && mark === 'rect') {
@@ -287,7 +291,10 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 
 	const axis = (which: 'x' | 'y'): VegaAxis => {
 		const name = polar ? { x: 'theta', y: 'radius' }[which] : which;
-		const s = view.scale(name) as { domain(): unknown[]; bandwidth?: () => number };
+		const s = (scaleOf(name) ?? scaleOf(`layer_0_${name}`)) as {
+			domain(): unknown[];
+			bandwidth?: () => number;
+		};
 		const d = s.domain();
 		if (s.bandwidth) return { domain: d.map(str), ticks: [] };
 		return {

@@ -1,7 +1,8 @@
 // Comparing a figure your code draws with a goal's reference figure, through their figspecs
 // (python/figspec.ts), never their pixels. The rules are library-neutral, so a chart from any of the
 // four libraries can reach a goal; where libraries disagree by design they compare only what all agree on.
-//  1. Facet panels: the same facet values ("age = adult", "age=adult" and "adult" agree), in any order.
+//  1. Facet panels: the same facet values ("age = adult", "age=adult" and "adult" agree), in any order;
+//     panels with the same value (untitled subplots) pair up in the order they are drawn.
 //     Polar or not: the same coordinates.
 //  2. Axes: the same scale on x and on y (band, linear, log, time). A band axis has the same
 //     categories; their order counts only for a goal with `order`.
@@ -239,9 +240,14 @@ export function compareFigspec(
 			return { kind: 'categories', axis, expected: e.categories ?? [] };
 	}
 
-	// 3–4. Marks per panel, matched by facet value.
+	// 3–4. Marks per panel, matched by facet value (panels with the same value, such as untitled
+	// subplots, pair up in order).
+	const used = new Set<FigPanel>();
 	for (const ep of expected.panels) {
-		const ap = actual.panels.find((p) => facetValue(p.title) === facetValue(ep.title))!;
+		const ap = actual.panels.find(
+			(p) => !used.has(p) && facetValue(p.title) === facetValue(ep.title)
+		)!;
+		used.add(ap);
 		const m = comparePanel(ap, ep, o);
 		if (m) return m;
 	}

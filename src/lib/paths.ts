@@ -34,6 +34,10 @@ export function doctorHref(lang: Lang): string {
 	return resolve('/[lang=lang]/doctor', { lang }) + '/';
 }
 
+export function doctorCaseHref(lang: Lang, id: string): string {
+	return resolve('/[lang=lang]/doctor/[id]', { lang, id }) + '/';
+}
+
 export function glossaryHref(lang: Lang): string {
 	return resolve('/[lang=lang]/glossary', { lang }) + '/';
 }
@@ -48,6 +52,7 @@ export function switchLangHref(
 	lang: Lang
 ): string {
 	if (route === '/[lang=lang]/builder') return builderHref(lang);
+	if (route === '/[lang=lang]/doctor/[id]' && params.id) return doctorCaseHref(lang, params.id);
 	if (route === '/[lang=lang]/doctor') return doctorHref(lang);
 	if (route === '/[lang=lang]/missions/[id]' && params.id) return missionHref(lang, params.id);
 	if (route === '/[lang=lang]/missions') return missionsHref(lang);

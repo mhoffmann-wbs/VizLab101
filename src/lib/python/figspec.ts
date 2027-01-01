@@ -14,8 +14,12 @@ export interface FigAxis {
 	scale: 'linear' | 'log' | 'time' | 'band';
 	/** Band axes: category labels in drawing order (x left→right, y top→bottom). */
 	categories?: string[];
-	/** Continuous axes (matplotlib only): view limits (time: ms since 1970) and the ticks drawn. */
+	/**
+	 * Continuous axes: the view limits (time: ms since 1970). matplotlib always; plotly where the
+	 * layout sets a range (plotly.js fits the rest in the browser); Altair from Vega (missions/figures.ts).
+	 */
 	domain?: [number, number];
+	/** The ticks drawn (matplotlib). */
 	ticks?: number[];
 	/** Axis length in inches (matplotlib), for AutoLocator's nbins. */
 	inches?: number;
@@ -131,6 +135,11 @@ export interface FigSpec {
 	 * categories go round.
 	 */
 	coord?: { kind: 'polar'; start: number; clockwise: boolean };
+	/**
+	 * A second y axis over the first, on the same x: matplotlib's `twinx` (two Axes in one box),
+	 * plotly's `yaxis2` with `overlaying`, Altair layers with `resolve_scale(y="independent")`.
+	 */
+	dualY?: boolean;
 }
 
 export const FIGSPEC_PY = String.raw`
@@ -512,6 +521,10 @@ def _fs_matplotlib(fig):
         out["panels"].append(panel)
     if len(axes) > 1:
         out["sharedY"] = all(axes[0].get_shared_y_axes().joined(axes[0], ax) for ax in axes[1:])
+        # twinx: two Axes in the same box, sharing x
+        boxes = [tuple(round(v, 6) for v in ax.get_position().bounds) for ax in axes]
+        if len(set(boxes)) < len(boxes):
+            out["dualY"] = True
     for a in (xa, ya):
         a.pop("_locs", None)
     out["x"], out["y"] = xa, ya
@@ -607,6 +620,10 @@ def _fs_plotly(fig):
         t = lay.get("type")
         scale = {"log": "log", "category": "band", "date": "time", "linear": "linear"}.get(t) or kind_of(values)
         out = {"label": text(lay), "scale": scale}
+        rng = lay.get("range")
+        if scale in ("linear", "log") and isinstance(rng, (list, tuple)) and len(rng) == 2 and all(isinstance(v, (int, float)) for v in rng):
+            # a log axis' range is in powers of ten
+            out["domain"] = [float(10 ** rng[0]), float(10 ** rng[1])] if scale == "log" else [float(rng[0]), float(rng[1])]
         if scale == "band":
             cats = []
             for tr in traces:
@@ -788,7 +805,7 @@ def _fs_plotly(fig):
                     m["binned"] = m.get("binned", 0) + int((~np.isnan(vals)).sum())
                 m["n"] = len(m["bars"])
             elif typ == "pie":
-                vals = np.asarray(tr.get("values"), dtype=float)
+                vals = np.asarray(_fs_arr(tr.get("values")), dtype=float)  # base64 in the figure's JSON
                 m = marks.setdefault("arc", {"kind": "arc", "n": 0, "shares": []})
                 m["shares"] += (vals / vals.sum()).tolist()
                 m["n"] = len(m["shares"])
@@ -852,6 +869,8 @@ def _fs_plotly(fig):
                     if a.get("text") and id(a) not in facet_titles and not ("=" in str(a["text"]) and a.get("yref") == "paper")]
     if plotly_notes:
         out["notes"] = plotly_notes
+    if any(isinstance(v, dict) and v.get("overlaying") for k, v in layout.items() if k.startswith("yaxis")):
+        out["dualY"] = True
     if layout.get("width") and layout.get("height") and len(out.get("panels", [])) <= 1:
         m = {"l": 80, "r": 80, "t": 100, "b": 80, **(layout.get("margin") or {})}
         out["aspect"] = (layout["width"] - m["l"] - m["r"]) / (layout["height"] - m["t"] - m["b"])
@@ -1018,6 +1037,8 @@ def _fs_altair(chart):
         alt_notes += [str(r[field]) for r in rows if r.get(field) is not None]
     if alt_notes:
         out["notes"] = alt_notes
+    if not inner and top.get("layer") and ((spec.get("resolve") or {}).get("scale") or {}).get("y") == "independent":
+        out["dualY"] = True
     return out
 
 def _lab_figspec(obj):

@@ -1473,8 +1473,27 @@ list, fixed in code and checked by figspec (as the missions).
       14.8 % at 195°; `startangle=90, counterclock=False` → −74.1–90°; barh without `invert_yaxis`
       puts dune at the top). figspec reads Altair's `sort=None` as the rows' order (was A–Z). Docs
       gained `channels/Text`
-- [ ] `lib/doctor/` + `doctor/` and `doctor/[id]/`: cases, fault list, mark the faults, fix in code,
-      checked by figspec
+- [x] `lib/doctor/` + `doctor/` and `doctor/[id]/`: cases, fault list, mark the faults, fix in code,
+      checked by figspec ✅ (2027-01-01)
+      Nine faults (`faults.ts`), seven with a figspec detector: truncated bar axis (the value axis'
+      domain above 0), unsorted bars, two y axes (figspec `dualY`: matplotlib `twinx`, plotly
+      `overlaying`, Altair independent y layers), a rainbow colour bar (CIELAB lightness up and down),
+      a pie, over 1,000 points above 0.5 opacity, over 8 legend entries; raw counts and a cherry-picked
+      window are caught by the numbers. Six cases (`cases.ts`), each a draft from the station: the
+      habitats on a cut, A–Z axis (garden 5.2 × dune drawn as 39 ×), captures and temperature on twin
+      axes ("birds follow the warmth", r = 0.25), captures per hour × month in jet (viridis: October
+      7 o'clock 331), "N01 is our best net" as a pie of counts (N08 61.5 per 100 h, N01 third), all
+      4,499 captures solid in 25 colours, "captures down 96 %" from a five-week window. A case page:
+      the broken code in the editor, step 1 ticks faults (found / still to find / not this chart, or
+      show the diagnosis; then what each does with a link to its module), step 2 checks every run
+      (`treat`: fixed, a fault still there, or the missions' mismatch sentence), hints, the solution
+      in every library, restart; progress in localStorage. `doctor.test.ts` plays every case in .venv
+      (each broken chart trips exactly its detectable faults, each solution is a fix in every library
+      it lists, the reference trips none), pins the detectors in plotly and Altair and every number
+      the texts claim. Fixed on the way: figspec reads plotly pies (their values come base64-encoded),
+      a plotly axis `range` as its domain, Altair's domains from Vega; gg/vega.ts reads layers with
+      independent y scales; compare pairs untitled panels in order. Played in the browser build
+      (matplotlib, plotly and Altair fixes)
 - [ ] Missions for chapters 9–10
 
 ### Phase 8 – Glossary, chapter art, sibling links, polish, a11y, deploy

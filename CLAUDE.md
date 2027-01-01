@@ -97,7 +97,7 @@ lint, test and build; on `main` it deploys `build/` to Pages.
 Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come. `perception/encoding-ranking` is the module to copy.
 
 - **Shell (from PandasLab101)**: routes `[lang=lang]/` → home, `[chapter]/`, `[chapter]/[module]/`, `builder/`,
-  `missions/` + `missions/[id]/`, `doctor/`, `glossary/` (the last two placeholders, `ui/Placeholder`, until their phase; the nav lists them from
+  `missions/` + `missions/[id]/`, `doctor/` + `doctor/[id]/`, `glossary/` (a placeholder, `ui/Placeholder`, until its phase; the nav lists them from
   one `practice` array in the layout and the home page); `dev/python/` is a dev-only bench with one panel per
   library (404 in builds); the root `/` redirects by browser language. `modules/registry.ts` discovers modules via `import.meta.glob`, so adding a module never touches routes.
   Chapters (numbered from 0) are fixed in `chapters.ts`. Shared UI strings go in `src/lib/i18n/{en,de}.ts` (same
@@ -143,6 +143,15 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   other, so a goal only lists libraries it really accepts. Missions live in one file per chapter
   (`choosing.ts`, …), listed in `index.ts`. Data with missing values: Altair draws a "null" category, the others
   don't, so drop them in the setup of a mission that accepts Altair.
+- **`src/lib/doctor/`**: the Chart Doctor. A case (`cases.ts`) is a broken chart's code, its faults from the
+  fixed list in `faults.ts`, and the fix as a mission `Goal` (solutions per library, compare options).
+  Step 1 ticks faults (`check.ts` `diagnose`); step 2 runs your code: fixed when a figure reaches the
+  reference (missions' `compare.ts`) and trips no fault detector (a figspec predicate: cut bar axis,
+  unsorted bars, `dualY`, a colour bar whose lightness goes up and down, arcs, more than 1,000 solid
+  points, more than 8 legend entries; raw counts and a cherry-picked window are left to the numbers).
+  `doctor.test.ts` requires each broken chart to trip exactly its detectable faults and each solution
+  to be a fix, and pins every detector in the other libraries. Mismatch sentences are shared with
+  missions (`missions/feedback.ts`).
 - **`src/lib/gg/`**: the grammar engine (the counterpart to PandasLab101's `frame/`). One `ChartSpec` (`spec.ts`)
   → `render.ts` (stat applied, facet panels, axes as Altair or matplotlib would draw them) → `GGChart.svelte`
   (lib/viz), and → `codegen/` (matplotlib, seaborn, plotly, Altair). A library-neutral **figspec**

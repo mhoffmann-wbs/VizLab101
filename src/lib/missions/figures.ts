@@ -9,10 +9,13 @@ import { facetValue } from './compare.ts';
 
 /** An Altair figspec with Vega's numbers. */
 export function withVega(fs: FigSpec, vf: VegaFigure): FigSpec {
+	// A band axis takes Vega's categories, a continuous one its domain (the view limits).
 	const band = (axis: FigSpec['x'], domain: VegaFigure['x']['domain']) =>
 		axis.scale === 'band' && typeof domain[0] === 'string'
 			? { ...axis, categories: domain as string[] }
-			: axis;
+			: axis.scale !== 'band' && typeof domain[0] === 'number'
+				? { ...axis, domain: domain as [number, number] }
+				: axis;
 	const panels = fs.panels.map((p, i) => {
 		const v =
 			vf.panels.find((q) => (q.value ?? '') === facetValue(p.title)) ??
