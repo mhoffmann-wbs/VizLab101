@@ -1425,7 +1425,21 @@ list, fixed in code and checked by figspec (as the missions).
       behind N08 and five 12 m nets. Overlaps on purpose with mission `eda-nets-per-hour` and
       `eda/place` (count vs. per 100 h); new here: the choice of denominator. Docs gained
       `DataFrame.rank`, `Series.plot.barh`
-- [ ] `honest/binning-choices`: bin width and start that make or hide a pattern
+- [x] `honest/binning-choices`: bin width and start that make or hide a pattern ✅ (2027-01-01)
+      `dips.ts`: the 265 whitethroats (112 Lesser 59–69 mm, 153 Common 67–78, whole mm; choosing/
+      distribution's column) in bins of 1–7 mm from each of their w starts (edges at .5, as
+      `np.arange(start, wings.max() + w, w)`). The dip = 1 − the deepest valley / the lower of the two
+      highest bins around it: 1 mm 70 % (but the tallest bars, 65 and 70 mm, are RS's rounding: 13 and
+      15 of 32 and 23); 2 mm 61/55 %; 3 mm 31–54 %; 4 mm 35/30/0/15 (from 56.5: 41, 69, 76, 72, one hump);
+      5 mm a dip only from 56.5 (19 %); from 6 mm none. Lesson: width × start with the dip drawn
+      (level line, depth, %), species coloured (hatched) on demand, and all 28 choices as clickable
+      thumbnails with their dip. Python: NumPy counts for the four starts of 4 mm, the four as
+      `hist(bins=edges)` side by side (`sharey=True`), the honest 2 mm from 58.5 in four libraries
+      (edges; `binwidth` + `binrange`; `update_traces(xbins=…)`; `alt.Bin(step=2, anchor=58.5)`, the
+      same ten bars from headless Vega). Pinned: `plt.hist` and `sns.histplot` default to 10 bins of
+      1.9 mm from 59, the counts of 2 mm from 58.5 (each holds two whole mm); Altair `bin=True` 2 mm from
+      58 on whole mm (the dip 68–70, 20 birds); seaborn stacks `hue` in data order (WHITE first);
+      TryThis `binwidth=5` → 33, 82, 98, 52. Docs gained `Series.all`
 - [ ] `honest/cherry-picked-ranges`: the window that tells the story you want
 - [ ] `honest/pies-and-3d`: a 3D pie against bars on the same numbers
 - [ ] `lib/doctor/` + `doctor/` and `doctor/[id]/`: cases, fault list, mark the faults, fix in code,
@@ -1435,6 +1449,11 @@ list, fixed in code and checked by figspec (as the missions).
 ### Phase 8 – Glossary, chapter art, sibling links, polish, a11y, deploy
 
 ## Additional examples (backlog)
+
+- `honest/binning-choices`: the whole wing column, where 25 mm bins from 45 hide the thrushes' hump
+  (1,870, 1,797, 531, 271) and from 40 show it; bins on a time axis (captures per week: the week's
+  start splits or keeps the fall of 14 October); KDE bandwidth as the same choice (`bw_adjust`); plotly's
+  own bins from plotly.js (pinned in the browser); an ECDF as the chart without bins
 
 - `honest/normalise-first`: a rate on little effort is noisy (captures per 100 net-hours per net and
   month: the reed nets in April with few hours swing widest; a funnel plot of rate against hours);

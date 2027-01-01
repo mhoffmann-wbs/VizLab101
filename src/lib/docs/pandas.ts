@@ -97,6 +97,7 @@ const apis = [
 	'Series.diff',
 	'Series.abs',
 	'Series.max',
+	'Series.all',
 	'Series.min',
 	'Series.median',
 	'Series.agg',
