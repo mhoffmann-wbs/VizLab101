@@ -11,7 +11,7 @@ and conventions). The reason for the app is in `../ProjectX/ideas.md` §2.1.
 | Topic     | Decision                                                                                                                                                                                                                                                                                                                                         |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Stack     | Same as PandasLab101: SvelteKit 3 + adapter-static, mdsvex, `#lib` alias, `src/params.ts`, `paths.ts`, prerendered, GitHub Pages base `/VizLab101`. Shell and Pyodide worker copied from **PandasLab101**, minus `sql/` and `frame/`; SVG chart primitives from **StatLab101 / MLLab101** `lib/viz/`                                             |
-| Readers   | Know Python and pandas basics (link PandasLab101 for them). Text uses "you"/"du" and never names an audience                                                                                                                                                                                                                                     |
+| Readers   | Know Python and pandas basics (no links to sibling apps). Text uses "you"/"du" and never names an audience                                                                                                                                                                                                                                     |
 | Libraries | **matplotlib, seaborn, plotly and Altair** all run in the Python panels. matplotlib/seaborn come back as PNG (as in PandasLab101). plotly comes back as figure JSON and is drawn by plotly.js. Altair comes back as a Vega-Lite spec and is drawn by vega-embed. Both JS runtimes are loaded on demand, only when a panel produces such a figure |
 | Run it    | (1) hand-built charts in `Lesson.svelte` on `lib/viz/`; (2) Python panels with the four libraries; (3) the chart builder, which turns one grammar-of-graphics spec into an SVG chart **and** into code for all four libraries                                                                                                                    |
 | Chapters  | Concepts first, then a guided EDA, then the story and honesty chapters (see below)                                                                                                                                                                                                                                                               |
@@ -1506,7 +1506,7 @@ list, fixed in code and checked by figspec (as the missions).
       reference note among yours). Every number the success texts claim is pinned in
       `missions.test.ts`; played in the browser build
 
-### Phase 8 – Glossary, chapter art, sibling links, polish, a11y, deploy
+### Phase 8 – Glossary, chapter art, polish, a11y, deploy
 
 - [x] Glossary (`src/lib/glossary/terms.ts`, route `glossary/`, page from PandasLab101 with the
       definitions through `RichText` for code spans): 76 terms of chapters 0–10 (grammar, chart types,
@@ -1519,8 +1519,7 @@ list, fixed in code and checked by figspec (as the missions).
       lightness rises, jet's turns). `ui/Placeholder` removed
 - [x] Chapter art: one Skerryholm picture per chapter in `ui/ChapterArt.svelte` (the placeholder goes)
 - [x] Module art: an `Art.svelte` for every module (62)
-- [ ] Sibling links: each module links the related module of StatLab101, PandasLab101 or MLLab101 where
-      there is one; chapters 9–10 also Tableau-DF_prep and the Data Analytics course (PracticeHub)
+- [x] ~~Sibling links~~: dropped (decided 2027-01-01): the app links no sibling app, only the official docs
 - [ ] Open questions settled: "Skerryholm" not a real observatory; German species names on first use;
       a "warm up Python" hint or not
 - [ ] README (what the app is now, not "work in progress")

@@ -40,7 +40,7 @@ scale or palette). Then the same chart comes out of real Python in the browser (
   5,000 rows, so every table stays at or below `MAX_ROWS` (5,000), checked in `data.test.ts`.
 
 Content rules (shared by all siblings): the text addresses the reader as "you"/"du" and never names a target
-audience (no "students", "bootcamp" etc.). Python and pandas basics are assumed (link PandasLab101 for them). Every
+audience (no "students", "bootcamp" etc.). Python and pandas basics are assumed. Never link to the sibling apps (only to the official docs). Every
 module ships with both `en` and `de` content. Identifiers, code and data stay English in both languages. Module text
 structure: short intuition → hand-built interactive chart → Python panel (library draws it) → `<TryThis>` tasks →
 short takeaway. Ship a module with **one** example first and put further example ideas in the "Additional examples"
