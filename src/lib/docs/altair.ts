@@ -18,6 +18,7 @@ const apis = [
 	'channels/Theta',
 	'channels/Radius',
 	'channels/Tooltip',
+	'channels/Text',
 	'core/Scale',
 	'core/BinParams',
 	'core/TitleParams',

@@ -955,7 +955,10 @@ def _fs_altair(chart):
             t = "quantitative"
         if t in ("nominal", "ordinal"):
             srt = ch.get("sort")
-            cats = sorted_by(ch, srt) if srt in ("x", "-x", "y", "-y") else [_fs_label(v) for v in srt] if isinstance(srt, list) else values(ch["field"])
+            if "sort" in ch and srt is None:  # sort=None: the order the rows bring
+                cats = list(dict.fromkeys(_fs_label(r[ch["field"]]) for r in data if r.get(ch["field"]) is not None))
+            else:
+                cats = sorted_by(ch, srt) if srt in ("x", "-x", "y", "-y") else [_fs_label(v) for v in srt] if isinstance(srt, list) else values(ch["field"])
             return {"label": title(ch), "scale": "band", "categories": cats}
         if t == "temporal":
             return {"label": title(ch), "scale": "time"}

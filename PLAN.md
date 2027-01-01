@@ -1455,7 +1455,24 @@ list, fixed in code and checked by figspec (as the missions).
       titled "down 1 %", the one-day week without `iloc[:-1]`). figspec and gg/vega.ts pass over a
       shaded span layer (a rect with x/x2 and no y) when they pick a layered Altair chart's mark. Docs
       gained `Series.tail`
-- [ ] `honest/pies-and-3d`: a 3D pie against bars on the same numbers
+- [x] `honest/pies-and-3d`: a 3D pie against bars on the same numbers ✅ (2027-01-01)
+      `pie3d.ts`: captures per habitat (garden 2,051, scrub 1,060, reed 994, dune 394; scrub 66 more
+      than reed) as a pie tilted to elevation e with a rim of d × radius, in closed form: the top faces
+      all shrink by sin e (they keep the shares), the angles as drawn open at the front and back and
+      close at the sides, the rim shows only at the front (its wall sin p − sin q wide). At 30° with a
+      rim of 0.25, turned through 360°: scrub 18.5–33.0 % of the ink, reed 17.3–31.1, garden 35.7–57.1,
+      dune 6.9–12.7; scrub's angles 13.6–34.1 %; reed looks bigger at 139 of 360 one-degree steps; the
+      lesson starts at 240° (reed 30.9 % of the ink, scrub 20.9). Lesson: answer "scrub or reed?", a
+      pie flat / 3D / steeper with a rotation slider, the same numbers as sorted bars, a table of
+      share / share of the angles / share of the ink (patterns as a second signal). Python: the counts
+      (`merge` + `value_counts`), matplotlib's pie as it comes (from 3 o'clock counterclockwise:
+      wedges 0–164.1°, 164.1–248.9°; `autopct` notes), sorted horizontal bars with the shares written
+      on in four libraries (`barh` + `invert_yaxis` + `bar_label`; `barplot` + `bar_label`;
+      `category_orders` + `text=`; Altair `sort=None` + a text layer). Pinned: the geometry's
+      invariants (flat = shares, tops keep them, the front rim 2 wide), TryThis (steeper: dune up to
+      14.8 % at 195°; `startangle=90, counterclock=False` → −74.1–90°; barh without `invert_yaxis`
+      puts dune at the top). figspec reads Altair's `sort=None` as the rows' order (was A–Z). Docs
+      gained `channels/Text`
 - [ ] `lib/doctor/` + `doctor/` and `doctor/[id]/`: cases, fault list, mark the faults, fix in code,
       checked by figspec
 - [ ] Missions for chapters 9–10
