@@ -1526,7 +1526,7 @@ list, fixed in code and checked by figspec (as the missions).
 - [x] Full check: every page in EN/DE, light/dark, `W=500`; a11y audit of all pages at zero violations
       (214 pages, both themes; at 500 px long inline code now wraps and the suspects table in
       `eda/quality-by-eye` scrolls in a focusable region; no console errors)
-- [ ] Deploy: CI green again (the last pushed run failed), push `main`, live on GitHub Pages
+- [x] Deploy: CI green again (the last pushed run failed), push `main`, live on GitHub Pages
 
 ## Additional examples (backlog)
 
