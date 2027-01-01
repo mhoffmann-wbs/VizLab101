@@ -113,7 +113,8 @@ import json, os, re, struct
 fig.canvas.draw()
 inch = lambda b: [round(v / fig.dpi, 3) for v in (b.x0, b.y0, b.x1, b.y1)]
 legend = ax.get_legend()
-name = [n for n in os.listdir(".") if n.startswith("captures.")][0]
+# the saved picture, not the dataset's captures.csv (listdir order differs between systems)
+name = [n for n in os.listdir(".") if n in ("captures.png", "captures.svg", "captures.pdf")][0]
 data = open(name, "rb").read()
 out = {"name": name, "bytes": len(data),
     "axes": inch(ax.get_window_extent()), "legend": inch(legend.get_window_extent()),
