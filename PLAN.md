@@ -1269,7 +1269,7 @@ names one, and a mission that teaches one library's feature says so and checks t
       matplotlib date numbers, `plt.plot` datetimes), pinned in `compare.test.ts`; `runCells`
       takes up to 512 MiB of output (the 4,499-point plotly and Altair figures)
 
-### Phase 7 – Chapters 9–10 + Chart Doctor
+### Phase 7 – Chapters 9–10 + Chart Doctor ✅ (2027-01-01)
 
 Chapter 9 takes one finished chart at a time and makes it say one thing; chapter 10 shows charts that are
 correct and still mislead. Overlaps with earlier modules are on purpose and linked, not repeated:
@@ -1494,7 +1494,17 @@ list, fixed in code and checked by figspec (as the missions).
       a plotly axis `range` as its domain, Altair's domains from Vega; gg/vega.ts reads layers with
       independent y scales; compare pairs untitled panels in order. Played in the browser build
       (matplotlib, plotly and Altair fixes)
-- [ ] Missions for chapters 9–10
+- [x] Missions for chapters 9–10 (`missions/story.ts`, `missions/honest.ts`): **Untangle the twelve
+      nets** (plotly; a line per net, then a panel per habitat: N01 310 in October, garden/scrub/dune
+      peak in October with 780/429/185, reed April–September peaking in August with 323), **Say it on
+      the chart** (matplotlib; captures per day with a note: 286 on 14 October, about 20× the median
+      day of 14, after east wind on the 12th and 13th), **Name your bins** (seaborn; 265 whitethroat
+      wings in 2 mm bins from 58.5, named on the axis: 52 and 44 with a dip of 17; histplot's default
+      ten bins of 1.9 mm from 59; 4 mm from 56.5 shows one hump), **Which habitat works best?**
+      (Altair; sorted bars by count, then per 100 net-hours: reed 43.4 leads garden 35.1, scrub 31.9,
+      dune 11.7). compare.ts gains the text rule `notes` (`set`: at least one note; `same`: every
+      reference note among yours). Every number the success texts claim is pinned in
+      `missions.test.ts`; played in the browser build
 
 ### Phase 8 – Glossary, chapter art, sibling links, polish, a11y, deploy
 

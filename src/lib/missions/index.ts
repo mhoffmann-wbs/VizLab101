@@ -4,10 +4,12 @@ import choosing from './choosing.ts';
 import colour from './colour.ts';
 import eda from './eda.ts';
 import grammar from './grammar.ts';
+import honest from './honest.ts';
 import interactive from './interactive.ts';
 import matplotlib from './matplotlib.ts';
 import perception from './perception.ts';
 import seaborn from './seaborn.ts';
+import story from './story.ts';
 import type { Mission } from './types.ts';
 import whyLook from './why-look.ts';
 
@@ -22,7 +24,9 @@ const all: Mission[] = [
 	...matplotlib,
 	...seaborn,
 	...interactive,
-	...eda
+	...eda,
+	...story,
+	...honest
 ];
 
 export const missions: Mission[] = chapters.flatMap((c) => all.filter((m) => m.chapter === c.id));

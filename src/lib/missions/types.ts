@@ -32,8 +32,8 @@ export interface Goal {
 	numbers?: boolean;
 	/** The legend's (and colour bar's) colours count, entry by entry. */
 	colors?: boolean;
-	/** Which texts count: the title, the axis titles, the legend's title. */
-	text?: Partial<Record<'title' | 'x' | 'y' | 'legend', TextRule>>;
+	/** Which texts count: the title, the axis titles, the legend's title, the notes on the chart. */
+	text?: Partial<Record<'title' | 'x' | 'y' | 'legend' | 'notes', TextRule>>;
 }
 
 export interface Mission {

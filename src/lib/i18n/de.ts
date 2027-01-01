@@ -108,6 +108,7 @@ export default {
 	'missions.text.x': 'Titel der x-Achse',
 	'missions.text.y': 'Titel der y-Achse',
 	'missions.text.legend': 'Titel der Legende',
+	'missions.text.notes': 'Hinweis im Diagramm',
 	'module.docs': 'Dokumentation',
 	'docs.reference': 'API-Referenz',
 	'docs.guide': 'User Guide',

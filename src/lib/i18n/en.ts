@@ -102,6 +102,7 @@ export default {
 	'missions.text.x': 'x axis title',
 	'missions.text.y': 'y axis title',
 	'missions.text.legend': 'legend title',
+	'missions.text.notes': 'note on the chart',
 	'module.docs': 'Documentation',
 	'docs.reference': 'API reference',
 	'docs.guide': 'User Guide',

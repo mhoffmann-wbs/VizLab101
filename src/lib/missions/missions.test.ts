@@ -335,4 +335,67 @@ others = t.drop("RS")
 print(len(others), (others.idxmax(axis=1) == 5).all(), (others > 0).all().all())`);
 		expect(out.trim().split('\n')).toEqual(['789 {0: 336, 5: 453}', '4 True True']);
 	});
+
+	it('story-panels-by-habitat: N01 310 in October; garden, scrub, dune peak in October (780, 429, 185); reed April–September, 323 in August; ten plotly colours for twelve nets', () => {
+		const out = runSnippet(String.raw`import pandas as pd, plotly.express as px
+c = pd.read_csv("captures.csv", parse_dates=["caught_at"])
+nets = pd.read_csv("nets.csv")
+m = c.merge(nets, on="net_id").assign(month=lambda d: d["caught_at"].dt.month).groupby(["habitat", "net_id", "month"]).size()
+top = m.idxmax()
+print(top[1], int(top[2]), m.max())
+h = m.groupby(["habitat", "month"]).sum()
+print([(k, int(h[k].idxmax()), int(h[k].max())) for k in ["garden", "scrub", "dune", "reed"]])
+print(sorted(int(x) for x in m.loc["reed"].index.get_level_values("month").unique()), len(px.colors.qualitative.Plotly), nets["net_id"].nunique())`);
+		expect(out.trim().split('\n')).toEqual([
+			'N01 10 310',
+			"[('garden', 10, 780), ('scrub', 10, 429), ('dune', 10, 185), ('reed', 8, 323)]",
+			'[4, 5, 6, 7, 8, 9] 10 12'
+		]);
+	});
+
+	it('story-fall-note: 286 on 14 October, about 20× the median day of 14; east wind on the 12th and 13th', () => {
+		const out = runSnippet(String.raw`import pandas as pd
+c = pd.read_csv("captures.csv", parse_dates=["caught_at"])
+d = c.resample("D", on="caught_at").size()
+print(d.idxmax().date(), d.max(), d.median(), round(d.max() / d.median()))
+w = pd.read_csv("weather.csv").set_index("date")
+print(w.loc[["2026-10-12", "2026-10-13"], "wind_dir"].tolist())`);
+		expect(out.trim().split('\n')).toEqual(['2026-10-14 286 14.0 20', "['E', 'E']"]);
+	});
+
+	it('honest-whitethroat-bins: 265 birds; 52 at 64.5–66.5, 44 at 72.5–74.5, a dip of 17; histplot’s default ten bins of 1.9 from 59 hold the same counts; 4 mm from 56.5 one hump', () => {
+		const out =
+			runSnippet(String.raw`import numpy as np, pandas as pd, seaborn as sns, matplotlib.pyplot as plt
+c = pd.read_csv("captures.csv")
+w = c[c["species"].isin(["WHITE", "LESWH"])]["wing_mm"]
+n2, _ = np.histogram(w, np.arange(58.5, 80, 2))
+print(len(w), n2.tolist())
+ax = sns.histplot(x=w)
+bars = ax.patches
+print(len(bars), round(bars[0].get_x(), 2), round(bars[0].get_width(), 2), [int(b.get_height()) for b in bars] == n2[:len(bars)].tolist())
+n4, _ = np.histogram(w, np.arange(56.5, 82, 4))
+print(n4.tolist())`);
+		expect(out.trim().split('\n')).toEqual([
+			'265 [5, 11, 30, 52, 17, 36, 40, 44, 28, 2]',
+			'10 59.0 1.9 True',
+			'[5, 41, 69, 76, 72, 2]'
+		]);
+	});
+
+	it('honest-habitat-effort: garden 2,051 and reed 994 by count; per 100 net-hours reed 43.4, garden 35.1, scrub 31.9, dune 11.7; reed 2,289.5 h, garden 5,841', () => {
+		const out = runSnippet(String.raw`import pandas as pd
+c = pd.read_csv("captures.csv")
+nets = pd.read_csv("nets.csv")
+e = pd.read_csv("effort.csv")
+n = c.merge(nets, on="net_id")["habitat"].value_counts()
+h = e.merge(nets, on="net_id").groupby("habitat")["net_hours"].sum()
+print(n.to_dict())
+print((100 * n / h).round(1).sort_values(ascending=False).to_dict())
+print(h["reed"], h["garden"])`);
+		expect(out.trim().split('\n')).toEqual([
+			"{'garden': 2051, 'scrub': 1060, 'reed': 994, 'dune': 394}",
+			"{'reed': 43.4, 'garden': 35.1, 'scrub': 31.9, 'dune': 11.7}",
+			'2289.5 5841.0'
+		]);
+	});
 });

@@ -23,8 +23,9 @@
 //  5. Legend: where the reference has one, yours has the same entries (any order); a legend the
 //     reference lacks is fine. A colour bar where the reference has one. Colours (entry by entry,
 //     the colour bar's to 3 units per channel) only for a goal with `colors`.
-//  6. Text (title, axis titles, legend title) only where the goal names it: 'same' is the
-//     reference's text (case and spacing aside), 'set' any text at all.
+//  6. Text (title, axis titles, legend title, notes) only where the goal names it: 'same' is the
+//     reference's text (case and spacing aside), 'set' any text at all. Notes (annotations on the
+//     chart, figspec `notes`): 'set' at least one, 'same' every note of the reference among yours.
 // Missing values: seaborn, matplotlib and plotly.js leave them out of a category axis, Vega-Lite
 // draws them as a "null" category; a mission that accepts Altair drops them in its setup.
 // The first rule that fails is the mismatch (`Mismatch`), so feedback can name it.
@@ -34,7 +35,7 @@ import type { Goal } from './types.ts';
 export type CompareOptions = Pick<Goal, 'order' | 'bins' | 'only' | 'numbers' | 'colors' | 'text'>;
 
 export type Axis = 'x' | 'y';
-export type TextKey = 'title' | 'x' | 'y' | 'legend';
+export type TextKey = 'title' | 'x' | 'y' | 'legend' | 'notes';
 
 export type Mismatch =
 	| { kind: 'panels'; expected: string[]; actual: number }
@@ -207,6 +208,7 @@ const norm = (s: string | undefined) => (s ?? '').trim().replace(/\s+/g, ' ').to
 function textOf(fs: FigSpec, which: TextKey): string | undefined {
 	if (which === 'title') return fs.title;
 	if (which === 'legend') return fs.legend?.title;
+	if (which === 'notes') return fs.notes?.join('\n');
 	return fs[which].label;
 }
 
@@ -280,6 +282,12 @@ export function compareFigspec(
 		}
 	}
 	for (const [which, rule] of Object.entries(o.text ?? {}) as [TextKey, 'same' | 'set'][]) {
+		if (which === 'notes' && rule === 'same') {
+			const mine = (actual.notes ?? []).map((n) => norm(n));
+			const missing = (expected.notes ?? []).find((n) => !mine.includes(norm(n)));
+			if (missing !== undefined) return { kind: 'text', which, expected: missing };
+			continue;
+		}
 		const a = norm(textOf(actual, which));
 		if (rule === 'set' && !a) return { kind: 'text', which, expected: null };
 		if (rule === 'same') {

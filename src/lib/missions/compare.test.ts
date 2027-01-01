@@ -273,3 +273,47 @@ describe.skipIf(!hasVenvPython())('compareFigspec on real figures', () => {
 		expect(feedback([ages, wings], [], expected)).toEqual({ kind: 'noFigure' });
 	});
 });
+
+describe('rules on small figspecs', () => {
+	const line = (pts: [number, number][]): FigSpec['panels'][number] => ({
+		marks: [{ kind: 'line', n: 1, lengths: [pts.length], points: [pts] }]
+	});
+	const fig = (panels: FigSpec['panels'], notes?: string[]): FigSpec => ({
+		library: 'matplotlib',
+		x: { label: '', scale: 'linear' },
+		y: { label: '', scale: 'linear' },
+		panels,
+		...(notes && { notes })
+	});
+	const A = line([
+		[1, 1],
+		[2, 3]
+	]);
+	const B = line([
+		[1, 30],
+		[2, 10]
+	]);
+
+	it('notes: "set" wants at least one, "same" every note of the reference (case and spacing aside)', () => {
+		expect(compareFigspec(fig([A]), fig([A], ['x']), { text: { notes: 'set' } })).toEqual({
+			kind: 'text',
+			which: 'notes',
+			expected: null
+		});
+		expect(compareFigspec(fig([A], ['mine']), fig([A]), { text: { notes: 'set' } })).toBeNull();
+		const ref = fig([A], ['14 October: 286 birds']);
+		expect(
+			compareFigspec(fig([A], ['14  october: 286 BIRDS', 'more']), ref, { text: { notes: 'same' } })
+		).toBeNull();
+		expect(compareFigspec(fig([A], ['other']), ref, { text: { notes: 'same' } })).toEqual({
+			kind: 'text',
+			which: 'notes',
+			expected: '14 October: 286 birds'
+		});
+	});
+
+	it('untitled panels (subplots) pair up in the order they are drawn', () => {
+		expect(compareFigspec(fig([A, B]), fig([A, B]))).toBeNull();
+		expect(compareFigspec(fig([B, A]), fig([A, B]))).toMatchObject({ kind: 'values' });
+	});
+});
