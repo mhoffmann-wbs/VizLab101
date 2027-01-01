@@ -1518,7 +1518,7 @@ list, fixed in code and checked by figspec (as the missions).
       → FacetGrid, a numeric hue one way in lightness) and in TS (contrast 1–21, 4.5/3; viridis'
       lightness rises, jet's turns). `ui/Placeholder` removed
 - [x] Chapter art: one Skerryholm picture per chapter in `ui/ChapterArt.svelte` (the placeholder goes)
-- [ ] Module art: an `Art.svelte` for every module (62)
+- [x] Module art: an `Art.svelte` for every module (62)
 - [ ] Sibling links: each module links the related module of StatLab101, PandasLab101 or MLLab101 where
       there is one; chapters 9–10 also Tableau-DF_prep and the Data Analytics course (PracticeHub)
 - [ ] Open questions settled: "Skerryholm" not a real observatory; German species names on first use;
