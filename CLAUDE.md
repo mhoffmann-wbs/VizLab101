@@ -101,8 +101,8 @@ Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come.
   one `practice` array in the layout and the home page); `dev/python/` is a dev-only bench with one panel per
   library (404 in builds); the root `/` redirects by browser language. `modules/registry.ts` discovers modules via `import.meta.glob`, so adding a module never touches routes.
   Chapters (numbered from 0) are fixed in `chapters.ts`. Shared UI strings go in `src/lib/i18n/{en,de}.ts` (same
-  keys, `satisfies` enforces it). `ui/ChapterArt.svelte` is a placeholder (bars + a trend line in the chapter
-  colour) until Phase 8.
+  keys, `satisfies` enforces it). `ui/ChapterArt.svelte` draws one phased story per chapter in the chapter
+  colour (vocabulary in `ui/art.css`, phases from `ui/artPhases.svelte.ts`).
 - **Modules**: `src/lib/modules/<chapter>/<slug>/` with `meta.ts` (`order`, `title`, `summary`, `docs`, `related`),
   `content.{en,de}.md`, `examples.ts` (every Python snippet as `String.raw`), `Lesson.svelte` (the hand-built chart;
   owns its state, local `{en,de}` strings), optional `Art.svelte`, and `<slug>.test.ts` (`registry.test.ts` requires
