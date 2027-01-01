@@ -21,6 +21,17 @@ export default {
 	'nav.practice': 'Üben',
 	'nav.missions': 'Missionen',
 	'nav.glossary': 'Glossar',
+	'glossary.title': 'Glossar',
+	'glossary.intro':
+		'Jeder Visualisierungsbegriff der Kapitel in wenigen Sätzen, mit den Modulen, die ihn erklären, und der Dokumentation der Bibliotheken.',
+	'glossary.search': 'Begriffe durchsuchen',
+	'glossary.index': 'Zum Buchstaben springen',
+	'glossary.explained': 'Erklärt in',
+	'glossary.docs': 'Dokumentation',
+	'glossary.see': 'Siehe auch',
+	'glossary.matches': '{n} Begriffe angezeigt',
+	'glossary.matchesOne': '1 Begriff angezeigt',
+	'glossary.none': 'Kein Begriff passt zu deiner Suche.',
 	'home.glossary':
 		'Einen Visualisierungsbegriff nachschlagen: was er bedeutet und wo er erklärt wird.',
 	'notFound.title': 'Seite nicht gefunden',
@@ -188,7 +199,6 @@ export default {
 		'Der Fall beginnt von vorn: Diagnose und Behandlung zurückgesetzt, und im Editor steht wieder das kaputte Diagramm.',
 	'doctor.accepts': 'In {libraries}',
 	'home.doctor': 'Kaputte Diagramme aus der Vogelwarte: Finde, was täuscht, und repariere es.',
-	'placeholder.soon': 'Dieser Teil ist noch im Bau. Zuerst kommen die Kapitel.',
 	'python.savedFiles': 'Gespeicherte Dateien',
 	'python.savedFile': '{name}, wie gespeichert: {size}',
 	'python.savedFileNote':

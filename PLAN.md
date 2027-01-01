@@ -1508,6 +1508,25 @@ list, fixed in code and checked by figspec (as the missions).
 
 ### Phase 8 – Glossary, chapter art, sibling links, polish, a11y, deploy
 
+- [x] Glossary (`src/lib/glossary/terms.ts`, route `glossary/`, page from PandasLab101 with the
+      definitions through `RichText` for code spans): 76 terms of chapters 0–10 (grammar, chart types,
+      perception, colour, matplotlib, seaborn, plotly/Altair, EDA, story, honest charts), each with
+      EN/DE definition, 1–3 modules, docs pages of any of the five libraries and see-also links.
+      `terms.test.ts` checks the links and pins every library claim in .venv (10 bins in `plt.hist`,
+      histplot's NumPy "auto", bw "scott", whiskers 1.5, regplot ci 95 / 1,000 boots, 10 colours in
+      tab10 and plotly, viridis the default, 6.4 × 4.8 in at 100 dpi, a trace per colour group, relplot
+      → FacetGrid, a numeric hue one way in lightness) and in TS (contrast 1–21, 4.5/3; viridis'
+      lightness rises, jet's turns). `ui/Placeholder` removed
+- [ ] Chapter art: one Skerryholm picture per chapter in `ui/ChapterArt.svelte` (the placeholder goes)
+- [ ] Module art: an `Art.svelte` for every module (62)
+- [ ] Sibling links: each module links the related module of StatLab101, PandasLab101 or MLLab101 where
+      there is one; chapters 9–10 also Tableau-DF_prep and the Data Analytics course (PracticeHub)
+- [ ] Open questions settled: "Skerryholm" not a real observatory; German species names on first use;
+      a "warm up Python" hint or not
+- [ ] README (what the app is now, not "work in progress")
+- [ ] Full check: every page in EN/DE, light/dark, `W=500`; a11y audit of all pages at zero violations
+- [ ] Deploy: CI green again (the last pushed run failed), push `main`, live on GitHub Pages
+
 ## Additional examples (backlog)
 
 - `honest/binning-choices`: the whole wing column, where 25 mm bins from 45 hide the thrushes' hump

@@ -97,7 +97,7 @@ lint, test and build; on `main` it deploys `build/` to Pages.
 Parts marked _(planned)_ don't exist yet; PLAN.md says in which phase they come. `perception/encoding-ranking` is the module to copy.
 
 - **Shell (from PandasLab101)**: routes `[lang=lang]/` → home, `[chapter]/`, `[chapter]/[module]/`, `builder/`,
-  `missions/` + `missions/[id]/`, `doctor/` + `doctor/[id]/`, `glossary/` (a placeholder, `ui/Placeholder`, until its phase; the nav lists them from
+  `missions/` + `missions/[id]/`, `doctor/` + `doctor/[id]/`, `glossary/` (terms in `lib/glossary/terms.ts`, claims pinned in `terms.test.ts`; the nav lists them from
   one `practice` array in the layout and the home page); `dev/python/` is a dev-only bench with one panel per
   library (404 in builds); the root `/` redirects by browser language. `modules/registry.ts` discovers modules via `import.meta.glob`, so adding a module never touches routes.
   Chapters (numbered from 0) are fixed in `chapters.ts`. Shared UI strings go in `src/lib/i18n/{en,de}.ts` (same
