@@ -898,9 +898,14 @@ def _fs_altair(chart):
     # spec, with the column as if encoded.
     inner = spec.get("spec") if isinstance(spec.get("facet"), dict) else None
     facet = spec["facet"].get("column", spec["facet"]) if inner else None
-    # A layered chart (e.g. grey lines + the highlighted one): its first layer's mark and encoding.
+    # A layered chart (e.g. grey lines + the highlighted one): its first layer's mark and encoding,
+    # passing over a shaded span (a rect on x and x2 with no y: axvspan's counterpart).
     top = inner or spec
-    first = top["layer"][0] if top.get("layer") else top
+    def span(u):
+        m = u.get("mark")
+        return (m.get("type") if isinstance(m, dict) else m) == "rect" and "y" not in u.get("encoding", {})
+    layers = top.get("layer") or []
+    first = next((u for u in layers if not span(u)), layers[0]) if layers else top
     mark = first.get("mark")
     mark = mark.get("type") if isinstance(mark, dict) else mark
     enc = first.get("encoding", {})

@@ -62,9 +62,12 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	type Layered = Unit & { layer?: Unit[] };
 	const op = vl as unknown as { facet?: Enc & { column?: Enc; row?: Enc }; spec?: Layered };
 	const facet = op.facet && op.spec ? (op.facet.column ?? op.facet.row ?? op.facet) : undefined;
-	// A layered chart (grey lines + the highlighted one): its first layer's mark and encoding.
+	// A layered chart (grey lines + the highlighted one): its first layer's mark and encoding, passing
+	// over a shaded span (a rect on x and x2 with no y: axvspan's counterpart).
 	const top = facet ? op.spec! : (vl as unknown as Layered);
-	const spec = top.layer?.[0] ?? top;
+	const span = (u: Unit) =>
+		(typeof u.mark === 'string' ? u.mark : u.mark.type) === 'rect' && !u.encoding.y;
+	const spec = top.layer?.find((u) => !span(u)) ?? top.layer?.[0] ?? top;
 	const mark = typeof spec.mark === 'string' ? spec.mark : spec.mark.type;
 	const enc = spec.encoding;
 	const xEnc = enc.x ?? {};

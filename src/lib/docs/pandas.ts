@@ -127,7 +127,8 @@ const apis = [
 	'DataFrame.to_string',
 	'Series.iloc',
 	'Series.unstack',
-	'Series.last_valid_index'
+	'Series.last_valid_index',
+	'Series.tail'
 ] as const;
 
 const guides = {

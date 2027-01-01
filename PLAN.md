@@ -1440,7 +1440,21 @@ list, fixed in code and checked by figspec (as the missions).
       1.9 mm from 59, the counts of 2 mm from 58.5 (each holds two whole mm); Altair `bin=True` 2 mm from
       58 on whole mm (the dip 68–70, 20 birds); seaborn stacks `hue` in data order (WHITE first);
       TryThis `binwidth=5` → 33, 82, 98, 52. Docs gained `Series.all`
-- [ ] `honest/cherry-picked-ranges`: the window that tells the story you want
+- [x] `honest/cherry-picked-ranges`: the window that tells the story you want ✅ (2027-01-01)
+      `weeks.ts`: captures per week in 7-day blocks from 15 March, as `resample("7D", on="caught_at")`
+      cuts them: 36 blocks, the last one day (15 November, 2 birds). Five headlines, each the last week
+      against the first: boom 5 Jul → 11 Oct (11 → 655, +5,855 %), collapse 11 Oct → 8 Nov (655 → 25,
+      −96 %), no change 17 May → 25 Oct (125 → 124, −1 %), the whole season 15 Mar → 8 Nov (+32 %), the
+      last week 8 → 15 Nov (25 → 2, −92 %: one day against seven). Lesson: a headline per preset or two
+      sliders, the chart as only the window (matplotlib's limits) or the whole season with the window
+      shaded, a readout with what lies outside (the peak 655, the lull 9 on 28 Jun). Python: the five
+      changes, the headline's chart (the window only; y from −6.5 to 686.5), the honest chart in four
+      libraries (35 full weeks, `axvspan` / `add_vrect` / an Altair `mark_rect` layer, finding + reason
+      in the title). Pinned: the spans' dates in matplotlib/seaborn and plotly (`layer="below"`,
+      `y domain`), Altair's line from headless Vega, TryThis (spring −94 %, the window 17 May–25 Oct
+      titled "down 1 %", the one-day week without `iloc[:-1]`). figspec and gg/vega.ts pass over a
+      shaded span layer (a rect with x/x2 and no y) when they pick a layered Altair chart's mark. Docs
+      gained `Series.tail`
 - [ ] `honest/pies-and-3d`: a 3D pie against bars on the same numbers
 - [ ] `lib/doctor/` + `doctor/` and `doctor/[id]/`: cases, fault list, mark the faults, fix in code,
       checked by figspec
