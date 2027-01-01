@@ -11,7 +11,7 @@ and conventions). The reason for the app is in `../ProjectX/ideas.md` §2.1.
 | Topic     | Decision                                                                                                                                                                                                                                                                                                                                         |
 | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Stack     | Same as PandasLab101: SvelteKit 3 + adapter-static, mdsvex, `#lib` alias, `src/params.ts`, `paths.ts`, prerendered, GitHub Pages base `/VizLab101`. Shell and Pyodide worker copied from **PandasLab101**, minus `sql/` and `frame/`; SVG chart primitives from **StatLab101 / MLLab101** `lib/viz/`                                             |
-| Readers   | Know Python and pandas basics (no links to sibling apps). Text uses "you"/"du" and never names an audience                                                                                                                                                                                                                                     |
+| Readers   | Know Python and pandas basics (no links to sibling apps). Text uses "you"/"du" and never names an audience                                                                                                                                                                                                                                       |
 | Libraries | **matplotlib, seaborn, plotly and Altair** all run in the Python panels. matplotlib/seaborn come back as PNG (as in PandasLab101). plotly comes back as figure JSON and is drawn by plotly.js. Altair comes back as a Vega-Lite spec and is drawn by vega-embed. Both JS runtimes are loaded on demand, only when a panel produces such a figure |
 | Run it    | (1) hand-built charts in `Lesson.svelte` on `lib/viz/`; (2) Python panels with the four libraries; (3) the chart builder, which turns one grammar-of-graphics spec into an SVG chart **and** into code for all four libraries                                                                                                                    |
 | Chapters  | Concepts first, then a guided EDA, then the story and honesty chapters (see below)                                                                                                                                                                                                                                                               |
@@ -1522,8 +1522,10 @@ list, fixed in code and checked by figspec (as the missions).
 - [x] ~~Sibling links~~: dropped (decided 2027-01-01): the app links no sibling app, only the official docs
 - [ ] Open questions settled: "Skerryholm" not a real observatory; German species names on first use;
       a "warm up Python" hint or not
-- [ ] README (what the app is now, not "work in progress")
-- [ ] Full check: every page in EN/DE, light/dark, `W=500`; a11y audit of all pages at zero violations
+- [x] README (what the app is now, not "work in progress")
+- [x] Full check: every page in EN/DE, light/dark, `W=500`; a11y audit of all pages at zero violations
+      (214 pages, both themes; at 500 px long inline code now wraps and the suspects table in
+      `eda/quality-by-eye` scrolls in a focusable region; no console errors)
 - [ ] Deploy: CI green again (the last pushed run failed), push `main`, live on GitHub Pages
 
 ## Additional examples (backlog)

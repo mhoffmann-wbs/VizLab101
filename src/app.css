@@ -148,6 +148,8 @@ code {
 	background: color-mix(in srgb, var(--accent) 11%, var(--surface-2));
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent);
 	box-decoration-break: clone;
+	/* A long call (a chain of methods) may break anywhere rather than widen the page on a phone. */
+	overflow-wrap: anywhere;
 	-webkit-box-decoration-break: clone;
 }
 

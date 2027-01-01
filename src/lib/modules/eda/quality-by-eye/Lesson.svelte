@@ -83,6 +83,7 @@
 				'fixed wing',
 				'fixed mass'
 			],
+			pairsTable: 'The impossible captures',
 			kinds: { slip: 'decimal slip', swap: 'swapped' },
 			legendDots: 'birds',
 			legendSuspect: 'impossible mass',
@@ -133,6 +134,7 @@
 				'Flügel korr.',
 				'Masse korr.'
 			],
+			pairsTable: 'Die unmöglichen Fänge',
 			kinds: { slip: 'Kommafehler', swap: 'vertauscht' },
 			legendDots: 'Vögel',
 			legendSuspect: 'unmögliche Masse',
@@ -426,27 +428,31 @@
 			</p>
 		</div>
 
-		<table>
-			<thead>
-				<tr>
-					{#each s.pairsCols as c (c)}<th scope="col">{c}</th>{/each}
-				</tr>
-			</thead>
-			<tbody>
-				{#each SUSPECTS as b (b.id)}
+		<!-- scrolls sideways on a narrow screen; focusable so the keyboard can scroll it -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div class="table-wrap" role="region" aria-label={s.pairsTable} tabindex="0">
+			<table>
+				<thead>
 					<tr>
-						<td>{b.id}</td>
-						<th scope="row">{NAMES[b.species]}</th>
-						<td>{num(b.wing_mm)}</td>
-						<td>{num(b.mass_g)}</td>
-						<td>{num(b.ratio, 2)}</td>
-						<td>{s.kinds[b.kind]}</td>
-						<td>{num(b.wingFixed)}</td>
-						<td>{num(b.massFixed)}</td>
+						{#each s.pairsCols as c (c)}<th scope="col">{c}</th>{/each}
 					</tr>
-				{/each}
-			</tbody>
-		</table>
+				</thead>
+				<tbody>
+					{#each SUSPECTS as b (b.id)}
+						<tr>
+							<td>{b.id}</td>
+							<th scope="row">{NAMES[b.species]}</th>
+							<td>{num(b.wing_mm)}</td>
+							<td>{num(b.mass_g)}</td>
+							<td>{num(b.ratio, 2)}</td>
+							<td>{s.kinds[b.kind]}</td>
+							<td>{num(b.wingFixed)}</td>
+							<td>{num(b.massFixed)}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
 	</div>
 {/if}
 
@@ -545,6 +551,9 @@
 	.lesson .note {
 		font-size: 0.8rem;
 		margin: 0.25rem 0 0;
+	}
+	.table-wrap {
+		overflow-x: auto;
 	}
 	table {
 		border-collapse: collapse;

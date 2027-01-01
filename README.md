@@ -8,18 +8,24 @@ with nothing to install. Every page links the official documentation.
 All examples use one dataset: **Skerryholm Bird Observatory**, a ringing station on a fictional North Sea island,
 with birds caught per net, their measurements, migration dates, weather and rings found far away.
 
-> Work in progress: the app shell, the Python panels for all four libraries and the docs links are in place; the
-> dataset and the chapters come next (see `PLAN.md`).
+## What's inside
 
-## What's planned
-
-- **11 chapters**: why look, choosing a chart, perception & encodings, colour & accessibility, grammar of graphics,
-  matplotlib anatomy, seaborn, interactive charts, a guided EDA, from chart to story, and honest charts.
+- **11 chapters, 62 modules**: why look, choosing a chart, perception & encodings, colour & accessibility, grammar
+  of graphics, matplotlib anatomy, seaborn, interactive charts, a guided EDA on the station's data, from chart to
+  story, and honest charts.
+- **Hand-built charts**: each module starts with an interactive SVG chart you change yourself. Its numbers (bins,
+  quartiles, density curves, ticks, palettes) are computed the way the libraries compute them, and tests check
+  them against real matplotlib, seaborn and Vega-Lite.
 - **Python panels**: editable cells that run pandas, matplotlib, seaborn, plotly and Altair in a Web Worker.
-  matplotlib and seaborn come back as images; plotly and Altair charts stay interactive.
-- **Chart builder**: drag columns onto x, y, colour and facets, and get the chart plus its code in four libraries.
-- **Chart Doctor, missions and a glossary**: broken charts to diagnose and fix, small tasks checked by what your
-  chart shows (not its pixels), and every term in a few sentences.
+  matplotlib and seaborn come back as images; plotly and Altair charts stay interactive. The dataset's CSV files are
+  in the working directory, so `pd.read_csv("captures.csv")` works there and on a local install.
+- **Chart builder**: put columns on x, y, colour and facets, and get the chart plus its code in all four libraries,
+  with a scratchpad to run it.
+- **Missions**: 23 small jobs at the observatory. Your chart is checked by what it shows (marks, scales, numbers,
+  legend), not by its pixels, and 20 of them accept any of the four libraries.
+- **Chart Doctor**: six broken charts from the station's drafts. Name what misleads, then fix it in code.
+- **Glossary**: 76 visualisation terms in a few sentences each, with the modules that explain them and their
+  documentation pages.
 
 ## Development
 
