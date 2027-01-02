@@ -1564,7 +1564,7 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 - [ ] `choosing/change-over-time`: captures per 100 net-hours per day (with the effort table, gaps where
       every net was closed); weekly sums as bars next to the 7-day line (where the week boundaries
       fall); Altair's `transform_window` for the rolling mean
-- [ ] `interactive/hover-and-tooltips`: `hovermode="x unified"` on the captures per day by strategy;
+- [x] `interactive/hover-and-tooltips`: `hovermode="x unified"` on the captures per day by strategy;
       dates in a hovertemplate (`%{customdata[1]|%d %b %H:%M}`) and in Altair
       (`alt.Tooltip("caught_at:T", format=…)`, with its time-zone question)
 

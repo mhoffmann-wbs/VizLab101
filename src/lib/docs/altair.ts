@@ -65,6 +65,7 @@ const guides = {
 		covers: ['then', 'otherwise']
 	},
 	'interactions/bindings_widgets': { title: 'Bindings & Widgets', covers: ['interactive'] },
+	times_and_dates: { title: 'Times & Dates' },
 	saving_charts: { title: 'Saving Altair Charts', covers: ['save'] }
 } as const;
 

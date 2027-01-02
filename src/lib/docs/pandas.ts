@@ -88,6 +88,8 @@ const apis = [
 	'Series.nlargest',
 	'DataFrame.asfreq',
 	'Series.dt.normalize',
+	'Series.dt.floor',
+	'Series.dt.strftime',
 	'api.types.is_datetime64_any_dtype',
 	'api.types.is_numeric_dtype',
 	'Series.nunique',
