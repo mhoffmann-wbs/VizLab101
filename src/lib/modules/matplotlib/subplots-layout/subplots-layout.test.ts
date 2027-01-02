@@ -25,6 +25,7 @@ import {
 	type Grid,
 	type Panel
 } from './layout.ts';
+import { DAYS, PER_DAY, RATIOS, STATES, WIND, key, sizeIn } from './ratios.ts';
 
 const slack = (g: Gap) => Math.round((g.space - g.need) * 100) / 100;
 const gap = (grid: Grid, engine: 'none' | 'constrained', width: number, kind: Gap['kind']) =>
@@ -132,7 +133,16 @@ describe('the layout, as the lesson draws it', () => {
 describe('the code', () => {
 	it('meta.docs covers every call in the snippets and the TryThis edits', () => {
 		const documented = new Set(meta.docs.flatMap(docMembers));
-		const codes = [examples.none, examples.constrained, examples.grid, tryAdjust, tryRatios];
+		const codes = [
+			examples.none,
+			examples.constrained,
+			examples.grid,
+			tryAdjust,
+			tryRatios,
+			examples.ratios,
+			examples.gridspec,
+			...Object.values(tryPanels)
+		];
 		const missing = new Set(codes.flatMap(usedMembers).filter((m) => !documented.has(m)));
 		expect([...missing]).toEqual([]);
 	});
@@ -290,5 +300,192 @@ describe.skipIf(!hasVenvPython())('matplotlib in .venv', () => {
 		const w = (k: string) => p[k][1] - p[k][0];
 		expect(Math.abs(w('season') / w('wings') - 2)).toBeLessThan(0.1);
 		expect(p.season).toEqual([0.086, 0.638, 0.579, 0.956]);
+	});
+});
+
+// ---------------------------------------------------------------- the second example
+
+/** The TryThis edits of the two-panel figure. */
+const tryPanels = {
+	even: examples.ratios.replace('[3, 1]', '[1, 1]'),
+	own: examples.ratios.replace('sharex=True', 'sharex=False'),
+	tight: examples.ratios.replace('layout="constrained"', 'layout="tight"'),
+	tightBoth: examples.ratios
+		.replace('layout="constrained"', 'layout="tight"')
+		.replace('ax=bottom', 'ax=[top, bottom]'),
+	aspect: examples.ratios.replace('label="temperature (°C)"', 'label="temperature (°C)", aspect=8')
+};
+const WARNING =
+	'This figure includes Axes that are not compatible with tight_layout, so results might be incorrect.';
+
+/** What the two-panel snippets print per Axes: name → [x0, x1, y0, y1, tick labels]. */
+const panels = (out: string) =>
+	Object.fromEntries(
+		out
+			.trim()
+			.split('\n')
+			.filter((l) => /^(top|bottom)\s+x /.test(l))
+			.map((l) => {
+				const m = l.match(
+					/^(\w+)\s+x ([\d.]+) to ([\d.]+), y ([\d.]+) to ([\d.]+), (\d+) x tick labels$/
+				)!;
+				return [m[1], m.slice(2).map(Number)];
+			})
+	);
+const lastLine = (out: string) => out.trim().split('\n').at(-1);
+
+/** The snippet's warnings, as the Python panel would show them. */
+const withWarnings = (code: string) => String.raw`import warnings
+warnings.simplefilter("always")
+_seen = []
+warnings.showwarning = lambda m, c, *a, **k: _seen.append(str(m))
+${code.replace('plt.show()', '')}
+print("WARNINGS", _seen)`;
+
+describe('the two panels, as the lesson draws them', () => {
+	it('the data: 246 days, 4,499 captures, at most 286 a day, wind up to 20 kn', () => {
+		expect(DAYS).toBe(246);
+		expect(PER_DAY).toHaveLength(246);
+		expect(PER_DAY.reduce((a, b) => a + b, 0)).toBe(4499);
+		expect(Math.max(...PER_DAY)).toBe(286);
+		expect(Math.max(...WIND)).toBe(20);
+		expect(WIND.every((k) => k > 0)).toBe(true);
+	});
+
+	it('the Axes keep the height ratio in every state (the text costs no height in it)', () => {
+		for (const r of RATIOS)
+			for (const shared of [true, false])
+				for (const bar of [true, false]) {
+					const st = STATES[key(r, shared, bar)];
+					expect(sizeIn(st.top).h / sizeIn(st.bottom).h, key(r, shared, bar)).toBeCloseTo(r, 1);
+					expect(st.top[0]).toBe(st.bottom[0]);
+					expect(st.top[2]).toBe(st.bottom[2]);
+				}
+	});
+
+	it('the numbers in the text', () => {
+		const at = (r: number, shared: boolean, bar: boolean) => STATES[key(r, shared, bar)];
+		const fix = (v: number, d: number) => v.toFixed(d);
+		// 3 : 1, shared, with a colour bar: 3.77 and 1.26 in, 3 : 1
+		const def = at(3, true, true);
+		expect([fix(sizeIn(def.top).h, 2), fix(sizeIn(def.bottom).h, 2)]).toEqual(['3.77', '1.26']);
+		expect(fix(sizeIn(def.top).h / sizeIn(def.bottom).h, 1)).toBe('3.0');
+		// sharex gives the upper Axes 3.65 in → 3.77 in
+		expect(fix(sizeIn(at(3, false, true).top).h, 2)).toBe('3.65');
+		// the colour bar takes width from both panels: 6.49 in with, 7.36 in without
+		expect([
+			fix(sizeIn(def.top).w, 2),
+			fix(sizeIn(def.bottom).w, 2),
+			fix(sizeIn(at(3, true, false).top).w, 2)
+		]).toEqual(['6.49', '6.49', '7.36']);
+		// a colour bar a twentieth as wide as long: 9.0, 4.5, 3.6 pt at 1 : 1, 3 : 1, 4 : 1
+		const barPt = (r: number) => fix((sizeIn(at(r, true, true).bar!).h * 72) / 20, 1);
+		expect([barPt(1), barPt(3), barPt(4)]).toEqual(['9.0', '4.5', '3.6']);
+		// the TryThis numbers
+		expect(at(1, true, true).top[1]).toBe(0.5371);
+		expect(fix(sizeIn(at(1, true, true).top).h / 6, 3)).toBe('0.419');
+		expect(at(3, false, true).top[1]).toBe(0.3468);
+		expect(fix(sizeIn(at(3, false, true).bottom).h / 6, 3)).toBe('0.203');
+		expect(fix(sizeIn(def.bottom).h / 6, 3)).toBe('0.209');
+		expect(fix(sizeIn(def.top).h / 6, 3)).toBe('0.628');
+	});
+});
+
+describe.skipIf(!hasVenvPython())('the two panels in .venv', () => {
+	it('all 16 states of the lesson: each Axes where ratios.ts has it, the colour bar a twentieth as wide', () => {
+		// One Python process per state: in one process, the figures after the first come out up to
+		// 0.001 different at the colour bar's side, so the table is the fresh-process value, which is
+		// also what the Python panel gives.
+		const got: Record<
+			string,
+			{ top: number[]; bottom: number[]; bar?: number[]; ticks: number[] }
+		> = {};
+		for (const r of RATIOS)
+			for (const shared of [true, false])
+				for (const bar of [true, false]) {
+					let code = examples.ratios
+						.replace('[3, 1]', `[${r}, 1]`)
+						.replace('sharex=True', `sharex=${shared ? 'True' : 'False'}`)
+						.replace('plt.show()', '');
+					if (!bar) code = code.replace(/fig\.colorbar.*\n/, '');
+					code += String.raw`
+import json
+ext = lambda a: [float(v) for v in a.get_position().extents]
+shown = lambda a: sum(t.get_visible() and t.get_text() != "" for t in a.get_xticklabels())
+d = {"top": ext(top), "bottom": ext(bottom), "ticks": [shown(top), shown(bottom)]}
+if len(fig.axes) == 3:
+    d["bar"] = ext(fig.axes[2])
+print("JSON", json.dumps(d))`;
+					got[key(r, shared, bar)] = JSON.parse(lastLine(runSnippet(code))!.slice(5));
+				}
+		expect(Object.keys(got).sort()).toEqual(Object.keys(STATES).sort());
+		for (const [id, want] of Object.entries(STATES)) {
+			const g = got[id];
+			for (const part of ['top', 'bottom', 'bar'] as const) {
+				expect(g[part] === undefined, `${id} ${part}`).toBe(want[part] === undefined);
+				want[part]?.forEach((v, i) =>
+					expect(Math.abs(g[part]![i] - v), `${id} ${part}[${i}]`).toBeLessThan(6e-5)
+				);
+			}
+			// sharex hides the upper panel's 8 tick labels; without it both show them
+			expect(g.ticks, id).toEqual(id.includes('-shared-') ? [0, 8] : [8, 8]);
+			if (g.bar) {
+				const w = (g.bar[2] - g.bar[0]) * 8;
+				const h = (g.bar[3] - g.bar[1]) * 6;
+				expect(w / h, id).toBeCloseTo(0.05, 2);
+				expect(g.bar[1]).toBeCloseTo(g.bottom[1], 6);
+				expect(g.bar[3]).toBeCloseTo(g.bottom[3], 6);
+			}
+		}
+	}, 120_000);
+
+	it('the snippet: positions, 3 : 1, one x tick row; the same from a GridSpec', () => {
+		const out = runSnippet(examples.ratios);
+		const p = panels(out);
+		expect(p.top).toEqual([0.075, 0.886, 0.328, 0.956, 0]);
+		expect(p.bottom).toEqual([0.075, 0.886, 0.09, 0.3, 8]);
+		expect(runFigures(examples.ratios).figures).toHaveLength(1);
+		// the GridSpec figure prints the same lines
+		expect(runSnippet(examples.gridspec)).toBe(out);
+		// the figure-wide x label, the shared axis, the colour bar's label and its Axes
+		const check = runSnippet(
+			examples.ratios.replace(
+				'plt.show()',
+				'print(fig._supxlabel.get_text(), top.get_shared_x_axes().joined(top, bottom), fig.axes[2].get_ylabel(), len(fig.axes))'
+			)
+		);
+		expect(lastLine(check)).toBe('date, 2026 True temperature (°C) 3');
+	});
+
+	it('TryThis: [1, 1] gives two panels of 0.419, the upper one from 0.537', () => {
+		const p = panels(runSnippet(tryPanels.even));
+		expect(p.top.slice(2, 4)).toEqual([0.537, 0.956]);
+		expect(p.bottom.slice(2, 4)).toEqual([0.09, 0.509]);
+	});
+
+	it('TryThis: sharex=False brings the upper tick labels back and shrinks the upper Axes', () => {
+		const p = panels(runSnippet(tryPanels.own));
+		expect(p.top[4]).toBe(8);
+		expect(p.top.slice(2, 4)).toEqual([0.347, 0.956]);
+		expect(p.bottom.slice(2, 4)).toEqual([0.09, 0.293]);
+	});
+
+	it('TryThis: layout="tight" misaligns the panels; a colour bar on both warns', () => {
+		const tight = runSnippet(withWarnings(tryPanels.tight));
+		expect([panels(tight).top[1], panels(tight).bottom[1]]).toEqual([0.981, 0.803]);
+		expect(lastLine(tight)).toBe('WARNINGS []');
+		const both = runSnippet(withWarnings(tryPanels.tightBoth));
+		expect([panels(both).top[1], panels(both).bottom[1]]).toEqual([0.981, 0.981]);
+		expect(lastLine(both)).toBe(`WARNINGS ['${WARNING}']`);
+		// constrained layout doesn't warn about the same colour bar
+		const constrained = runSnippet(
+			withWarnings(examples.ratios.replace('ax=bottom', 'ax=[top, bottom]'))
+		);
+		expect(lastLine(constrained)).toBe('WARNINGS []');
+	});
+
+	it('TryThis: aspect=8 makes the colour bar wider, the panels end at 0.874', () => {
+		const p = panels(runSnippet(tryPanels.aspect));
+		expect([p.top[1], p.bottom[1]]).toEqual([0.874, 0.874]);
 	});
 });

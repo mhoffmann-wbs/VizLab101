@@ -38,8 +38,56 @@ const mosaic = (layout: string) => String.raw`fig, axd = plt.subplot_mosaic(
     figsize=(8, 6),${layout}
 )`;
 
+// The second example: two panels of different heights on one figure (the season's captures per day
+// over the daily wind), with a shared x axis, one figure-wide x label and a colour bar on the lower panel.
+const seasonData = String.raw`import pandas as pd
+import matplotlib.pyplot as plt
+
+captures = pd.read_csv("captures.csv", parse_dates=["caught_at"])
+weather = pd.read_csv("weather.csv", parse_dates=["date"])
+weather = weather[weather["date"].between("2026-03-15", "2026-11-15")]
+per_day = (captures.groupby(captures["caught_at"].dt.normalize()).size()
+           .reindex(weather["date"], fill_value=0))`;
+
+const seasonDraw = String.raw`top.bar(per_day.index, per_day.values, width=1)
+top.set(title="Captures per day", ylabel="captures")
+dots = bottom.scatter(weather["date"], weather["wind_kn"], c=weather["temp_c"], s=12)
+bottom.set(ylabel="wind (kn)")
+fig.colorbar(dots, ax=bottom, label="temperature (°C)")
+fig.supxlabel("date, 2026")`;
+
+const seasonReport = String.raw`fig.draw_without_rendering()  # lay the figure out, as drawing it would
+for name, ax in [("top", top), ("bottom", bottom)]:
+    x0, y0, x1, y1 = ax.get_position().extents
+    shown = sum(t.get_visible() and t.get_text() != "" for t in ax.get_xticklabels())
+    print(f"{name:6} x {x0:.3f} to {x1:.3f}, y {y0:.3f} to {y1:.3f}, {shown} x tick labels")
+plt.show()`;
+
 export default {
 	preamble,
+
+	/** plt.subplots with height_ratios and sharex; constrained layout makes room for the colour bar. */
+	ratios: String.raw`${seasonData}
+
+fig, (top, bottom) = plt.subplots(
+    2, 1, figsize=(8, 6), sharex=True,
+    height_ratios=[3, 1], layout="constrained",
+)
+${seasonDraw}
+
+${seasonReport}`,
+
+	/** The same figure from a GridSpec: what plt.subplots(height_ratios=…) does for you. */
+	gridspec: String.raw`${seasonData}
+
+fig = plt.figure(figsize=(8, 6), layout="constrained")
+gs = fig.add_gridspec(2, 1, height_ratios=[3, 1])
+top = fig.add_subplot(gs[0])
+bottom = fig.add_subplot(gs[1], sharex=top)
+top.tick_params(labelbottom=False)  # what plt.subplots(sharex=True) does for you
+${seasonDraw}
+
+${seasonReport}`,
 
 	/** No layout engine: the grid at matplotlib's default fractions. */
 	none: String.raw`${preamble}
