@@ -9,7 +9,10 @@ import { vegaFigure } from '#lib/gg/vega.ts';
 import type { FigSpec } from '#lib/python/figspec.ts';
 import { hasVenvPython, runFigures, runSnippet } from '#lib/python/testing.ts';
 import { column } from '#lib/data/index.ts';
+import * as vega from 'vega';
+import { compile } from 'vega-lite';
 import examples from './examples.ts';
+import { ANCHORS, ANY7, ANY7_TOP, busiest, weeks } from './weeks.ts';
 import {
 	DAYS,
 	KINDS,
@@ -230,5 +233,194 @@ describe.skipIf(!hasVenvPython())('the panels, run in .venv', () => {
 		const line = v.panels[0].marks.find((m) => m.kind === 'line')!;
 		// Vega's numbers come back from pixel positions: round them
 		expect(line.points![0].map((p) => Math.round(p[1]))).toEqual(TOTAL.filter((v) => v > 0));
+	});
+});
+
+// ---- second example: weeks or any seven days, and a rate with gaps --------------------------------
+
+const FALL = dayOf('2026-10-14').i;
+
+describe('weeks (model)', () => {
+	it('15 March 2026 is a Sunday; every anchor gives 36 weeks that cover the season once', () => {
+		expect(new Date('2026-03-15T00:00:00Z').getUTCDay()).toBe(0);
+		for (const a of ANCHORS) {
+			const ws = weeks(a);
+			expect(ws).toHaveLength(36);
+			expect(ws.reduce((t, w) => t + w.sum, 0)).toBe(4499);
+			expect(ws.reduce((t, w) => t + w.last - w.first + 1, 0)).toBe(246);
+		}
+	});
+
+	it('"W" (Sunday): 12–18 October is the busiest week with 647, two thirds of it the fall and the day after', () => {
+		const ws = weeks('SUN');
+		const top = busiest(ws);
+		expect([DAYS[top.first].date, DAYS[top.last].date, top.sum]).toEqual([
+			'2026-10-12',
+			'2026-10-18',
+			647
+		]);
+		expect(TOTAL[FALL] + TOTAL[FALL + 1]).toBe(443);
+		expect((443 / 647) * 3).toBeCloseTo(2, 0);
+		// the first bar: one day, one bird
+		expect([ws[0].last - ws[0].first + 1, ws[0].sum]).toEqual([1, 1]);
+		expect(ws.at(-1)!.last - ws.at(-1)!.first + 1).toBe(7);
+	});
+
+	it('"W-WED": 8–14 October, 550, and 15 October starts the next week', () => {
+		const ws = weeks('WED');
+		const top = busiest(ws);
+		expect([DAYS[top.first].date, top.last, top.sum]).toEqual(['2026-10-08', FALL, 550]);
+		expect(ws.some((w) => w.first === FALL + 1)).toBe(true);
+	});
+
+	it('the busiest week ranges from 550 to 681 across the seven anchors; "W-FRI" gives 10–16 October, 681', () => {
+		const tops = ANCHORS.map((a) => busiest(weeks(a)).sum);
+		expect([Math.min(...tops), Math.max(...tops)]).toEqual([550, 681]);
+		const fri = busiest(weeks('FRI'));
+		expect([DAYS[fri.first].date, DAYS[fri.last].date, fri.sum]).toEqual([
+			'2026-10-10',
+			'2026-10-16',
+			681
+		]);
+	});
+
+	it('"W-SAT" leaves a last bar of 1 day', () => {
+		const last = weeks('SAT').at(-1)!;
+		expect(last.last - last.first + 1).toBe(1);
+	});
+
+	it('any 7 days: at most 681, centred on 13 October; never below the busiest week of any anchor', () => {
+		expect(ANY7_TOP).toEqual({ i: dayOf('2026-10-13').i, sum: 681 });
+		for (const a of ANCHORS) expect(busiest(weeks(a)).sum).toBeLessThanOrEqual(681);
+		expect(ANY7.filter((v) => v === null)).toHaveLength(6);
+	});
+});
+
+/** The line marks of a Vega-Lite spec, rendered headless: per line, its items' datum and `defined`. */
+async function vegaLines(spec: string) {
+	const view = new vega.View(vega.parse(compile(JSON.parse(spec) as TopLevelSpec).spec), {
+		renderer: 'none'
+	});
+	await view.runAsync();
+	type N = {
+		marktype?: string;
+		items?: N[];
+		datum?: Record<string, number | null>;
+		defined?: boolean;
+	};
+	const out: N[][] = [];
+	const walk = (n: N) => {
+		if (n.marktype === 'line') out.push(n.items ?? []);
+		for (const i of n.items ?? []) walk(i);
+	};
+	walk((view.scenegraph() as unknown as { root: N }).root);
+	return out;
+}
+
+describe.skipIf(!hasVenvPython())('weeks and the rate, run in .venv', () => {
+	it("pandas' weeks for every anchor are the model's: label, days, sum", () => {
+		const out = runSnippet(String.raw`import json
+import pandas as pd
+captures = pd.read_csv("captures.csv", parse_dates=["caught_at"])
+daily = captures.resample("D", on="caught_at").size()
+out = {}
+for a in ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]:
+    r = daily.resample("W-" + a)
+    out[a] = [[str(d.date()), int(n), int(s)] for d, n, s in zip(r.sum().index, r.size(), r.sum())]
+print(json.dumps(out))`);
+		const got = JSON.parse(out) as Record<string, [string, number, number][]>;
+		for (const a of ANCHORS)
+			expect(got[a]).toEqual(weeks(a).map((w) => [w.label, w.last - w.first + 1, w.sum]));
+		expect(got.SUN[0][0]).toBe('2026-03-15'); // "W" is "W-SUN"
+	});
+
+	it('the weeks panel prints the busiest weeks, the cut ends and the 7-day top', () => {
+		const out = runSnippet(examples.weekly);
+		expect(out).toMatch(/2026-10-18\s+647\n2026-10-04\s+376\n2026-10-11\s+314/);
+		expect(out).toContain('days in the first and the last week: 1 7');
+		expect(out).toContain('any 7 days: 681 around 13 Oct');
+	});
+
+	it('the bars: 36, each from half a day before its first day, as wide as its days', () => {
+		const out = runSnippet(
+			examples.weekly +
+				'\nimport json, matplotlib.dates as mdates\nps = plt.gcf().axes[0].patches\nprint(json.dumps([[p.get_x() - mdates.date2num(pd.Timestamp("2026-03-15")), float(p.get_width()), float(p.get_height())] for p in ps]))'
+		);
+		const bars = JSON.parse(out.trim().split('\n').at(-1)!) as [number, number, number][];
+		const ws = weeks('SUN');
+		expect(bars).toHaveLength(36);
+		bars.forEach(([x, wd, ht], i) => {
+			expect(x).toBeCloseTo(ws[i].first - 0.5, 9);
+			expect(wd).toBe(ws[i].last - ws[i].first + 1);
+			expect(ht).toBe(ws[i].sum);
+		});
+	});
+
+	it('TryThis: "W-WED" makes 8–14 October the top with 550; "W-FRI" 10–16 October with 681', () => {
+		const top = (rule: string) => {
+			const code = examples.weekly.replace('rule = "W"', `rule = "${rule}"`);
+			expect(code).not.toBe(examples.weekly);
+			return runSnippet(code).split('\n')[1];
+		};
+		expect(top('W-WED')).toMatch(/^2026-10-14\s+550$/);
+		expect(top('W-FRI')).toMatch(/^2026-10-16\s+681$/);
+	});
+
+	const RATE = String.raw`
+import json
+print(json.dumps({"r1014": table.loc[table["day"] == "2026-10-14", ["captures", "net_hours", "rate"]].values.tolist()[0],
+    "r0623": table.loc[table["day"] == "2026-06-23", ["captures", "net_hours", "rate"]].values.tolist()[0],
+    "pm1": table["rate"].rolling(7, center=True, min_periods=1).mean().tolist(),
+    "trail": table["rate"].rolling(7, min_periods=1).mean().tolist()}))`;
+
+	it('the rate panel: six closed days, 37 without a pandas mean; 14 October 529.6 in 54 net-hours, 23 June a real 0', () => {
+		const out = runSnippet(examples.rate + RATE);
+		expect(out).toContain(
+			"every net closed: ['20 Mar', '23 Mar', '24 May', '25 Jun', '28 Jun', '03 Jul']"
+		);
+		expect(out).toContain('37 days without a pandas 7-day mean');
+		const r = JSON.parse(out.trim().split('\n').at(-1)!);
+		expect(r.r1014[0]).toBe(286);
+		expect(r.r1014[1]).toBe(54);
+		expect(r.r1014[2]).toBeCloseTo(529.63, 2);
+		expect(r.r0623).toEqual([0, 75.5, 0]);
+	});
+
+	it('Altair: the rate line breaks at the six closed days; the window mean has none, peaks at 186.4 on 13 October and equals pandas with min_periods=1', async () => {
+		const f = runFigures(examples.rate);
+		const r = JSON.parse(
+			runSnippet(examples.rate + RATE)
+				.trim()
+				.split('\n')
+				.at(-1)!
+		);
+		const [rate, mean] = await vegaLines((f.figures[0] as unknown as { spec: string }).spec);
+		expect(rate).toHaveLength(246);
+		expect(rate.filter((i) => i.defined === false)).toHaveLength(6);
+		expect(mean.filter((i) => i.defined === false)).toHaveLength(0);
+		const m = mean.map((i) => i.datum!.mean_rate as number);
+		m.forEach((v, i) => expect(v).toBeCloseTo(r.pm1[i], 9));
+		const top = m.indexOf(Math.max(...m));
+		expect(top).toBe(dayOf('2026-10-13').i);
+		expect(m[top]).toBeCloseTo(186.4, 1);
+	});
+
+	it('TryThis: min_periods=1 leaves no day without a pandas mean', () => {
+		const code = examples.rate.replace(
+			'rolling(7, center=True)',
+			'rolling(7, center=True, min_periods=1)'
+		);
+		expect(code).not.toBe(examples.rate);
+		expect(runSnippet(code)).toContain('0 days without a pandas 7-day mean');
+	});
+
+	it('TryThis: frame=[-6, 0] moves the peak of the mean to 16 October', async () => {
+		const code = examples.rate.replace('frame=[-3, 3]', 'frame=[-6, 0]');
+		expect(code).not.toBe(examples.rate);
+		const [, mean] = await vegaLines(
+			(runFigures(code).figures[0] as unknown as { spec: string }).spec
+		);
+		const m = mean.map((i) => i.datum!.mean_rate as number);
+		expect(m.indexOf(Math.max(...m))).toBe(dayOf('2026-10-16').i);
 	});
 });

@@ -1561,7 +1561,7 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 - [x] `matplotlib/ticks-and-formatters`: `mdates.MonthLocator` + `DateFormatter("%b")` on the daily
       captures, and `ConciseDateFormatter`; `PercentFormatter` for the share of the season's captures;
       `tick_params(rotation=45)` against thinning the labels
-- [ ] `choosing/change-over-time`: captures per 100 net-hours per day (with the effort table, gaps where
+- [x] `choosing/change-over-time`: captures per 100 net-hours per day (with the effort table, gaps where
       every net was closed); weekly sums as bars next to the 7-day line (where the week boundaries
       fall); Altair's `transform_window` for the rolling mean
 - [x] `interactive/hover-and-tooltips`: `hovermode="x unified"` on the captures per day by strategy;

@@ -56,6 +56,7 @@ const guides = {
 	'transform/bin': { title: 'Bin' },
 	'transform/regression': { title: 'Regression', covers: ['transform_regression'] },
 	'transform/loess': { title: 'LOESS', covers: ['transform_loess'] },
+	'transform/window': { title: 'Window', covers: ['transform_window'] },
 	compound_charts: { title: 'Layered & Multi-View Charts', covers: ['facet'] },
 	scale_resolve: { title: 'Scale & Guide Resolution', covers: ['resolve_scale'] },
 	internals: { title: 'Altair Internals', covers: ['to_dict'] },

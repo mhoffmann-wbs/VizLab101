@@ -32,6 +32,54 @@ axes[2].set_title("7-day mean by strategy")
 fig.tight_layout()
 plt.show()`,
 
+	/** Weekly sums as bars next to the centred 7-day sum (weekly.ts draws the same). */
+	weekly: String.raw`import pandas as pd
+import matplotlib.pyplot as plt
+
+captures = pd.read_csv("captures.csv", parse_dates=["caught_at"])
+daily = captures.resample("D", on="caught_at").size()
+
+rule = "W"  # weeks end on Sunday ("W-SUN"); pandas labels each week with that day
+weekly = daily.resample(rule).sum()
+days = daily.resample(rule).size()  # how many days of the season each week holds
+print(weekly.nlargest(3))
+print("days in the first and the last week:", days.iloc[0], days.iloc[-1])
+any7 = daily.rolling(7, center=True).sum()  # any seven days in a row, no boundary
+print("any 7 days:", int(any7.max()), "around", any7.idxmax().strftime("%d %b"))
+
+fig, ax = plt.subplots(figsize=(8, 4))
+# a bar covers its week's days: from half a day before the first to half a day after the last
+left = weekly.index - pd.to_timedelta(days - 0.5, unit="D")
+ax.bar(left, weekly, width=days, align="edge", color="lightsteelblue", label=f"weekly sum ({rule})")
+ax.plot(any7.index, any7, color="tab:orange", label="7-day sum, centred")
+ax.set_ylabel("birds")
+ax.legend()
+ax.set_title("Captures per week, and in any 7 days")
+plt.show()`,
+
+	/** Captures per 100 net-hours per day, with gaps, and Altair's rolling mean of it. */
+	rate: String.raw`import pandas as pd
+import altair as alt
+
+captures = pd.read_csv("captures.csv", parse_dates=["caught_at"])
+effort = pd.read_csv("effort.csv", parse_dates=["date"])
+
+daily = captures.resample("D", on="caught_at").size()
+hours = effort.groupby("date")["net_hours"].sum()  # a day with every net closed has no row
+table = pd.DataFrame({"captures": daily, "net_hours": hours}).rename_axis("day").reset_index()
+table["rate"] = table["captures"] / table["net_hours"] * 100  # NaN where nobody counted
+print("every net closed:", table[table["net_hours"].isna()]["day"].dt.strftime("%d %b").tolist())
+print(table["rate"].rolling(7, center=True).mean().isna().sum(), "days without a pandas 7-day mean")
+
+base = alt.Chart(table).encode(x=alt.X("day:T", title="day"))
+rate = base.mark_line(color="lightgrey").encode(
+    y=alt.Y("rate:Q", title="captures per 100 net-hours")
+)
+mean = base.transform_window(mean_rate="mean(rate)", frame=[-3, 3]).mark_line().encode(
+    y="mean_rate:Q"
+)
+(rate + mean).properties(title="Captures per 100 net-hours, and its 7-day mean")`,
+
 	/** Captures per day, four libraries: what the grammar engine writes for `spec`. */
 	perDay: {
 		matplotlib: String.raw`import pandas as pd

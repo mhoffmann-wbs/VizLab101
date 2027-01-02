@@ -7,8 +7,8 @@ export default {
 		de: 'Veränderung über die Zeit zeigen'
 	},
 	summary: {
-		en: 'Captures per day through the season: the raw line, a 7-day mean, one line per strategy. Each view answers a different question, and a day without a row is not a zero.',
-		de: 'Fänge pro Tag über die Saison: die rohe Linie, ein 7-Tage-Mittel, eine Linie pro Strategie. Jede Ansicht beantwortet eine andere Frage, und ein Tag ohne Zeile ist keine Null.'
+		en: 'Captures per day through the season: the raw line, a 7-day mean, one line per strategy. Each view answers a different question, and a day without a row is not a zero. Then weeks against any seven days, and captures per 100 net-hours with gaps where nobody counted.',
+		de: 'Fänge pro Tag über die Saison: die rohe Linie, ein 7-Tage-Mittel, eine Linie pro Strategie. Jede Ansicht beantwortet eine andere Frage, und ein Tag ohne Zeile ist keine Null. Dann Wochen gegen beliebige sieben Tage, und Fänge pro 100 Netzstunden mit Lücken, wo niemand gezählt hat.'
 	},
 	docs: [
 		{ lib: 'pandas', api: 'read_csv' },
@@ -39,7 +39,25 @@ export default {
 		{ lib: 'altair', guide: 'marks/line' },
 		{ lib: 'altair', guide: 'encodings/index' },
 		{ lib: 'altair', api: 'channels/Y' },
-		{ lib: 'altair', guide: 'customization' }
+		{ lib: 'altair', guide: 'customization' },
+		{ lib: 'pandas', api: 'Series.resample' },
+		{ lib: 'pandas', api: 'api.typing.Resampler.sum' },
+		{ lib: 'pandas', api: 'api.typing.Resampler.size' },
+		{ lib: 'pandas', api: 'api.typing.Rolling.sum' },
+		{ lib: 'pandas', api: 'Series.max' },
+		{ lib: 'pandas', api: 'Series.idxmax' },
+		{ lib: 'pandas', api: 'Series.iloc' },
+		{ lib: 'pandas', api: 'Timestamp.strftime' },
+		{ lib: 'pandas', api: 'to_timedelta' },
+		{ lib: 'pandas', api: 'DataFrame' },
+		{ lib: 'pandas', api: 'DataFrame.rename_axis' },
+		{ lib: 'pandas', api: 'Series.isna' },
+		{ lib: 'pandas', api: 'Series.dt.strftime' },
+		{ lib: 'pandas', api: 'Series.tolist' },
+		{ lib: 'matplotlib', api: 'axes.Axes.bar' },
+		{ lib: 'altair', api: 'channels/X' },
+		{ lib: 'altair', guide: 'transform/window' },
+		{ lib: 'altair', guide: 'compound_charts' }
 	],
 	related: ['choosing/composition', 'why-look/questions-to-charts']
 } satisfies ModuleMetaInput;
