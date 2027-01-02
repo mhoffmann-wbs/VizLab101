@@ -1566,8 +1566,14 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 
 **Grouped bars**
 
-- [ ] gg engine: grouped bars (`xOffset` in Altair, `barmode="group"` in plotly, seaborn
-      `multiple="dodge"` / `hue` on `barplot`, offsets in matplotlib); a corpus spec in `crosscheck.test.ts`
+- [x] gg engine: grouped bars ✅ (2027-01-02): `stack: 'group'` on the value channel (count, sum or
+      mean; every colour keeps its sorted slot, a missing pair leaves a gap). Altair `xOffset`, plotly
+      `barmode="group"`, seaborn `countplot`/`barplot` with `hue` (and `saturation=1` with a stated
+      palette: both dull it to 75 % by default), matplotlib `np.arange` offsets with `set_xticks`.
+      figspec records each bar's `offsets` from its category's centre (matplotlib patches, plotly
+      trace slots, Vega's scene graph); the crosscheck matches bars by category and slot. Corpus:
+      `barGrouped`, `barGroupedMonth` (three slots, July without short-distance), `barGroupedMean`.
+      `Bars` draws slots; the builder carries the grouping as an extra
 - [ ] `choosing/comparison`: grouped vs. stacked bars for two factors (age within species) in the
       four-library panel; a dot plot (Cleveland) next to the bars, without the zero
 

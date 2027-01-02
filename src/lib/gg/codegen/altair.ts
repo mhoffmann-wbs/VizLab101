@@ -140,6 +140,8 @@ export function altair(spec: ChartSpec): Generated {
 	// A highlight: one line per category (detail), coloured by the layer it is drawn in.
 	if (hl) enc.push(`detail=${py(`${color!.field}:${SHORT[color!.type]}`)}`);
 	else if (color) enc.push(`color=${channel('Color', color, t.color!, colorScale)}`);
+	// Grouped bars: each colour its own slot within the category (xOffset), side by side, not stacked.
+	if (y.stack === 'group') enc.push(`xOffset=${py(`${color!.field}:${SHORT[color!.type]}`)}`);
 	// The shapes in the order of the sorted categories (Altair's own order starts circle, square).
 	if (spec.shape)
 		enc.push(

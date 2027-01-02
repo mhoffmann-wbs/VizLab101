@@ -6,6 +6,8 @@
 		/** Where the bar starts (stacking); default 0. */
 		base?: number;
 		color?: string;
+		/** Grouped bars: this bar's slot in its band and the number of slots (the band split evenly). */
+		slot?: [number, number];
 	}
 </script>
 
@@ -31,14 +33,16 @@
 	} = $props();
 
 	function rect(d: BarDatum) {
-		const b0 = band(d.key) ?? NaN;
+		const [i, n] = d.slot ?? [0, 1];
+		const size = band.bandwidth() / n;
+		const b0 = (band(d.key) ?? NaN) + i * size;
 		const v0 = scale(d.base ?? 0);
 		const v1 = scale(d.value);
 		const lo = Math.min(v0, v1);
 		const len = Math.abs(v1 - v0);
 		return horizontal
-			? { x: lo, y: b0, width: len, height: band.bandwidth() }
-			: { x: b0, y: lo, width: band.bandwidth(), height: len };
+			? { x: lo, y: b0, width: len, height: size }
+			: { x: b0, y: lo, width: size, height: len };
 	}
 </script>
 

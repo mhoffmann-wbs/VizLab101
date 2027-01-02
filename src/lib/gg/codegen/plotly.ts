@@ -162,6 +162,8 @@ export function plotly(spec: ChartSpec): Generated {
 	if (color && fn === 'bar') {
 		const sortedOf = (f: string) => `${py(f)}: sorted(${col(source, f)}.unique())`;
 		args.push(`category_orders={${sortedOf(x.field!)}, ${sortedOf(color.field!)}}`);
+		// (plotly express stacks by default: barmode="relative")
+		if (y.stack === 'group') args.push('barmode="group"');
 	}
 	const listed = fn === 'bar' ? barChannels(spec).cat : undefined;
 	if (listed && isListed(listed.sort))

@@ -34,6 +34,12 @@ export interface FigMark {
 	 * [category, x0, x1], the value span along x.
 	 */
 	bars?: [string | [number, number], number, number][];
+	/**
+	 * Bars on a band axis: each bar's centre minus its category's centre, in band steps (the distance
+	 * between two categories), as `bars`. 0 for bars on the category's centre; grouped (dodged) bars
+	 * sit left and right of it, one slot per colour.
+	 */
+	offsets?: number[];
 	/** Lines: the number of points of each, in drawing order. */
 	lengths?: number[];
 	/** Lines: the [x, y] points of each (finite ones; time in ms), in drawing order. */
@@ -422,7 +428,13 @@ def _fs_mpl_marks(ax, xa, ya):
     wedges = [p for p in ax.patches if isinstance(p, Wedge)]
     if wedges:
         marks["arc"] = {"kind": "arc", "n": len(wedges), "shares": [float(((w.theta2 - w.theta1) % 360 or 360) / 360) for w in wedges]}
-    bars, fills = [], []
+    bars, fills, offsets = [], [], []
+    def offset_in(a, lo, hi):
+        # the bar's centre from its category's, in steps between two categories
+        locs = a["_locs"]
+        c = (lo + hi) / 2
+        step = min((abs(u - v) for u, v in zip(locs, locs[1:])), default=1.0) or 1.0
+        return round(float(c - min(locs, key=lambda l: abs(l - c))) / step, 6)
     for p in ax.patches:
         if not isinstance(p, Rectangle):
             continue
@@ -434,10 +446,15 @@ def _fs_mpl_marks(ax, xa, ya):
         if ya["scale"] == "band" and xa["scale"] != "band":
             # Horizontal bars (barh, a categorical y in seaborn): the category from y, the span along x.
             bars.append([band_or_span(ya, y0, y0 + h), float(min(x0, x0 + w)), float(max(x0, x0 + w))])
+            offsets.append(offset_in(ya, y0, y0 + h))
         else:
             bars.append([band_or_span(xa, x0, x0 + w), float(min(y0, y0 + h)), float(max(y0, y0 + h))])
+            if xa["scale"] == "band":
+                offsets.append(offset_in(xa, x0, x0 + w))
     if bars:
         marks["bar"] = {"kind": "bar", "n": len(bars), "bars": bars, "colors": fills}
+        if len(offsets) == len(bars):
+            marks["bar"]["offsets"] = offsets
     for m in marks.values():
         if "cells" in m:
             m["n"] = len(m["cells"])
@@ -680,6 +697,11 @@ def _fs_plotly(fig):
     for i, a in enumerate(names):
         marks = {}
         stack = {}
+        # Grouped bars (barmode "group", plotly.js's default): each bar trace its own slot in the
+        # category, left to right in trace order, together 1 - bargap of the step wide.
+        bar_traces = [t for t in traces if t.get("xaxis", "x") == a and t.get("type") == "bar"]
+        grouped = barmode in (None, "group") and len(bar_traces) > 1
+        gap = layout.get("bargap", 0.2)
         for tr in [t for t in traces if t.get("xaxis", "x") == a]:
             typ = tr.get("type", "scatter")
             x = tr.get("x")
@@ -717,7 +739,9 @@ def _fs_plotly(fig):
                     m["points"].append(_fs_points(np.asarray(x)[ok], np.asarray(y)[ok]))
                     m["colors"].append(_fs_css_hex((tr.get("line") or {}).get("color")))
             elif typ == "bar":
-                m = marks.setdefault("bar", {"kind": "bar", "n": 0, "bars": [], "colors": []})
+                m = marks.setdefault("bar", {"kind": "bar", "n": 0, "bars": [], "colors": [], "offsets": []})
+                slot = bar_traces.index(tr) if grouped else None
+                off = ((slot + 0.5) / len(bar_traces) - 0.5) * (1 - gap) if grouped else 0.0
                 # orientation "h": the categories in y, the values in x.
                 pairs = list(zip(y, x) if tr.get("orientation") == "h" else zip(x, y))
                 # marker.color: one for the trace or one per bar
@@ -732,6 +756,7 @@ def _fs_plotly(fig):
                     base = stack.get(k, 0) if barmode in ("relative", "stack") else 0
                     # lower end first, as for matplotlib's patches (a negative bar hangs below its base)
                     m["bars"].append([k, float(min(base, base + yv)), float(max(base, base + yv))])
+                    m["offsets"].append(round(off, 6))
                     if barmode in ("relative", "stack"):
                         stack[k] = base + yv
                 m["n"] = len(m["bars"])

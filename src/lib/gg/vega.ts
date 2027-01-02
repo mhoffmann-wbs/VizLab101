@@ -105,7 +105,12 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 	const radius = polar ? (scaleOf('radius') as Scale) : undefined;
 	/** Each category's wedge: the centre of its angle (radians, clockwise from north). */
 	const centres = new Map<string, number>();
-	const xScale = (scaleOf('x') ?? {}) as { invert?: (p: number) => number };
+	const xScale = (scaleOf('x') ?? {}) as {
+		invert?: (p: number) => number;
+		(v: unknown): number;
+		bandwidth?: () => number;
+		step?: () => number;
+	};
 	// Horizontal bars: the categories on y, the aggregate (or a value counted beforehand) on x.
 	const band = (e?: Enc) => e?.type === 'nominal' || e?.type === 'ordinal';
 	const horizontal =
@@ -236,6 +241,9 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 				marks.set('text', m);
 			} else if (node.marktype === 'rect') {
 				const m = marks.get('bar') ?? { kind: 'bar', n: 0, bars: [], colors: [] };
+				// Bars on a band x: the centre's offset from the category's, in steps (xOffset slots).
+				const banded = !horizontal && !xEnc.bin && !!xScale.bandwidth;
+				if (banded) m.offsets ??= [];
 				for (const i of items as (Item & { fill?: string })[]) {
 					m.colors!.push(i.fill ? rgb(i.fill).formatHex() : null);
 					if (horizontal) {
@@ -251,6 +259,11 @@ export async function vegaFigure(vl: TopLevelSpec): Promise<VegaFigure> {
 						? [Number(i.datum![bk]), Number(i.datum![`${bk}_end`])]
 						: str(i.datum![xEnc.field!]);
 					m.bars!.push([x, Math.min(top, bottom), Math.max(top, bottom)]);
+					if (banded) {
+						const centre = xScale(i.datum![xEnc.field!]) + xScale.bandwidth!() / 2;
+						const off = (i.x! + i.width! / 2 - centre) / xScale.step!();
+						m.offsets!.push(Math.round(off * 1e6) / 1e6);
+					}
 				}
 				m.n = m.bars!.length;
 				marks.set('bar', m);

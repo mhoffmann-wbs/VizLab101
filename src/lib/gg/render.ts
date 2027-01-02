@@ -60,6 +60,8 @@ export interface BarRect {
 	y0: number;
 	y1: number;
 	group?: string;
+	/** Grouped bars (`stack: 'group'`): the colour's slot in its category and how many slots there are. */
+	slot?: [number, number];
 }
 export interface Cell2 {
 	x: string;
@@ -452,6 +454,19 @@ function panelOf(
 		const sortedGroups = color ? sortedKeys(rows.map((r) => r[color.field!])) : [undefined];
 		const groups = style === 'altair' ? [...sortedGroups].reverse() : sortedGroups;
 		for (const c of cats) {
+			// Grouped: each colour from 0, in its own slot (sorted order in every library, Altair too).
+			if (val.stack === 'group') {
+				sortedGroups.forEach((g, i) => {
+					const rs = rows.filter((r) => key(r[cat.field!]) === c && key(r[color!.field!]) === g);
+					if (!rs.length) return;
+					const v = aggregate(
+						val.aggregate!,
+						rs.map((r) => (val.field ? num(r[val.field]) : null))
+					);
+					panel.bars.push({ ...spanFrom0(c, v), group: g, slot: [i, sortedGroups.length] });
+				});
+				continue;
+			}
 			const segs: { g: string | undefined; v: number }[] = [];
 			for (const g of groups) {
 				const rs = rows.filter(

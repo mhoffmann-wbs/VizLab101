@@ -109,7 +109,8 @@ function extrasOf(raw: unknown, ids: string[]): { extras?: Extra[] } {
 		} else if (!ch) continue;
 		else if (o.kind === 'title' && typeof o.title === 'string')
 			out.push({ kind: 'title', channel: ch, title: o.title.slice(0, 200) });
-		else if (o.kind === 'zero' || o.kind === 'stack') out.push({ kind: o.kind, channel: ch });
+		else if (o.kind === 'zero' || o.kind === 'stack' || o.kind === 'group')
+			out.push({ kind: o.kind, channel: ch });
 		else if (o.kind === 'order' && Array.isArray(o.order) && o.order.every(isValue))
 			out.push({ kind: 'order', channel: ch, order: o.order as (string | number)[] });
 	}

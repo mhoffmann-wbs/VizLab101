@@ -80,6 +80,7 @@ describe('open in the builder', () => {
 			{ kind: 'title', channel: 'y', title: 'captures' },
 			{ kind: 'zero', channel: 'x' },
 			{ kind: 'stack', channel: 'y' },
+			{ kind: 'group', channel: 'y' },
 			{ kind: 'order', channel: 'x', order: ['N', 'NE', 'E'] }
 		];
 		for (const e of extras)

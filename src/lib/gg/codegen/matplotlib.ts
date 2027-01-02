@@ -133,6 +133,7 @@ export function matplotlib(spec: ChartSpec): Generated {
 		spec.annotate ||
 		isPolar(spec) ||
 		layersOf(spec).some((l) => l.fit) ||
+		spec.y.stack === 'group' ||
 		(x.bin && ![binRange(spec).start, binRange(spec).step].every(Number.isInteger))
 	)
 		imports.push('import numpy as np');
@@ -172,7 +173,21 @@ export function matplotlib(spec: ChartSpec): Generated {
 		// Numbers as categories: as strings, or matplotlib draws a numeric axis.
 		const asText = numericField(spec, cat.field!) ? '.astype(str)' : '';
 		const value = agg === 'count' ? '.size()' : `[${py(val.field!)}].${agg}()`;
-		if (color) {
+		if (color && y.stack === 'group') {
+			code.push(
+				`table = ${df}.groupby([${py(x.field!)}, ${py(color.field!)}])${value}.unstack()  # a missing pair: NaN, no bar`,
+				'',
+				'fig, ax = plt.subplots()',
+				`# side by side: one slot per ${color.field} in each ${x.field}, together 0.8 wide`,
+				'positions = np.arange(len(table.index))',
+				'width = 0.8 / len(table.columns)',
+				'for i, name in enumerate(table.columns):',
+				'    offset = (i - (len(table.columns) - 1) / 2) * width',
+				`    ax.bar(positions + offset, table[name], width=width${color.palette ? ', color=colors[name]' : ''}, label=name)`,
+				`ax.set_xticks(positions, labels=table.index${asText})`,
+				`ax.legend(title=${py(t.color!)})`
+			);
+		} else if (color) {
 			code.push(
 				`table = ${df}.groupby([${py(x.field!)}, ${py(color.field!)}])${value}.unstack(fill_value=0)`,
 				...(y.stack === 'normalize'

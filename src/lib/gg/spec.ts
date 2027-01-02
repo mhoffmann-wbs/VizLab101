@@ -41,10 +41,13 @@ export interface PositionChannel extends Channel {
 	bin?: { step: number; start?: number };
 	scale?: { type?: 'linear' | 'log'; zero?: boolean };
 	/**
-	 * Stacked bars (colour), on the value channel: `normalize` scales each bar to 1, so the segments
-	 * show shares of the bar (a 100 % stacked bar).
+	 * Bars with colour, on the value channel. By default the colours stack; `normalize` scales each bar
+	 * to 1, so the segments show shares of the bar (a 100 % stacked bar); `group` puts them side by
+	 * side instead, each from 0 (grouped or dodged bars: Altair `xOffset`, plotly `barmode="group"`,
+	 * seaborn's `hue` with `dodge`). Every colour keeps its slot in every category, in sorted order left
+	 * to right, so a category without one leaves a gap.
 	 */
-	stack?: 'normalize';
+	stack?: 'normalize' | 'group';
 	/**
 	 * Bar charts, on the category channel: order the bars by their value instead of by name
 	 * (descending: the largest first, i.e. left, or at the top of horizontal bars), or in the order
@@ -253,7 +256,9 @@ export function barChannels(spec: ChartSpec): { cat: PositionChannel; val: Posit
  * The title an axis or legend shows unless the spec sets one: the field name, "count" for a count, the
  * field name for any other aggregate (so `mean(mass_g)` reads "mass_g", as seaborn and plotly label it).
  */
-export function defaultTitle(c: Channel & { aggregate?: Aggregate; stack?: 'normalize' }): string {
+export function defaultTitle(
+	c: Channel & { aggregate?: Aggregate; stack?: 'normalize' | 'group' }
+): string {
 	if (c.title) return c.title;
 	if (c.stack === 'normalize') return 'share';
 	if (c.aggregate === 'count') return 'count';
@@ -287,6 +292,8 @@ export function validate(spec: ChartSpec): string[] {
 		if (c?.aggregate && c.aggregate !== 'count' && c.type !== 'quantitative')
 			errors.push(`${name}: ${c.aggregate} needs a quantitative field`);
 	if (x.stack || (y.stack && mark !== 'bar')) errors.push('stack: on y of a vertical bar chart');
+	if (y.stack === 'group' && (x.bin || !isDiscrete(x) || !color))
+		errors.push('stack group: bars of nominal x with color');
 	if (x.aggregate && mark !== 'bar')
 		errors.push('aggregate goes on y (x only for horizontal bars)');
 	if (y.bin) errors.push('bin goes on x');
@@ -368,8 +375,8 @@ export function validate(spec: ChartSpec): string[] {
 			} else {
 				if (!isDiscrete(x)) errors.push('bar: x nominal or ordinal (or binned)');
 				if (!y.aggregate) errors.push('bar: y needs an aggregate');
-				if (color && !(y.aggregate === 'count' || y.aggregate === 'sum'))
-					errors.push('bar: stacking needs count or sum');
+				if (color && y.stack !== 'group' && !(y.aggregate === 'count' || y.aggregate === 'sum'))
+					errors.push('bar: stacking needs count or sum (group for a mean)');
 				if (y.stack && !color) errors.push('stack: only on bars with color');
 				// (each bar one colour, which repeats the axis; matplotlib and plotly can't group by one column twice)
 				if (color && color.field === x.field) errors.push('bar: color on another field than x');

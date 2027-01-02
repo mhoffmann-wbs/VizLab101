@@ -195,7 +195,8 @@
 										key: b.x as string,
 										base: b.y0,
 										value: b.y1,
-										color: b.group ? colorOf(b.group) : undefined
+										color: b.group ? colorOf(b.group) : undefined,
+										slot: b.slot
 									}))}
 									band={x.s}
 									scale={y.s}

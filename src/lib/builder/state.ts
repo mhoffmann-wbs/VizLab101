@@ -136,14 +136,15 @@ export interface Slot {
 
 /**
  * What a lesson's chart set that the builder has no menu for (a chart opened from a lesson keeps it):
- * a row filter, an axis that doesn't start at 0, bars stacked to 100 %, categories in a given order,
- * an axis title. The builder shows each one and lets you remove it; changing the channel drops it.
+ * a row filter, an axis that doesn't start at 0, bars stacked to 100 % or grouped side by side,
+ * categories in a given order, an axis title. The builder shows each one and lets you remove it; changing the channel drops it.
  */
 export type Extra =
 	| { kind: 'filter'; filter: Filter }
 	| { kind: 'title'; channel: 'x' | 'y'; title: string }
 	| { kind: 'zero'; channel: 'x' | 'y' }
 	| { kind: 'stack'; channel: 'x' | 'y' }
+	| { kind: 'group'; channel: 'x' | 'y' }
 	| { kind: 'order'; channel: 'x' | 'y'; order: (string | number)[] };
 
 export interface BuilderState {
@@ -315,6 +316,7 @@ export function toSpec(s: BuilderState): { spec: ChartSpec; problems: BuilderPro
 		if (e.kind === 'title') c.title = e.title;
 		else if (e.kind === 'zero') c.scale = { ...c.scale, zero: false };
 		else if (e.kind === 'stack') c.stack = 'normalize';
+		else if (e.kind === 'group') c.stack = 'group';
 		else if (s.sort === 'none') c.sort = e.order;
 	}
 	if (filters.length) spec.filter = filters.length === 1 ? filters[0] : filters;
@@ -352,7 +354,7 @@ export function toSpec(s: BuilderState): { spec: ChartSpec; problems: BuilderPro
 			if (new Set(tops).size < tops.length) problems.push({ code: 'sort-ties' });
 		}
 		// Negative segments in a stack: Vega stacks them below 0, matplotlib onto the others.
-		if (spec.color && bars.some((b) => b.y1 < b.y0 || b.y0 < 0))
+		if (spec.color && spec.y.stack !== 'group' && bars.some((b) => b.y1 < b.y0 || b.y0 < 0))
 			problems.push({ code: 'negative-stack' });
 	}
 	// Every cell the same value: the colour scale has no range (and Vega and matplotlib pick
@@ -434,6 +436,7 @@ export function fromSpec(spec: ChartSpec): BuilderState | null {
 		if (c.title !== undefined) extras.push({ kind: 'title', channel: ch, title: c.title });
 		if (c.scale?.zero === false) extras.push({ kind: 'zero', channel: ch });
 		if (c.stack === 'normalize') extras.push({ kind: 'stack', channel: ch });
+		if (c.stack === 'group') extras.push({ kind: 'group', channel: ch });
 		if (Array.isArray(c.sort)) extras.push({ kind: 'order', channel: ch, order: c.sort });
 	}
 	const slot = (c: Channel | PositionChannel | ColorChannel | undefined): Slot => {

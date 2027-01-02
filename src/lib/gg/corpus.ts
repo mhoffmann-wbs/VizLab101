@@ -251,6 +251,32 @@ export const corpus: Record<string, ChartSpec> = {
 		y: { aggregate: 'count', type: 'quantitative' },
 		color: { field: 'strategy', type: 'nominal' }
 	},
+	// Grouped bars: the ages side by side per ringer, each from 0.
+	barGrouped: {
+		table: 'captures',
+		mark: 'bar',
+		x: { field: 'ringer', type: 'nominal' },
+		y: { aggregate: 'count', type: 'quantitative', stack: 'group' },
+		color: { field: 'age', type: 'nominal' }
+	},
+	// Three slots per month; a month without long-distance migrants leaves its slot empty.
+	barGroupedMonth: {
+		table: 'captures',
+		lookup: { table: 'species', on: 'species', key: 'code', field: 'strategy' },
+		derive: { as: 'month', month: 'caught_at' },
+		mark: 'bar',
+		x: { field: 'month', type: 'ordinal' },
+		y: { aggregate: 'count', type: 'quantitative', stack: 'group' },
+		color: { field: 'strategy', type: 'nominal', palette: CB3 }
+	},
+	// A mean can't stack, but it can group: the mean wing per ringer and age.
+	barGroupedMean: {
+		table: 'captures',
+		mark: 'bar',
+		x: { field: 'ringer', type: 'nominal' },
+		y: { aggregate: 'mean', field: 'wing_mm', type: 'quantitative', stack: 'group' },
+		color: { field: 'age', type: 'nominal' }
+	},
 	// 100 % stacked: each month's bar as shares of its captures.
 	barNormalized: {
 		table: 'captures',

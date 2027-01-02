@@ -99,6 +99,11 @@ function expectedMarks(r: Rendered, p: Panel): FigMark[] {
 				.filter((b) => b.y1 !== b.y0)
 				.map((b) => [b.x, b.y0, b.y1] as FigMark['bars'] & object);
 			const marks: FigMark[] = [{ kind: 'bar', n: bars.length, bars: bars as FigMark['bars'] }];
+			// Grouped bars: each bar's slot, from -1 (the leftmost) to 1 (the rightmost).
+			if (r.spec.y.stack === 'group')
+				marks[0].offsets = p.bars
+					.filter((b) => b.y1 !== b.y0)
+					.map(({ slot }) => (slot![1] > 1 ? (2 * slot![0]) / (slot![1] - 1) - 1 : 0));
 			// Altair's polar bars: the code labels each wedge with a text layer (no polar axes in Vega-Lite).
 			if (r.polar && r.style === 'altair') {
 				const texts = p.bars.map((b) => [b.x, '', b.x, null] as [string, string, string, null]);
@@ -233,7 +238,27 @@ function compareMarks(actual: FigMark[], expected: FigMark[], what: string, mark
 				expect(b[6], `${what} box ${b[0]} outliers`).toBe(es[i][6]);
 			});
 		}
-		if (e.kind === 'bar') {
+		if (e.kind === 'bar' && e.offsets) {
+			// Grouped bars: slot widths differ by library (0.8 or 0.9 of the step, gaps), so the offsets are
+			// scaled to the outermost slot (-1 … 1) and each bar matched by its category and slot.
+			expect(a.offsets, `${what} bar offsets`).toHaveLength(a.bars!.length);
+			const most = Math.max(...a.offsets!.map(Math.abs));
+			const tuples = (m: FigMark, offs: number[]) =>
+				sortBy(
+					m.bars!.map((b, i) => ({ b, o: offs[i] })),
+					(t) => `${t.b[0]}|${t.o.toFixed(3).padStart(7)}`
+				);
+			const as = tuples(
+				a,
+				a.offsets!.map((o) => (most ? o / most : 0))
+			);
+			const es = tuples(e, e.offsets);
+			const keys = (ts: typeof as) => ts.map((t) => `${t.b[0]}|${t.o.toFixed(3)}`);
+			expect(keys(as), `${what} bars by category and slot`).toEqual(keys(es));
+			as.forEach((t, i) =>
+				expectClose([t.b[1], t.b[2]], [es[i].b[1], es[i].b[2]], `${what} bar ${t.b[0]}`, 1e-7)
+			);
+		} else if (e.kind === 'bar') {
 			const as = sortBy(a.bars!, barKey);
 			const es = sortBy(e.bars!, barKey);
 			expect(as.length, `${what} bars`).toBe(es.length);

@@ -187,7 +187,7 @@ const ENGINE: Rule[] = [
 		})
 	],
 	[
-		/^bar: stacking needs count or sum$/,
+		/^bar: stacking needs count or sum \(group for a mean\)$/,
 		() => ({
 			en: 'Stacked segments add up to the bar, which works for counts and sums, not for means or medians.',
 			de: 'Gestapelte Segmente addieren sich zum Balken, das geht mit Anzahlen und Summen, nicht mit Mittelwerten oder Medianen.'
@@ -418,6 +418,11 @@ export function extraText(e: Extra, lang: Lang): string {
 		return {
 			en: `stacked to 100 % on ${e.channel}`,
 			de: `auf ${e.channel} zu 100 % gestapelt`
+		}[lang];
+	if (e.kind === 'group')
+		return {
+			en: 'colours side by side (grouped bars)',
+			de: 'Farben nebeneinander (gruppierte Balken)'
 		}[lang];
 	return {
 		en: `${e.channel} in the order ${e.order.map(String).join(', ')}`,

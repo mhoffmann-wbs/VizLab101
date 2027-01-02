@@ -121,7 +121,7 @@ export function seaborn(spec: ChartSpec): Generated {
 		const args = `x=${py(x.field!)}, binwidth=${step}, binrange=(${start}, ${end})`;
 		call = grid ? `g = sns.displot(${df}, ${args}${col_})` : `ax = sns.histplot(${df}, ${args})`;
 		setLabel('y', t.y); // histplot says "Count"
-	} else if (mark === 'bar' && color) {
+	} else if (mark === 'bar' && color && y.stack !== 'group') {
 		// Stacked: histplot counts (or sums with weights=) per category; it keeps the data's order.
 		// Numbers as text, or histplot would bin them; multiple="fill" scales each bar to 1.
 		const weights = y.aggregate === 'sum' ? `, weights=${py(y.field!)}` : '';
@@ -150,9 +150,14 @@ export function seaborn(spec: ChartSpec): Generated {
 			isHorizontal(spec) && val.aggregate !== 'count' && numericField(spec, cat.field!)
 				? ', orient="h"'
 				: '';
-		if (val.aggregate === 'count') call = `ax = sns.countplot(${df}, ${cx}=${c}, ${order})`;
+		// Grouped: hue puts one bar per colour side by side in each category (dodge, seaborn's default).
+		const hues = color
+			? `${hue}, hue_order=sorted(${col(df, color.field!)}.dropna().unique())` +
+				(color.palette ? ', saturation=1' : '')
+			: '';
+		if (val.aggregate === 'count') call = `ax = sns.countplot(${df}, ${cx}=${c}${hues}, ${order})`;
 		else
-			call = `ax = sns.barplot(${df}, ${cx}=${c}, ${cy}=${py(val.field!)}, estimator=${py(val.aggregate!)}, errorbar=None, ${order}${orient})`;
+			call = `ax = sns.barplot(${df}, ${cx}=${c}, ${cy}=${py(val.field!)}${hues}, estimator=${py(val.aggregate!)}, errorbar=None, ${order}${orient})`;
 	} else {
 		const c = spec.color!;
 		const table =
@@ -200,6 +205,10 @@ function setLabelAfter(code: string[], grid: boolean, axis: 'x' | 'y', text: str
 /** Comments for options a reader wouldn't guess from seaborn's defaults. */
 function notes(call: string): string[] {
 	const out: string[] = [];
+	if (call.includes(', hue_order=sorted(') && !call.includes('histplot'))
+		out.push('# hue: one bar per colour, side by side in each category (seaborn dodges them)');
+	if (call.includes('saturation=1'))
+		out.push('# saturation=1: barplot and countplot dull the stated colours to 75 % by default');
 	if (call.includes(', order=sorted('))
 		out.push('# seaborn orders categories as they appear in the data: sort them');
 	if (call.includes(', order=['))
