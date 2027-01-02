@@ -1529,6 +1529,73 @@ list, fixed in code and checked by figspec (as the missions).
       `eda/quality-by-eye` scrolls in a focusable region; no console errors)
 - [x] Deploy: CI green again (the last pushed run failed), push `main`, live on GitHub Pages
 
+### Phase 9 – Gaps: uncertainty, date axes, grouped bars, 2D density, maps, layout
+
+Picked from the backlog on 2027-01-02 by what no module teaches yet (a search of all 62 modules):
+seaborn's interval is switched off with `errorbar=None` in nine modules' code and never explained; no
+module formats a date axis (`mdates`), though most time charts run on `caught_at`; grouped bars, a basic
+comparison chart, appear nowhere (no `barmode="group"`, no `xOffset`); overplotting stops at hexbin (no
+2D histogram, no marginals); the recovery map is drawn only in the lesson and in matplotlib; matplotlib
+layout stops at `subplot_mosaic` (no `GridSpec`, no `supxlabel`). Each item is a further example in an
+existing module (hand-built chart, panel, `<TryThis>`, EN/DE, claims pinned in the module test); the rest
+stays in the backlog. Engine work first, because `choosing/comparison` needs it.
+
+**Uncertainty: what the band and the bars mean**
+
+- [ ] `seaborn/categorical`: `pointplot` and `barplot` with their error bars: mean ± what? (`errorbar=`
+      `"ci"`, `"se"`, `"sd"`, `"pi"` on the same species, with `seed=`; pin each interval against a
+      bootstrap and the formulas in .venv); `hue=` inside the classes (age, `dodge`)
+- [ ] `seaborn/relational`: `lineplot` with `hue`/`style` (dashes) on the captures per day of the three
+      strategies, and its default mean ± 95 % CI band (what is averaged, and why it is wide in April)
+- [ ] `grammar/stat-transforms`: the count of a bin next to its mean (a bar's shade by its count, so a
+      one-bird mean looks as weak as it is)
+- [ ] `honest/normalise-first`: a rate on little effort is noisy (captures per 100 net-hours per net and
+      month: the reed nets in April swing widest); a funnel plot of rate against hours
+
+**Dates on the axis**
+
+- [ ] `matplotlib/ticks-and-formatters`: `mdates.MonthLocator` + `DateFormatter("%b")` on the daily
+      captures, and `ConciseDateFormatter`; `PercentFormatter` for the share of the season's captures;
+      `tick_params(rotation=45)` against thinning the labels
+- [ ] `choosing/change-over-time`: captures per 100 net-hours per day (with the effort table, gaps where
+      every net was closed); weekly sums as bars next to the 7-day line (where the week boundaries
+      fall); Altair's `transform_window` for the rolling mean
+- [ ] `interactive/hover-and-tooltips`: `hovermode="x unified"` on the captures per day by strategy;
+      dates in a hovertemplate (`%{customdata[1]|%d %b %H:%M}`) and in Altair
+      (`alt.Tooltip("caught_at:T", format=…)`, with its time-zone question)
+
+**Grouped bars**
+
+- [ ] gg engine: grouped bars (`xOffset` in Altair, `barmode="group"` in plotly, seaborn
+      `multiple="dodge"` / `hue` on `barplot`, offsets in matplotlib); a corpus spec in `crosscheck.test.ts`
+- [ ] `choosing/comparison`: grouped vs. stacked bars for two factors (age within species) in the
+      four-library panel; a dot plot (Cleveland) next to the bars, without the zero
+
+**Two variables, many points**
+
+- [ ] `perception/overplotting`: a 2D histogram (`hist2d`, plotly `density_heatmap`, Altair binned
+      `rect`) next to the hexagons; jitter for values on a grid (fat score 0–7 against mass)
+- [ ] `eda/bivariate`: `sns.jointplot` with marginal histograms (the univariate view on both axes);
+      `hexbin` for the 4,499 dots of wing against mass
+
+**The map in every library**
+
+- [ ] `eda/place`: the recovery map in the four-library panel on `land.geojson` (plotly line traces or
+      Scattergeo with `topojsonURL`, Altair `mark_geoshape` + `project(type="azimuthalEquidistant")`);
+      recoveries by `days` (how fast: the chiffchaff 382 km in 5 days)
+
+**Layout beyond the mosaic**
+
+- [ ] `matplotlib/subplots-layout`: `GridSpec` with `height_ratios` and nested `subfigures`; a shared x
+      axis (`sharex=True`); `fig.supxlabel`/`supylabel`; a colour bar on one panel (constrained layout
+      makes room, `tight_layout` warns)
+
+**Close**
+
+- [ ] Glossary terms for the new ideas (confidence interval vs. standard error, grouped bars, 2D
+      histogram, marginal plot), pinned in `terms.test.ts`
+- [ ] Full check (EN/DE, light/dark, `W=500`, a11y audit at zero), README if the scope line changes, deploy
+
 ## Additional examples (backlog)
 
 - `honest/binning-choices`: the whole wing column, where 25 mm bins from 45 hide the thrushes' hump
@@ -1536,9 +1603,7 @@ list, fixed in code and checked by figspec (as the missions).
   start splits or keeps the fall of 14 October); KDE bandwidth as the same choice (`bw_adjust`); plotly's
   own bins from plotly.js (pinned in the browser); an ECDF as the chart without bins
 
-- `honest/normalise-first`: a rate on little effort is noisy (captures per 100 net-hours per net and
-  month: the reed nets in April with few hours swing widest; a funnel plot of rate against hours);
-  per capita on a map (the classic choropleth trap) with the recoveries per country
+- `honest/normalise-first`: per capita on a map (the classic choropleth trap) with the recoveries per country
 
 - `honest/dual-axes`: a scatter of captures against temperature, one labelled dot per month, as the
   chart for "does the catch follow the temperature?"; both lines indexed to 100 at a base month (they
@@ -1568,9 +1633,8 @@ list, fixed in code and checked by figspec (as the missions).
   is steeper, in frames of different shape, error by angle); `ax.set_aspect("equal")` where it is
   right (nets on the island map, wing against tail in mm); banking by the average orientation instead
   of the median
-- `perception/overplotting`: jitter for values on a grid (fat score 0–7 against mass; the heaping
-  ringer's wings at 0 and 5 mm); marker size as a third remedy (`s=4`); a 2D histogram
-  (`hist2d`, plotly `density_heatmap`, Altair binned `rect`) next to the hexagons; hexbin with
+- `perception/overplotting`: jitter for the heaping ringer's wings at 0 and 5 mm; marker size as a
+  third remedy (`s=4`); hexbin with
   `extent` that leaves the decimal slips out; a log colour scale in the lesson
 - `perception/bars-start-at-zero`: the differences themselves as bars (mass above the fat-0 mean,
   from 0); a line chart of mean mass by hour after sunrise, where a cut axis is fine; a "lie factor"
@@ -1578,14 +1642,10 @@ list, fixed in code and checked by figspec (as the missions).
 - `choosing/distribution`: a violin as a sixth view; the same five views for the robin's mass with
   the 192 g decimal slip (what an outlier does to each); a data set where plotly's box differs
   (decimal masses) to show the quartile rules side by side
-- `choosing/change-over-time`: captures per 100 net-hours per day (with the effort table, gaps where
-  every net was closed); weekly sums as bars next to the 7-day line (where the week boundaries fall);
-  time of day (captures per hour after sunrise) as a second time axis; Altair's `transform_window` for
-  the rolling mean in the browser
+- `choosing/change-over-time`: time of day (captures per hour after sunrise) as a second time axis
 - `choosing/chart-chooser`: more columns (`fat` as an ordered category, `age`, `species` with 25
   categories → top 10 + other); a reverse round (here is a chart: which columns and which question?)
-- `choosing/comparison`: a dot plot (Cleveland) next to the bars, without the zero; grouped vs. stacked
-  bars for two factors (age within species); top 10 + "other"
+- `choosing/comparison`: top 10 + "other"
 - `choosing/relationship`: fat score (0–8) against mass, where the dots stack in columns (strip or box
   per fat class instead); the same paradox for wing vs. mass across all 25 species (r 0.94, driven by
   the thrushes); the swapped willow warbler as the one dot far off both clouds
@@ -1617,8 +1677,7 @@ list, fixed in code and checked by figspec (as the missions).
   a count (a dot plot) and points on a category (a strip), which Altair draws and the engine doesn't
   yet
 - `grammar/stat-transforms`: loess as a third smoothing choice (Altair `transform_loess`, seaborn
-  `regplot(lowess=True)` needs statsmodels); the count of a bin next to its mean (a bar's width or
-  shade by its count, so a one-bird mean looks as weak as it is); bin width as a choice in the
+  `regplot(lowess=True)` needs statsmodels); bin width as a choice in the
   lesson (1, 2, 3 h); `transformed_data()` (needs VegaFusion) to print Altair's own stat table
 - `grammar/scales`: an explicit `domain` (and `clip=True`, since Altair draws points outside it
   beyond the frame); `zero=False` on a y axis far from 0 (mass of the thrushes); a sqrt scale for
@@ -1646,11 +1705,7 @@ list, fixed in code and checked by figspec (as the missions).
   object style's strength, against pyplot's `plt.subplot(1, 3, i)` in a loop; `plt.figure(num)`
   switching between two open figures (the current Figure as a second memory); pandas' `df.plot`,
   which draws on the current Axes unless given `ax=`
-- `matplotlib/subplots-layout`: `GridSpec` with `height_ratios` and nested
-  `subgridspec`/`subfigures`; a shared x axis (`sharex=True`: inner tick labels hidden, so
-  constrained layout gives the rows more room); `fig.supxlabel`/`supylabel` for one label per
-  figure; a colour bar on one panel (constrained layout makes room for it, `tight_layout` warns);
-  `layout="compressed"` for a grid of fixed-aspect images; `"."` for an empty cell in the mosaic
+- `matplotlib/subplots-layout`: `subgridspec`; `layout="compressed"` for a grid of fixed-aspect images; `"."` for an empty cell in the mosaic
 - `matplotlib/styling-rcparams`: your own `.mplstyle` file (written to the working directory, then
   `plt.style.use("./skerryholm.mplstyle")`), a house style for the observatory; `dark_background`
   and why a figure for a dark page needs more than a dark facecolor; `axes.prop_cycle` with a
@@ -1658,10 +1713,7 @@ list, fixed in code and checked by figspec (as the missions).
   `set_theme` as rcParams (chapter 6 link); `plt.rcParams` printed as a diff against
   `rcParamsDefault`
 - `matplotlib/ticks-and-formatters`: `MaxNLocator(integer=True)` so the narrowest figure gets no
-  tick between two months; minor ticks (`AutoMinorLocator`, one per month under named quarters);
-  dates on the axis (`mdates.MonthLocator` + `DateFormatter("%b")` on the daily captures, and
-  `ConciseDateFormatter`); `PercentFormatter` for the share of the season's captures;
-  `tick_params(rotation=45)` as the usual fix for crowded labels, against thinning them
+  tick between two months; minor ticks (`AutoMinorLocator`, one per month under named quarters)
 - `matplotlib/saving`: `fig.legend(loc="outside right upper")` with the constrained layout as a
   second fix; `facecolor` for a dark slide; JPEG's artefacts on the thin lines next to PNG
   (`pil_kwargs={"quality": …}`); a 3.2 in column at 300 dpi (what a journal asks for) and how the
@@ -1671,11 +1723,9 @@ list, fixed in code and checked by figspec (as the missions).
   29 bins, 21 empty, see Phase 1) next to `discrete=True`; `element="step"` and `fill=False` for
   overlapping groups; `kdeplot(cut=0)` and `clip=` where wings can't be negative; `log_scale=True`
   for the recoveries' distances; `ecdfplot(complementary=True)`
-- `seaborn/categorical`: `hue=` inside the classes (age: adults and first-years side by side,
-  `dodge`), `split=True` violins; `inner="quart"` / `"stick"`; `boxenplot` for the 4,499 birds;
-  `pointplot` and `barplot` with their error bars (mean ± what?); `native_scale=True` for a numeric x
-- `seaborn/relational`: `lineplot` with `hue`/`style` (dashes) on the captures per day of the three
-  strategies, and its default mean ± 95 % CI band; the brief legend of a numeric hue with more than
+- `seaborn/categorical`: `split=True` violins; `inner="quart"` / `"stick"`; `boxenplot` for the
+  4,499 birds; `native_scale=True` for a numeric x
+- `seaborn/relational`: the brief legend of a numeric hue with more than
   6 levels (robins, fat 0–6: `MaxNLocator` ticks, entries that aren't in the data); `hue_norm` /
   `size_norm` to put fat on a fixed 0–8 scale across species; `style="fat"` (six markers);
   `sns.set_theme()` switching the categorical colours from tab10 to "deep"
@@ -1697,10 +1747,7 @@ list, fixed in code and checked by figspec (as the missions).
   column (traces per combination: 25 × 2); `px.histogram(color=…)` stacks by default
   (`barmode="relative"`); `legendgroup` shared by two traces so one click hides both;
   `fig.to_json()` and its size with 4,499 points as base64 `bdata`
-- `interactive/hover-and-tooltips`: `hovermode="x unified"` on the captures per day by strategy
-  (one label for every trace at a date); `hoverlabel` (bgcolor, font, `namelength`); dates in a
-  hovertemplate (`%{customdata[1]|%d %b %H:%M}` after `parse_dates`, and Altair's
-  `alt.Tooltip("caught_at:T", format=…)` with its time-zone question); `hover_data` as a dict with
+- `interactive/hover-and-tooltips`: `hoverlabel` (bgcolor, font, `namelength`); `hover_data` as a dict with
   a format (`"mass_g": ":.1f"`); `fig.update_layout(hovermode=False)`
 - `interactive/plotly-facets-animation`: `animation_group` (a bird's ring across frames, the
   recaptures moving); `facet_row="age"` with `facet_col="strategy"`; an animated bar chart of the
@@ -1708,16 +1755,13 @@ list, fixed in code and checked by figspec (as the missions).
   (`fig.layout.updatemenus[0].buttons[0].args[1]["frame"]["duration"]`); facets with
   `facet_col_spacing` and `fig.for_each_annotation` to shorten the titles (`month=3` → `3`)
 - `eda/bivariate`: hours since sunrise instead of UTC hours (the planted effect, closer to 0.7 %);
-  `sns.jointplot` with marginal histograms (the univariate view on both axes); `hexbin` for the 4,499
-  dots of wing against mass; residuals from the fat line against the hour
+  residuals from the fat line against the hour
 - `eda/time-patterns`: hours after sunrise (an astronomical formula or a `sunrise` column in
   `weather`) to separate time of day from season; the lineup for the hour × month heat map; a
   calendar heat map of the season (weeks × weekdays, `calplot`-style) where the fall is one cell;
   weekday by strategy (still nothing); the permutation's distribution as a histogram with the real
   spread marked
-- `eda/place`: the recovery map in the four-library panel on `land.geojson` (plotly line traces or
-  Scattergeo with `topojsonURL`, Altair `mark_geoshape` + `project(type="azimuthalEquidistant")`);
-  recoveries by `days` (how fast: the chiffchaff 382 km in 5 days); a hexbin or KDE of the nets'
+- `eda/place`: a hexbin or KDE of the nets'
   captures on the island; the island's outline (it isn't in Natural Earth)
 - `eda/multivariate`: the heat map in the four-library panel (plotly `px.imshow(text_auto=True)`,
   Altair `mark_rect` + `mark_text`); Spearman (`corr(method="spearman")`) next to Pearson on the
@@ -1729,8 +1773,6 @@ list, fixed in code and checked by figspec (as the missions).
   histogram; the engine learning `log` on a box plot's x
 - `eda/eda-workflow`: a fifth turn on effort (birds per 100 net-hours per day, the fall still on
   top?); the loop written as notebook cells you run one by one, the log as a Markdown cell
-- gg engine: grouped bars (`xOffset` in Altair, `barmode="group"`, seaborn `multiple="dodge"`) so the
-  third layout can go into the four-library panel too
 - gg engine: a regression line layer over the points (the `fit` stat exists since
   `grammar/stat-transforms`; seaborn `regplot`/`lmplot` with the scatter, plotly `trendline="ols"`
   needs statsmodels), so the per-species lines can go into the four-library panel too
