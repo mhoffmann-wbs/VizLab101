@@ -8,6 +8,7 @@ import { docMembers, usedMembers } from '#lib/docs/index.ts';
 import { hasVenvPython, runSnippet } from '#lib/python/testing.ts';
 import examples from './examples.ts';
 import meta from './meta.ts';
+import * as dt from './dates.ts';
 import {
 	CLASSES,
 	DIGIT,
@@ -237,5 +238,266 @@ print(json.dumps([t.get_window_extent().width * 72 / fig.dpi for t in texts]))`)
 		const out2 = runSnippet(every500).trim().split('\n');
 		expect(out2[1]).toBe('MultipleLocator StrMethodFormatter');
 		expect(out2[4]).toBe("y labels: ['−500', '0', '500', '1,000', '1,500']");
+	});
+});
+
+// ---- second example: dates on the axis -------------------------------------------------------------
+
+describe('the date data (model)', () => {
+	it('246 days from 15 March to 15 November, 4,499 captures, the busiest day 14 October with 286', () => {
+		expect(dt.DAILY).toHaveLength(246);
+		expect(dt.dayNumber('2026-03-15')).toBe(dt.DAILY[0].day);
+		expect(dt.dayNumber('2026-11-15')).toBe(dt.DAILY.at(-1)!.day);
+		expect(dt.TOTAL).toBe(4499);
+		const top = dt.DAILY.reduce((a, b) => (b.n > a.n ? b : a));
+		expect([top.n, new Date(top.day * 864e5).toISOString().slice(0, 10)]).toEqual([
+			286,
+			'2026-10-14'
+		]);
+	});
+
+	it('the view of the season runs from 2 March 18:00 to 27 November 06:00; y limits as matplotlib', () => {
+		expect(dt.XLIMS.season[0]).toBeCloseTo(dt.dayNumber('2026-03-02') + 0.75, 9);
+		expect(dt.XLIMS.season[1]).toBeCloseTo(dt.dayNumber('2026-11-27') + 0.25, 9);
+		expect(dt.YLIM.count.map((v) => Math.round(v * 10) / 10)).toEqual([-14.3, 300.3]);
+		expect(dt.YLIM.share[0]).toBeCloseTo(-0.04976661480328962, 9);
+		expect(dt.YLIM.share[1]).toBeCloseTo(1.0499888864192042, 9);
+	});
+
+	it('at 6.4 in the month ticks are 39.8 to 41.1 pt apart, and the margin under the axes is 28.5 pt', () => {
+		const s = dt.state(6.4, 'season', 'default', 'count');
+		const gaps = s.xticks.slice(1).map((t, i) => s.px(t.at) - s.px(s.xticks[i].at));
+		expect([Math.min(...gaps), Math.max(...gaps)].map((v) => Math.round(v * 10) / 10)).toEqual([
+			39.8, 41.1
+		]);
+		expect(s.axes.y).toBeCloseTo(28.5, 1);
+		expect(dt.DAILY.filter((d) => d.n === 0)).toHaveLength(8);
+		expect(1 - dt.SHARE[dt.dayNumber('2026-10-01') - dt.DAILY[0].day].n).toBeCloseTo(0.328, 3);
+	});
+
+	it('the share: 66.4 % by 30 September, 67.2 % by 1 October, half by 8 September', () => {
+		const at = (iso: string) => dt.SHARE[dt.dayNumber(iso) - dt.DAILY[0].day].n;
+		expect(at('2026-09-30')).toBeCloseTo(0.6641475883529673, 12);
+		expect(at('2026-10-01')).toBeCloseTo(0.67192709490998, 12);
+		const half = dt.SHARE.find((d) => d.n >= 0.5)!;
+		expect(new Date(half.day * 864e5).toISOString().slice(0, 10)).toBe('2026-09-08');
+		expect(dt.SHARE.at(-1)!.n).toBe(1);
+	});
+
+	it('the ticks do not depend on the width; which widths run labels into each other', () => {
+		const overlapping = (view: dt.View, way: dt.Way) =>
+			dt.WIDTHS.filter((w) => dt.state(w, view, way, 'count').overlaps > 0);
+		const upTo = (max: number) => dt.WIDTHS.filter((w) => w <= max);
+		// The season: month-start labels "2026-04" (41.5 pt) run into each other up to 6.4 in.
+		expect(overlapping('season', 'default')).toEqual(upTo(6.4));
+		expect(overlapping('season', 'rotated')).toEqual(upTo(5.6));
+		expect(overlapping('season', 'month')).toEqual(upTo(2.8));
+		expect(overlapping('season', 'concise')).toEqual(upTo(2.8));
+		// October: "2026-10-01" (57.7 pt) every four days, and 1 November three days after the 29th.
+		expect(overlapping('october', 'default')).toEqual(dt.WIDTHS);
+		expect(overlapping('october', 'rotated')).toEqual(upTo(8.8));
+		expect(overlapping('october', 'month')).toEqual([]);
+		expect(overlapping('october', 'concise')).toEqual(upTo(2.8));
+		// One week: a label every day.
+		expect(overlapping('week', 'default')).toEqual(upTo(7.2));
+		expect(overlapping('week', 'rotated')).toEqual(upTo(6));
+		expect(overlapping('week', 'month')).toEqual([]);
+		expect(overlapping('week', 'concise')).toEqual([]);
+		for (const view of dt.VIEWS)
+			for (const way of dt.WAYS)
+				expect(
+					new Set(
+						dt.WIDTHS.map((w) =>
+							dt
+								.state(w, view, way, 'count')
+								.xticks.map((t) => t.label)
+								.join()
+						)
+					).size
+				).toBe(1);
+	});
+});
+
+/** What the figure of a state holds, read off matplotlib as JSON (appended to the lesson's own code). */
+const DATE_PROBE = String.raw`
+import json
+fig.draw_without_rendering()
+x0, x1 = ax.get_xlim()
+y0, y1 = ax.get_ylim()
+ticks = list(zip(ax.get_xticks(), ax.get_xticklabels()))
+ext = [l.get_window_extent() for t, l in ticks]
+print(json.dumps({
+    "locator": type(ax.xaxis.get_major_locator()).__name__,
+    "formatter": type(ax.xaxis.get_major_formatter()).__name__,
+    "yformatter": type(ax.yaxis.get_major_formatter()).__name__,
+    "xlim": [float(x0), float(x1)],
+    "ylim": [float(y0), float(y1)],
+    "xticks": [[float(t), l.get_text()] for t, l in ticks],
+    "widths": [round(e.width * 72 / fig.dpi, 1) for e in ext],
+    "overlaps": int(sum(ext[i].x1 > ext[i + 1].x0 for i in range(len(ext) - 1))),
+    "offset": ax.xaxis.get_offset_text().get_text(),
+    "yticks": [[float(t), l.get_text()] for t, l in zip(ax.get_yticks(), ax.get_yticklabels())],
+}))
+plt.close("all")
+`;
+
+const lastLines = (code: string, n: number) => runSnippet(code).trim().split('\n').slice(-n);
+
+describe.skipIf(!hasVenvPython())('matplotlib draws the date axes the lesson draws', () => {
+	const xstates = dt.WIDTHS.flatMap((w) =>
+		dt.VIEWS.flatMap((view) => dt.WAYS.map((way) => ({ w, view, way, y: 'count' as dt.Y })))
+	);
+	const ystates = dt.VIEWS.flatMap((view) =>
+		dt.YS.map((y) => ({ w: 6.4, view, way: 'default' as dt.Way, y }))
+	);
+	const states = [...xstates, ...ystates];
+
+	const figs = () => {
+		const program = states
+			.map(({ w, view, way, y }) => {
+				const c = dt.code(w, view, way, y).replace(/\nplt\.show\(\)$/, '');
+				return `${c}\n${DATE_PROBE}`;
+			})
+			.join('\n');
+		return runSnippet(program)
+			.trim()
+			.split('\n')
+			.map((l) => JSON.parse(l));
+	};
+
+	it('every width, view, way and y: ticks, labels, offset, classes, y labels and overlaps as dates.ts', () => {
+		const out = figs();
+		expect(out).toHaveLength(states.length);
+		out.forEach((f, i) => {
+			const { w, view, way, y } = states[i];
+			const s = dt.state(w, view, way, y);
+			const at = `${w} in, ${view}, ${way}, ${y}`;
+			expect(f.locator, at).toBe(dt.CLASSES[way].locator);
+			expect(f.formatter, at).toBe(dt.CLASSES[way].formatter);
+			expect(f.yformatter, at).toBe(dt.Y_CLASSES[y]);
+			expect(f.xlim[0], at).toBeCloseTo(s.xlim[0], 6);
+			expect(f.xlim[1], at).toBeCloseTo(s.xlim[1], 6);
+			expect(f.ylim[0], at).toBeCloseTo(s.ylim[0], 6);
+			expect(f.ylim[1], at).toBeCloseTo(s.ylim[1], 6);
+			// get_xticks() holds exactly the ticks in the table: none past the ends of the view.
+			expect(f.xticks, at).toEqual(s.xticks.map((t) => [t.at, t.label]));
+			f.widths.forEach((width: number, k: number) =>
+				expect(Math.abs(width - s.xticks[k].width), `${at} label ${k}`).toBeLessThan(0.3)
+			);
+			expect(f.overlaps, at).toBe(s.overlaps);
+			expect(f.offset, at).toBe(s.offset);
+			expect(
+				f.yticks
+					.filter(([t]: [number]) => t >= s.ylim[0] && t <= s.ylim[1])
+					.map(([t, l]: [number, string]) => [Math.round(t * 1e6) / 1e6, l]),
+				at
+			).toEqual(
+				s.yticks.filter((t) => t.shown).map((t) => [Math.round(t.at * 1e6) / 1e6, t.label])
+			);
+		});
+	});
+
+	it('the daily counts are what resample("D").size() gives, 0 on the eight empty days', () => {
+		const out = JSON.parse(
+			lastLines(
+				String.raw`import json
+import pandas as pd
+captures = pd.read_csv("captures.csv", parse_dates=["caught_at"])
+daily = captures.set_index("caught_at").resample("D").size()
+print(json.dumps([int(v) for v in daily.values]))`,
+				1
+			)[0]
+		);
+		expect(dt.DAILY.map((d) => d.n)).toEqual(out);
+		expect(out.filter((v: number) => v === 0)).toHaveLength(8);
+	});
+
+	it('dates: the defaults are AutoDateLocator and AutoDateFormatter, labels 2026-04 … 2026-11; a tick is a day count', () => {
+		expect(lastLines(examples.dates, 7)).toEqual([
+			'AutoDateLocator AutoDateFormatter',
+			"   ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'] ''",
+			'MonthLocator DateFormatter',
+			"   ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'] ''",
+			'AutoDateLocator ConciseDateFormatter',
+			"   ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'] '2026'",
+			'20544.0 2026-04-01'
+		]);
+		expect(dt.dayNumber('2026-04-01')).toBe(20544);
+	});
+
+	it('share: percent labels from −20% to 120%, flat x labels 41.4 pt wide, turned 36.4 pt', () => {
+		expect(lastLines(examples.share, 4)).toEqual([
+			"y labels: ['−20%', '0%', '20%', '40%', '60%', '80%', '100%', '120%']",
+			"x labels: ['2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']",
+			'flat: 41.4 pt wide',
+			'turned: 36.4 pt wide'
+		]);
+	});
+
+	it('TryThis: set_xlim to 12–19 October: labels of every day, Oct and Oct, 12 … 19 with 2026-Oct', () => {
+		const week = examples.dates.replace(
+			'fig.draw_without_rendering()',
+			'for ax in axs:\n    ax.set_xlim(pd.Timestamp("2026-10-12"), pd.Timestamp("2026-10-19"))\nfig.draw_without_rendering()'
+		);
+		expect(lastLines(week, 7)).toEqual([
+			'AutoDateLocator AutoDateFormatter',
+			"   ['2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17', '2026-10-18', '2026-10-19'] ''",
+			'MonthLocator DateFormatter',
+			"   ['Oct', 'Oct'] ''",
+			'AutoDateLocator ConciseDateFormatter',
+			"   ['12', '13', '14', '15', '16', '17', '18', '19'] '2026-Oct'",
+			'20738.0 2026-10-12'
+		]);
+	});
+
+	it('TryThis: MonthLocator(interval=2) with "%d %b" gives 01 Apr, 01 Jun, 01 Aug, 01 Oct', () => {
+		const code = examples.dates
+			.replace('MonthLocator()', 'MonthLocator(interval=2)')
+			.replace('DateFormatter("%b")', 'DateFormatter("%d %b")');
+		expect(code).not.toBe(examples.dates);
+		expect(lastLines(code, 5)[1]).toBe("   ['01 Apr', '01 Jun', '01 Aug', '01 Oct'] ''");
+	});
+
+	it('TryThis: PercentFormatter(xmax=1, decimals=1) writes 20.0%', () => {
+		const code = examples.share.replace(
+			'PercentFormatter(xmax=1)',
+			'PercentFormatter(xmax=1, decimals=1)'
+		);
+		expect(code).not.toBe(examples.share);
+		expect(lastLines(code, 4)[0]).toBe(
+			"y labels: ['−20.0%', '0.0%', '20.0%', '40.0%', '60.0%', '80.0%', '100.0%', '120.0%']"
+		);
+	});
+
+	it('turned labels reach below the figure with the default margins, not with layout="constrained"', () => {
+		const probe = (layout: string) =>
+			Number(
+				lastLines(
+					String.raw`import pandas as pd
+import matplotlib.pyplot as plt
+captures = pd.read_csv("captures.csv", parse_dates=["caught_at"])
+daily = captures.set_index("caught_at").resample("D").size()
+fig, ax = plt.subplots(figsize=(6.4, 3.6)${layout})
+ax.plot(daily.index, daily.values)
+ax.tick_params(axis="x", rotation=45)
+fig.draw_without_rendering()
+print(min(l.get_window_extent().y0 for l in ax.get_xticklabels()))`,
+					1
+				)[0]
+			);
+		expect(probe('')).toBeLessThan(0);
+		expect(probe(', layout="constrained"')).toBeGreaterThanOrEqual(0);
+	});
+
+	it('meta.docs covers every call in the date snippets, the lesson code and the TryThis edits', () => {
+		const documented = new Set(meta.docs.flatMap(docMembers));
+		const all = [
+			examples.dates,
+			examples.share,
+			...dt.VIEWS.flatMap((v) => dt.WAYS.flatMap((w) => dt.YS.map((y) => dt.code(6.4, v, w, y)))),
+			'axs[1].xaxis.set_major_locator(mdates.MonthLocator(interval=2))'
+		];
+		const missing = new Set(all.flatMap(usedMembers).filter((m) => !documented.has(m)));
+		expect([...missing]).toEqual([]);
 	});
 });

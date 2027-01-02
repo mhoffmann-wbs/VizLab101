@@ -1558,7 +1558,7 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 
 **Dates on the axis**
 
-- [ ] `matplotlib/ticks-and-formatters`: `mdates.MonthLocator` + `DateFormatter("%b")` on the daily
+- [x] `matplotlib/ticks-and-formatters`: `mdates.MonthLocator` + `DateFormatter("%b")` on the daily
       captures, and `ConciseDateFormatter`; `PercentFormatter` for the share of the season's captures;
       `tick_params(rotation=45)` against thinning the labels
 - [ ] `choosing/change-over-time`: captures per 100 net-hours per day (with the effort table, gaps where

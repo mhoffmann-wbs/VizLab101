@@ -122,6 +122,13 @@ const apis = [
 	'ticker#FuncFormatter',
 	'ticker#StrMethodFormatter',
 	'ticker#PercentFormatter',
+	'dates#MonthLocator',
+	'dates#DateFormatter',
+	'dates#ConciseDateFormatter',
+	'dates#AutoDateLocator',
+	'dates#AutoDateFormatter',
+	'dates#num2date',
+	'axis.Axis.get_offset_text',
 	'pyplot.savefig',
 	'pyplot.close',
 	'pyplot.imread',
@@ -166,6 +173,9 @@ const guides = {
 	'users/explain/axes/axes_ticks': { title: 'Axis ticks' },
 	'gallery/ticks/tick-locators': { title: 'Tick locators' },
 	'gallery/ticks/tick-formatters': { title: 'Tick formatters' },
+	'gallery/ticks/date_concise_formatter': {
+		title: 'Format date ticks using ConciseDateFormatter'
+	},
 	'users/explain/axes/legend_guide': { title: 'Legend guide' }
 } as const;
 

@@ -44,6 +44,8 @@ const apis = [
 	'Series.describe',
 	'Series.mean',
 	'Series.sum',
+	'Series.cumsum',
+	'Timestamp.strftime',
 	'Series.corr',
 	'Series.reset_index',
 	'Series.rename',
