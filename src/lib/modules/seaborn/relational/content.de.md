@@ -1,5 +1,6 @@
 <script>
 	import Lesson from './Lesson.svelte';
+	import Band from './Band.svelte';
 	import examples from './examples.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
 	import DocLink from '#lib/ui/DocLink.svelte';
@@ -81,9 +82,76 @@ Schreibweisen für eine Palette.
 
 </TryThis>
 
+## Eine Linie mit Band: Mittelwert wovon?
+
+Die Funktion <DocLink lib="seaborn" api="lineplot" /> zeichnet einen Punkt pro x-Wert, nicht einen pro
+Zeile. Wo mehrere Zeilen denselben x-Wert haben, fasst sie sie zusammen: standardmäßig zum Mittelwert
+(`estimator="mean"`), und um ihn ein Band, `errorbar=("ci", 95)`: die mittleren 95 % der Mittelwerte aus
+1.000 Bootstrap-Ziehungen dieser Zeilen, dasselbe Intervall, das das Modul zu Kategorien in seaborn mit den
+anderen Fehlerbalken vergleicht. Ein Band gibt es nur, wo Zeilen einen x-Wert teilen, also kommt es auf
+den Zuschnitt an. Hier gibt es eine Zeile pro Tag und Strategie (Langstreckenzieher, Kurzstreckenzieher,
+Standvögel) mit den Fängen dieses Tages, und x ist der Monat. Jeder Punkt ist der Mittelwert der Fänge
+pro Tag eines Monats, und das Band sagt, wie sicher dieser Mittelwert ist. Ein Tag ohne Vogel dieser
+Strategie ist eine Zeile mit 0.
+
+## Du bist dran: Wo ist das Band breit, und warum?
+
+Die Station war 240 Tage offen, vom 15. März bis 15. November, die 3 Strategien geben also 720 Zeilen,
+und die 4.499 Fänge verteilen sich auf 1.523, 352 und 2.624. Schalte das Band an und aus, wähle dann eine
+Strategie und einen Monat: Die Balken zeigen die Tage hinter diesem Punkt, der getönte Streifen das Band.
+
+<Band />
+
+- **Am breitesten: Kurzstreckenzieher im Oktober.** Der Mittelwert ist 43,2 Fänge pro Tag, das Band
+  reicht von 28,8 bis 62,1, 33,3 breit, das 2,6-Fache des nächstbreiten (Kurzstreckenzieher im
+  September, 12,6). Wähle es aus: 1.338 Fänge in 31 Tagen, und einer davon, der 14. Oktober, hat 278. Die
+  drei stärksten Tage (14., 15. und 13. Oktober) vereinen 37 % des Monats, und die Standardabweichung
+  der Tage, 51,1, ist größer als ihr Mittelwert. Ob eine Ziehung diese Tage zwei- oder dreimal erwischt
+  oder gar nicht, verschiebt ihren Mittelwert stark, also ist das Band breit, und es reicht weiter nach
+  oben (18,9) als nach unten (14,4).
+- **Schmal: dieselben Vögel im April.** Mittelwert 14,8, Band 12,6 bis 16,9, 4,3 breit. Die 30 Tage
+  gleichen sich (Standardabweichung 6,4, stärkster Tag 29), also liegt jede Ziehung nah am Mittelwert.
+- **Weniger Tage sind nicht die ganze Geschichte.** Der November hat 15 Tage, halb so viele wie der
+  September mit 30, und sein Band (5,7) ist halb so breit. Ein Band wird breit, wenn sich die Tage
+  voneinander unterscheiden.
+- **Das Band ist nicht die Streuung der Tage.** Im Oktober reichen die Balken von 0 bis 278, das Band
+  bleibt zwischen 28,8 und 62,1. Es sagt dir, wo der Mittelwert liegt, nicht, wohin ein Tag
+  wahrscheinlich fällt.
+- **`errorbar=None`** entfernt das Band und lässt den Mittelwert. **`style="strategy"`** gibt jeder Linie ein
+  eigenes Strichmuster (durchgezogen, gestrichelt, gepunktet) zusätzlich zur Farbe, also sind die drei
+  auch in Graustufen zu unterscheiden.
+
+## Die Bibliothek zeichnet es
+
+Das Skript baut die Tabelle (die Strategie kommt aus `species.csv`, die Tage aus `effort.csv`), lässt
+seaborn mitteln (<DocLink lib="seaborn" api="lineplot" />) und zeichnen und liest jedes Band
+mit <DocLink lib="matplotlib" api="collections#Collection.get_paths" /> zurück: seaborn zeichnet es als
+ein gefülltes Polygon pro Strategie. Der Bootstrap ist zufällig, also lässt `seed=0` ihn bei jedem Lauf
+dieselben Ziehungen machen. Das seaborn-Tutorial <DocLink lib="seaborn" guide="tutorial/error_bars" />
+erklärt jede Art von Fehlerbalken.
+
+<PythonPanel code={examples.lineband} />
+
+<TryThis>
+
+- Ändere `seed=0` in `errorbar=None`. Die drei Bänder verschwinden, die Linien bleiben, und die
+  Tabelle der Bänder unter dem Diagramm ist leer.
+- Ändere `seed=0` in `seed=1`. Der Bootstrap zieht andere Stichproben: Das Band für den Oktober wandert
+  von 28,81 bis 62,07 auf 28,97 bis 63,33. Ohne Seed wandert es bei jedem Lauf.
+- Ändere `seed=0` in `errorbar="sd"`. Das Band ist jetzt der Mittelwert ± eine Standardabweichung der
+  Tage, und im Oktober reicht es von −7,95 bis 94,28, 102 breit und unter 0, was kein Tag sein kann. Es
+  zeigt, wo die Tage liegen, nicht, wie sicher der Mittelwert ist.
+- Lösche `style="strategy",`. Die Linien behalten ihre Farben und sind alle durchgezogen.
+
+</TryThis>
+
 **Fazit:** seaborn macht aus einer Zahl eine Spanne und aus einer Kategorie eine Liste, in der
 Reihenfolge deiner Zeilen. Prüf, was jeder Kanal bekommen hat: Die hellste Farbe einer Spanne muss auf
 dem Hintergrund sichtbar bleiben, und eine Größenspanne beginnt bei ihrem kleinsten Wert, nicht bei 0.
-Leg eine Kategorie auf `hue` oder `style`, nicht auf `size`, wo sie wie eine Menge aussieht. Das
+Leg eine Kategorie auf `hue` oder `style`, nicht auf `size`, wo sie wie eine Menge aussieht. Ein Liniendiagramm mit Band braucht mehrere Zeilen pro x: lineplot mittelt sie und zeichnet, wie
+sicher dieser Mittelwert ist (ein 95-%-Bootstrap-Intervall), nicht, wie weit die Zeilen streuen. Am
+breitesten ist es, wo wenige Tage dominieren (Kurzstreckenzieher im Oktober, 28,8 bis 62,1 um einen
+Mittelwert von 43,2); leg die Gruppe auch auf `style`, nicht nur auf `hue`, und gib `seed=` an, damit das
+Band bei jedem Lauf dasselbe ist. Das
 Tutorial <DocLink lib="seaborn" guide="tutorial/relational" /> zeigt dieselben Kanäle bei
 Liniendiagrammen.

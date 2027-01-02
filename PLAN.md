@@ -1548,8 +1548,9 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
       a table of bar lengths. Fat 2 (124 birds): pi 1.39 g, ci 0.12 g; fat 5 (4 birds): 13 possible
       bootstrap means, ci 6.85–7.05 inside ±2 se. Panel: the four kinds side by side; TryThis pinned
       (seed=1, `("se", 2)`, barplot on 0–7.4). `hue=` inside the classes stays in the backlog
-- [ ] `seaborn/relational`: `lineplot` with `hue`/`style` (dashes) on the captures per day of the three
-      strategies, and its default mean ± 95 % CI band (what is averaged, and why it is wide in April)
+- [x] `seaborn/relational`: `lineplot` with `hue`/`style` (dashes) on the captures per day of the three
+      strategies, and its default mean ± 95 % CI band (what is averaged, and why it is wide: the data put
+      the widest band in October, short-distance migrants, with April as the narrow contrast)
 - [ ] `grammar/stat-transforms`: the count of a bin next to its mean (a bar's shade by its count, so a
       one-bird mean looks as weak as it is)
 - [ ] `honest/normalise-first`: a rate on little effort is noisy (captures per 100 net-hours per net and
@@ -1604,7 +1605,7 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 
 **Layout beyond the mosaic**
 
-- [ ] `matplotlib/subplots-layout`: `GridSpec` with `height_ratios` and nested `subfigures`; a shared x
+- [x] `matplotlib/subplots-layout`: `GridSpec` with `height_ratios` and nested `subfigures`; a shared x
       axis (`sharex=True`); `fig.supxlabel`/`supylabel`; a colour bar on one panel (constrained layout
       makes room, `tight_layout` warns)
 
@@ -1724,7 +1725,7 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
   object style's strength, against pyplot's `plt.subplot(1, 3, i)` in a loop; `plt.figure(num)`
   switching between two open figures (the current Figure as a second memory); pandas' `df.plot`,
   which draws on the current Axes unless given `ax=`
-- `matplotlib/subplots-layout`: `subgridspec`; `layout="compressed"` for a grid of fixed-aspect images; `"."` for an empty cell in the mosaic
+- `matplotlib/subplots-layout`: nested `subfigures` and `fig.supylabel` (left out of Phase 9); `subgridspec`; `layout="compressed"` for a grid of fixed-aspect images; `"."` for an empty cell in the mosaic
 - `matplotlib/styling-rcparams`: your own `.mplstyle` file (written to the working directory, then
   `plt.style.use("./skerryholm.mplstyle")`), a house style for the observatory; `dark_background`
   and why a figure for a dark page needs more than a dark facecolor; `axes.prop_cycle` with a
@@ -1745,6 +1746,7 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 - `seaborn/categorical`: `hue=` inside the classes (age: adults and first-years side by side,
   `dodge`); `split=True` violins; `inner="quart"` / `"stick"`; `boxenplot` for the
   4,499 birds; `native_scale=True` for a numeric x
+- `seaborn/relational`: a week-level x for the band example, and `errorbar="sd"` drawn next to the CI in the lesson (today only a TryThis).
 - `seaborn/relational`: the brief legend of a numeric hue with more than
   6 levels (robins, fat 0–6: `MaxNLocator` ticks, entries that aren't in the data); `hue_norm` /
   `size_norm` to put fat on a fixed 0–8 scale across species; `style="fat"` (six markers);

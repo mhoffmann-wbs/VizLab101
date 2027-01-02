@@ -1,5 +1,6 @@
 <script>
 	import Lesson from './Lesson.svelte';
+	import Band from './Band.svelte';
 	import examples from './examples.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
 	import DocLink from '#lib/ui/DocLink.svelte';
@@ -74,8 +75,69 @@ lists the other ways to write a palette.
 
 </TryThis>
 
+## A line with a band: mean of what?
+
+The function <DocLink lib="seaborn" api="lineplot" /> draws one point per x value, not one per row. Where
+several rows share an x, it aggregates them: by default the mean (`estimator="mean"`), and around it a
+band, `errorbar=("ci", 95)`: the middle 95 % of the means of 1,000 bootstrap resamples of those rows,
+the same interval that the module on categories in seaborn compares with the other error bars. A band
+only exists where rows share an x, so the framing matters. Here there is one row per day and strategy
+(long-distance migrants, short-distance migrants, residents) with that day's captures, and x is the
+month. Each point is the mean captures per day of a month, and the band says how sure that mean is. A day
+without a bird of that strategy is a row with 0.
+
+## Your turn: where is the band wide, and why?
+
+The station was open 240 days, from 15 March to 15 November, so the 3 strategies give 720 rows and the
+4,499 captures are split 1,523, 352 and 2,624. Turn the band off and on, then pick a strategy and a
+month: the bars show the days behind that point, the shaded strip the band.
+
+<Band />
+
+- **Widest: short-distance migrants in October.** The mean is 43.2 captures a day and the band runs
+  from 28.8 to 62.1, 33.3 wide, 2.6 times the next widest (short-distance in September, 12.6). Pick it:
+  1,338 captures in 31 days, and one of them, 14 October, has 278. The three busiest days (14, 15 and
+  13 October) hold 37 % of the month, and the standard deviation of the days, 51.1, is larger than
+  their mean. Whether a resample draws those days two or three times or not at all moves its mean a lot,
+  so the band is wide, and it reaches further up (18.9) than down (14.4).
+- **Narrow: the same birds in April.** Mean 14.8, band 12.6 to 16.9, 4.3 wide. The 30 days are alike
+  (standard deviation 6.4, busiest day 29), so every resample lands close to the mean.
+- **Fewer days are not the whole story.** November has 15 days, half of September's 30, and its band
+  (5.7) is half as wide. What widens a band is days that differ from each other.
+- **The band is not the spread of the days.** In October the bars reach from 0 to 278 while the band
+  stays between 28.8 and 62.1. It tells you where the mean is, not where a day is likely to fall.
+- **`errorbar=None`** removes the band and leaves the mean. **`style="strategy"`** gives each line its own
+  dash pattern (solid, dashed, dotted) as well as its colour, so the three still read in greyscale.
+
+## The library draws it
+
+The script builds the table (the strategy comes from `species.csv`, and the days from `effort.csv`),
+lets <DocLink lib="seaborn" api="lineplot" /> average and draw it, and reads each band back
+with <DocLink lib="matplotlib" api="collections#Collection.get_paths" />: seaborn draws it as one filled
+polygon per strategy. The bootstrap is random, so `seed=0` makes it draw the same resamples on every
+run. The seaborn tutorial <DocLink lib="seaborn" guide="tutorial/error_bars" /> explains each kind of
+error bar.
+
+<PythonPanel code={examples.lineband} />
+
+<TryThis>
+
+- Change `seed=0` to `errorbar=None`. The three bands disappear, the lines stay, and the table of
+  bands under the chart is empty.
+- Change `seed=0` to `seed=1`. The bootstrap draws other resamples: the band for October moves from 28.81
+  to 62.07 to 28.97 to 63.33. Without a seed it moves on every run.
+- Change `seed=0` to `errorbar="sd"`. The band is now the mean ± one standard deviation of the days,
+  and October runs from −7.95 to 94.28, 102 wide and below 0, which no day can be. It shows where the
+  days lie, not how sure the mean is.
+- Delete `style="strategy",`. The lines keep their colours and are all solid.
+
+</TryThis>
+
 **Takeaway:** seaborn turns a number into a range and a category into a list, in the order of your
 rows. Check what each channel got: the lightest colour of a range has to stay visible on the
 background, and a size range starts at its smallest value, not at 0. Put a category on `hue` or
-`style`, not on `size`, where it looks like a quantity. The
+`style`, not on `size`, where it looks like a quantity. A line chart with a band needs several rows per x: lineplot averages them and draws how sure that
+mean is (a 95 % bootstrap interval), not how far the rows spread. It is widest where a few days dominate
+(short-distance migrants in October, 28.8 to 62.1 around a mean of 43.2); put the group on `style` as
+well as `hue`, and pass `seed=` to get the same band on every run. The
 tutorial <DocLink lib="seaborn" guide="tutorial/relational" /> shows the same channels on line plots.

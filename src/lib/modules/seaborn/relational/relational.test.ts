@@ -6,6 +6,17 @@ import { describe, expect, it } from 'vitest';
 import { docMembers, usedMembers } from '#lib/docs/index.ts';
 import { hasVenvPython, runSnippet } from '#lib/python/testing.ts';
 import examples from './examples.ts';
+import {
+	BAND_SEED0,
+	DAILY,
+	DAYS,
+	MEANS,
+	MONTHS,
+	STRATEGIES,
+	counts,
+	summary,
+	type Strategy
+} from './daily.ts';
 import meta from './meta.ts';
 import {
 	BIRDS,
@@ -275,5 +286,130 @@ describe.skipIf(!hasVenvPython())('seaborn draws what the lesson draws', () => {
 		const i5 = BIRDS.findIndex((b) => b.fat === 5);
 		const i0 = BIRDS.findIndex((b) => b.fat === 0);
 		expect([p.colours[i0], p.colours[i5]]).toEqual(['#440154', '#fde725']);
+	});
+});
+
+// ---- second example: what does the band of lineplot mean? ----------------------------------------------
+
+/** Reads what the snippet drew: the bands table, the number of bands, the dash of each line. */
+const READ_BAND = String.raw`
+import json as _json
+import matplotlib.pyplot as _plt
+_ax = _plt.gca()
+print("@@" + _json.dumps({
+    "bands": bands.round(6).to_dict("records"),
+    "nbands": len(_ax.collections),
+    "dashed": [l._unscaled_dash_pattern[1] is not None for l in _ax.lines[:3]],
+    "rows": len(daily),
+}))
+`;
+interface BandOut {
+	bands: { strategy: Strategy; month: number; mean: number; lo: number; hi: number }[];
+	nbands: number;
+	dashed: boolean[];
+	rows: number;
+}
+const bandOut = (code: string) =>
+	JSON.parse(runSnippet(code + '\n' + READ_BAND).split('@@')[1]) as BandOut;
+const r2 = (v: number) => Number(v.toFixed(2));
+const at = (o: BandOut, s: Strategy, m: number) =>
+	o.bands.find((b) => b.strategy === s && b.month === m)!;
+
+describe('the band (model)', () => {
+	it('240 open days × 3 strategies = 720 rows; 1,523 + 352 + 2,624 = 4,499 captures', () => {
+		expect(DAYS).toHaveLength(240);
+		const total = (s: Strategy) => MONTHS.flatMap((m) => counts(s, m)).reduce((a, b) => a + b, 0);
+		expect(STRATEGIES.map(total)).toEqual([1523, 352, 2624]);
+		expect(STRATEGIES.map((s) => MONTHS.reduce((n, m) => n + counts(s, m).length, 0))).toEqual([
+			240, 240, 240
+		]);
+	});
+
+	it('October, short-distance: 31 days, 1,338 captures, mean 43.2, sd 51.1, the busiest day 278, the top three 37 %', () => {
+		const o = summary('short-distance', 10);
+		expect([o.days, o.total, r2(o.mean), r2(o.sd), o.max]).toEqual([31, 1338, 43.16, 51.12, 278]);
+		expect(Math.round(o.top3Share * 100)).toBe(37);
+		expect(DAILY['short-distance'][10].find((d) => d.n === 278)!.date).toBe('2026-10-14');
+		expect([r2(o.lo), r2(o.hi), r2(o.width)]).toEqual([28.81, 62.07, 33.26]);
+		// the band is not symmetric: a few big days pull its upper end further from the mean
+		expect([r2(o.mean - o.lo), r2(o.hi - o.mean)]).toEqual([14.36, 18.91]);
+	});
+
+	it('April, short-distance: mean 14.8 from 30 steady days (sd 6.4, busiest 29); band 12.6 to 16.9, 4.3 wide', () => {
+		const o = summary('short-distance', 4);
+		expect([o.days, r2(o.mean), r2(o.sd), o.max]).toEqual([30, 14.8, 6.44, 29]);
+		expect([r2(o.lo), r2(o.hi), r2(o.width)]).toEqual([12.63, 16.93, 4.3]);
+	});
+
+	it('the widest band of the 27 is October short-distance (33.3), 2.6 times the next one (September, 12.6)', () => {
+		const widths = STRATEGIES.flatMap((s) =>
+			MONTHS.map((m) => ({ s, m, w: summary(s, m).width }))
+		).sort((a, b) => b.w - a.w);
+		expect([widths[0].s, widths[0].m, widths[1].s, widths[1].m]).toEqual([
+			'short-distance',
+			10,
+			'short-distance',
+			9
+		]);
+		expect(r2(widths[0].w / widths[1].w)).toBe(2.63);
+		expect(r2(widths[1].w)).toBe(12.64);
+	});
+
+	it('few days alone do not make it wide: November (15 days) is 5.7 wide, half of September (30 days)', () => {
+		expect(counts('short-distance', 11)).toHaveLength(15);
+		expect(r2(summary('short-distance', 11).width)).toBe(5.73);
+		expect(counts('short-distance', 9)).toHaveLength(30);
+	});
+});
+
+describe.skipIf(!hasVenvPython())('seaborn draws the band the lesson draws', () => {
+	it('the snippet: 720 rows, three bands, every mean and every seed=0 bound as daily.ts', () => {
+		const o = bandOut(examples.lineband);
+		expect([o.rows, o.nbands, o.bands.length]).toEqual([720, 3, 27]);
+		for (const s of STRATEGIES)
+			MONTHS.forEach((m, i) => {
+				const b = at(o, s, m);
+				expect(b.mean, `${s} ${m}`).toBeCloseTo(MEANS(s)[i], 5);
+				expect(b.lo, `${s} ${m} lo`).toBeCloseTo(BAND_SEED0[s][i][0], 4);
+				expect(b.hi, `${s} ${m} hi`).toBeCloseTo(BAND_SEED0[s][i][1], 4);
+			});
+	});
+
+	it('the snippet prints the four widest bands and the three busiest October days', () => {
+		const out = runSnippet(examples.lineband);
+		expect(out).toContain('720 rows');
+		expect(out).toMatch(/short-distance\s+10\s+43\.16\s+28\.81\s+62\.07\s+33\.26/);
+		expect(out).toMatch(/short-distance\s+9\s+17\.67\s+11\.50\s+24\.14\s+12\.64/);
+		expect(out).toMatch(/2026-10-14\s+278/);
+		expect(out).toMatch(/2026-10-15\s+155/);
+		expect(out).toMatch(/2026-10-13\s+64/);
+	});
+
+	it('style="strategy": the lines are solid, dashed and dotted; without it all three are solid', () => {
+		expect(bandOut(examples.lineband).dashed).toEqual([false, true, true]);
+		const plain = bandOut(examples.lineband.replace('style="strategy", ', ''));
+		expect(plain.dashed).toEqual([false, false, false]);
+		expect(plain.nbands).toBe(3);
+	});
+
+	it('TryThis: errorbar=None leaves no band (the table is empty), the lines stay', () => {
+		const code = examples.lineband.replace('seed=0', 'errorbar=None');
+		expect(code).not.toBe(examples.lineband);
+		const o = bandOut(code);
+		expect([o.nbands, o.bands.length, o.dashed]).toEqual([0, 0, [false, true, true]]);
+	});
+
+	it('TryThis: seed=1 moves October short-distance from 28.81–62.07 to 28.97–63.33', () => {
+		const b = at(bandOut(examples.lineband.replace('seed=0', 'seed=1')), 'short-distance', 10);
+		expect([r2(b.lo), r2(b.hi)]).toEqual([28.97, 63.33]);
+	});
+
+	it('TryThis: errorbar="sd" draws mean ± sd, −7.95 to 94.28 in October: below 0, 102 wide', () => {
+		const code = examples.lineband.replace('seed=0', 'errorbar="sd"');
+		expect(code).not.toBe(examples.lineband);
+		const b = at(bandOut(code), 'short-distance', 10);
+		const o = summary('short-distance', 10);
+		expect([r2(b.lo), r2(b.hi), r2(b.hi - b.lo)]).toEqual([-7.95, 94.28, 102.23]);
+		expect(b.lo).toBeCloseTo(o.mean - o.sd, 6);
 	});
 });
