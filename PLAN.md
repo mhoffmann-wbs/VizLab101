@@ -1602,7 +1602,7 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 
 **The map in every library**
 
-- [ ] `eda/place`: the recovery map in the four-library panel on `land.geojson` (plotly line traces or
+- [x] `eda/place`: the recovery map in the four-library panel on `land.geojson` (plotly line traces or
       Scattergeo with `topojsonURL`, Altair `mark_geoshape` + `project(type="azimuthalEquidistant")`);
       recoveries by `days` (how fast: the chiffchaff 382 km in 5 days)
 

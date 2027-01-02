@@ -28,7 +28,8 @@ const apis = [
 	'graph_objects.Figure#for_each_annotation',
 	'graph_objects.Figure#write_html',
 	'graph_objects.Figure#write_image',
-	'graph_objects.Scattergl'
+	'graph_objects.Scattergl',
+	'graph_objects.Scatter'
 ] as const;
 
 const guides = {

@@ -7,8 +7,8 @@ export default {
 		de: 'Ort: die Netze auf der Insel, die Vögel auf der Karte'
 	},
 	summary: {
-		en: 'Two maps. On the island the garden net catches the most birds, but per hour of netting a reed net leads, and the dunes in the west catch little either way. On the map of the 60 recoveries, birds ringed in spring were found to the north-east and birds ringed in autumn to the south-west, the long-distance migrants as far as the Gulf of Guinea. A map is a scatter plot of two columns, and its projection decides which distances you can trust.',
-		de: 'Zwei Karten. Auf der Insel fängt das Gartennetz die meisten Vögel, doch pro Netzstunde liegt ein Schilfnetz vorn, und die Dünen im Westen fangen so oder so wenig. Auf der Karte der 60 Wiederfunde wurden im Frühjahr beringte Vögel im Nordosten gefunden und im Herbst beringte im Südwesten, die Langstreckenzieher bis zum Golf von Guinea. Eine Karte ist ein Streudiagramm zweier Spalten, und ihre Projektion entscheidet, welchen Entfernungen du trauen kannst.'
+		en: 'Two maps. On the island the garden net catches the most birds, but per hour of netting a reed net leads, and the dunes in the west catch little either way. On the map of the 60 recoveries, birds ringed in spring were found to the north-east and birds ringed in autumn to the south-west, the long-distance migrants as far as the Gulf of Guinea. A map is a scatter plot of two columns, and its projection decides which distances you can trust. Then how fast they came: kilometres per day, where one chiffchaff made 382 km in 5 days and the days between ringing and find are not the flight.',
+		de: 'Zwei Karten. Auf der Insel fängt das Gartennetz die meisten Vögel, doch pro Netzstunde liegt ein Schilfnetz vorn, und die Dünen im Westen fangen so oder so wenig. Auf der Karte der 60 Wiederfunde wurden im Frühjahr beringte Vögel im Nordosten gefunden und im Herbst beringte im Südwesten, die Langstreckenzieher bis zum Golf von Guinea. Eine Karte ist ein Streudiagramm zweier Spalten, und ihre Projektion entscheidet, welchen Entfernungen du trauen kannst. Dann, wie schnell sie kamen: Kilometer pro Tag, wobei ein Zilpzalp 382 km in 5 Tagen schaffte und die Tage zwischen Beringung und Fund nicht der Flug sind.'
 	},
 	docs: [
 		{ lib: 'pandas', api: 'read_csv' },
@@ -25,6 +25,12 @@ export default {
 		{ lib: 'pandas', api: 'DataFrame.loc' },
 		{ lib: 'pandas', api: 'DataFrame.iloc' },
 		{ lib: 'pandas', api: 'DataFrame.iterrows' },
+		{ lib: 'pandas', api: 'DataFrame.copy' },
+		{ lib: 'pandas', api: 'DataFrame.set_index' },
+		{ lib: 'pandas', api: 'Series.to_frame' },
+		{ lib: 'pandas', api: 'Series.astype' },
+		{ lib: 'pandas', api: 'Series.max' },
+		{ lib: 'pandas', api: 'Series.median' },
 		{ lib: 'matplotlib', api: 'pyplot.subplots' },
 		{ lib: 'matplotlib', api: 'axes.Axes.annotate' },
 		{ lib: 'matplotlib', api: 'axes.Axes.set_aspect' },
@@ -33,8 +39,25 @@ export default {
 		{ lib: 'matplotlib', api: 'axes.Axes.scatter' },
 		{ lib: 'matplotlib', api: 'axes.Axes.set_xlim' },
 		{ lib: 'matplotlib', api: 'axes.Axes.set_ylim' },
+		{ lib: 'matplotlib', api: 'axes.Axes.legend' },
 		{ lib: 'seaborn', api: 'scatterplot' },
-		{ lib: 'seaborn', api: 'move_legend' }
+		{ lib: 'seaborn', api: 'move_legend' },
+		{ lib: 'plotly', api: 'graph_objects.Figure' },
+		{ lib: 'plotly', api: 'graph_objects.Scatter' },
+		{ lib: 'plotly', api: 'graph_objects.Figure#add_trace' },
+		{ lib: 'plotly', api: 'graph_objects.Figure#update_xaxes' },
+		{ lib: 'plotly', api: 'graph_objects.Figure#update_yaxes' },
+		{ lib: 'plotly', api: 'graph_objects.Figure#update_layout' },
+		{ lib: 'altair', api: 'toplevel/Chart' },
+		{ lib: 'altair', api: 'core/Data' },
+		{ lib: 'altair', api: 'channels/Color' },
+		{ lib: 'altair', api: 'channels/Size' },
+		{ lib: 'altair', api: 'core/Scale' },
+		{ lib: 'altair', guide: 'marks/geoshape' },
+		{ lib: 'altair', guide: 'marks/circle' },
+		{ lib: 'altair', guide: 'marks/point' },
+		{ lib: 'altair', guide: 'encodings/index' },
+		{ lib: 'altair', guide: 'customization' }
 	],
 	related: ['grammar/coordinates', 'eda/time-patterns', 'grammar/scales']
 } satisfies ModuleMetaInput;

@@ -1,8 +1,12 @@
 // Pins every number the lesson and content.{en,de}.md state: the nets and their effort, the
 // recoveries by strategy and by the season of ringing, the rings in each projection, the coastline,
-// and the notebook page and its TryThis changes in .venv.
+// and the notebook page and its TryThis changes in .venv. The second example, how fast the finds
+// came (speed.ts, the four-library map of examples.speed), is pinned in the last two blocks.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { geoContains, geoPath } from 'd3';
+import * as vega from 'vega';
+import { compile, type TopLevelSpec } from 'vega-lite';
 import { hasVenvPython, runFigures, runSnippet } from '#lib/python/testing.ts';
 import { skerryholm } from '#lib/data/index.ts';
 import examples from './examples.ts';
@@ -17,6 +21,15 @@ import {
 	ring,
 	type Projection
 } from './place.ts';
+import {
+	AWAY,
+	CHIFFCHAFFS,
+	FASTEST,
+	MEDIAN_SPEED,
+	QUICK_CHIFFCHAFF,
+	picked,
+	rank
+} from './speed.ts';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -252,5 +265,221 @@ describe.skipIf(!hasVenvPython())('against pandas and seaborn in .venv', () => {
 		// … and the garden nets grow.
 		for (const id of ['N01', 'N02', 'N03']) expect(caps[id]).toBeGreaterThan(per100[id]);
 		expect(caps.N08).toBeLessThan(per100.N08);
+	});
+});
+
+describe('how fast: km per day', () => {
+	it('50 finds away from the island; the 10 residents are left out', () => {
+		expect(AWAY).toHaveLength(50);
+		expect(AWAY.some((f) => f.strategy === 'resident')).toBe(false);
+		expect(RECOVERIES.filter((r) => r.km <= 5)).toHaveLength(10);
+	});
+
+	it('the chiffchaff: SK03331, 382 km in 5 days = 76.4 km per day, the 8th fastest of 50', () => {
+		expect(QUICK_CHIFFCHAFF).toMatchObject({ ring: 'SK03331', species: 'CHIFF', km: 382, days: 5 });
+		expect(r1(QUICK_CHIFFCHAFF.kmPerDay)).toBe(76.4);
+		expect(rank(QUICK_CHIFFCHAFF)).toBe(8);
+	});
+
+	it('six chiffchaffs: its five fellows 10 to 89 days and 8.4 to 45.1 km per day; nine times the slowest; all within 89 days', () => {
+		expect(CHIFFCHAFFS).toHaveLength(6);
+		const fellows = CHIFFCHAFFS.filter((f) => f !== QUICK_CHIFFCHAFF);
+		const days = fellows.map((f) => f.days);
+		expect([Math.min(...days), Math.max(...days)]).toEqual([10, 89]);
+		expect(fellows.map((f) => r1(f.kmPerDay))).toEqual([8.4, 9.2, 9.9, 20.6, 45.1]);
+		const ratio = QUICK_CHIFFCHAFF.kmPerDay / CHIFFCHAFFS[0].kmPerDay;
+		expect(ratio).toBeGreaterThan(9);
+		expect(ratio).toBeLessThan(9.2);
+		expect(Math.max(...CHIFFCHAFFS.map((f) => f.days))).toBe(89);
+		// 89 of the 400 days the linear axis shows is less than a quarter.
+		expect(89 / 400).toBeLessThan(0.25);
+	});
+
+	it('the fastest: a fieldfare 842 km in 3 days (280.7), a brambling (193.9), a spotted flycatcher (162.7)', () => {
+		const top = FASTEST.slice(0, 3);
+		expect(top.map((f) => [f.species, f.km, f.days, r1(f.kmPerDay)])).toEqual([
+			['FIELD', 842, 3, 280.7],
+			['BRAMB', 1939, 10, 193.9],
+			['SPOFL', 2441, 15, 162.7]
+		]);
+		expect(picked('fastest')).toEqual(top);
+		expect(picked('none')).toEqual([]);
+		expect(AWAY.filter((f) => f.kmPerDay >= 100)).toHaveLength(6);
+		expect(AWAY.filter((f) => f.kmPerDay < 10)).toHaveLength(15);
+	});
+
+	it('38 of 50 within 100 days; five took more than 300 days (225 to 513 km, ringed in March and April)', () => {
+		expect(AWAY.filter((f) => f.days <= 100)).toHaveLength(38);
+		const slow = AWAY.filter((f) => f.days > 300);
+		expect(slow).toHaveLength(5);
+		const km = slow.map((f) => f.km);
+		expect([Math.min(...km), Math.max(...km)]).toEqual([225, 513]);
+		expect(new Set(slow.map((f) => f.ringedMonth))).toEqual(new Set([3, 4]));
+		// The lesson's axes: days 0 to 400 (log: 1 to 500), km 0 to 6,000 (log: 100 to 10,000).
+		expect(Math.max(...AWAY.map((f) => f.days))).toBeLessThanOrEqual(400);
+		expect(Math.min(...AWAY.map((f) => f.days))).toBeGreaterThanOrEqual(1);
+		expect(Math.max(...AWAY.map((f) => f.km))).toBeLessThanOrEqual(6000);
+		expect(Math.min(...AWAY.map((f) => f.km))).toBeGreaterThanOrEqual(100);
+	});
+
+	it('medians 42.8 (long-distance) and 18.8 (short-distance) km per day; the three finds at about 5,750 km took 72, 169 and 173 days', () => {
+		expect(r1(MEDIAN_SPEED['long-distance'])).toBe(42.8);
+		expect(r1(MEDIAN_SPEED['short-distance'])).toBe(18.8);
+		const far = AWAY.filter((f) => f.km >= 5700).sort((a, b) => a.days - b.days);
+		expect(far.map((f) => [f.km, f.days])).toEqual([
+			[5744, 72],
+			[5750, 169],
+			[5749, 173]
+		]);
+	});
+
+	it('the robins of the TryThis: 16.0 to 32.3 km per day', () => {
+		const robins = AWAY.filter((f) => f.species === 'ROBIN').map((f) => r1(f.kmPerDay));
+		expect(robins.sort((a, b) => a - b)).toEqual([16, 19.4, 23.3, 32.3]);
+	});
+});
+
+describe.skipIf(!hasVenvPython())('the map by speed in each library, in .venv', () => {
+	const PRINTS = [
+		/long-distance\s+42\.8/,
+		/short-distance\s+18\.8/,
+		/SK03035\s+FIELD\s+842\s+3\s+280\.7/,
+		/SK03400\s+BRAMB\s+1939\s+10\s+193\.9/,
+		/SK02208\s+SPOFL\s+2441\s+15\s+162\.7/,
+		/SK03331\s+382\s+5\s+76\.4/
+	];
+	const LIBS = ['matplotlib', 'seaborn', 'plotly', 'altair'] as const;
+	/** The speed column of the chiffchaff (or robin) table: rows of ring, km, days and km per day. */
+	const speeds = (stdout: string) =>
+		stdout.match(/SK\d+ +\d+ +\d+ +[\d.]+/g)!.map((l) => l.split(/ +/).at(-1));
+
+	it('every panel prints the medians, the three fastest and the six chiffchaffs, and draws one figure', () => {
+		for (const lib of LIBS) {
+			const { stdout, figures } = runFigures(examples.speed[lib]);
+			for (const re of PRINTS) expect(stdout, lib).toMatch(re);
+			expect(speeds(stdout), lib).toEqual(['8.4', '9.2', '9.9', '20.6', '45.1', '76.4']);
+			expect(figures, lib).toHaveLength(1);
+		}
+	});
+
+	it('matplotlib and seaborn: 50 finds and the station, the aspect 1 / cos 45°, 28 land polygons', () => {
+		for (const lib of ['matplotlib', 'seaborn'] as const) {
+			const { figures } = runFigures(examples.speed[lib]);
+			const panel = figures[0].figspec!.panels[0];
+			expect(panel.marks.find((m) => m.kind === 'point')!.n, lib).toBe(51);
+			expect(figures[0].figspec!.title, lib).toBe(
+				'Where the birds were found, sized by km per day'
+			);
+			const out = runSnippet(
+				`${examples.speed[lib]}\nprint(round(ax.get_aspect(), 4), len(ax.patches))`
+			)
+				.trim()
+				.split('\n')
+				.at(-1);
+			expect(out, lib).toBe(`${Math.round((1 / Math.cos(Math.PI / 4)) * 1e4) / 1e4} 28`);
+		}
+	});
+
+	it('plotly: the 28 polygons are filled lines, the finds two marker traces and the star; no geo subplot, so nothing to download', () => {
+		const { figures } = runFigures(examples.speed.plotly);
+		const fig = JSON.parse((figures[0] as { spec: string }).spec) as {
+			data: { type: string; mode: string; fill?: string; name?: string; x: number[] }[];
+			layout: Record<string, unknown> & { yaxis: { scaleanchor: string; scaleratio: number } };
+		};
+		const lines = fig.data.filter((t) => t.mode === 'lines');
+		expect(lines).toHaveLength(28);
+		expect(lines.every((t) => t.fill === 'toself')).toBe(true);
+		// (plotly 7 writes arrays as binary, so count the points in Python.)
+		const counts = runSnippet(
+			`${examples.speed.plotly}\nprint(json.dumps([[t.name, int(len(t.x))] for t in fig.data if t.mode == "markers"]))`
+		)
+			.trim()
+			.split('\n')
+			.at(-1);
+		expect(JSON.parse(counts!)).toEqual([
+			['long-distance', AWAY.filter((f) => f.strategy === 'long-distance').length],
+			['short-distance', AWAY.filter((f) => f.strategy === 'short-distance').length],
+			['Skerryholm', 1]
+		]);
+		expect(fig.data.every((t) => t.type === 'scatter')).toBe(true);
+		expect(Object.keys(fig.layout).some((k) => k.startsWith('geo'))).toBe(false);
+		expect(fig.layout.yaxis.scaleanchor).toBe('x');
+		expect(fig.layout.yaxis.scaleratio).toBeCloseTo(1 / Math.cos(Math.PI / 4), 6);
+		// plotly's own map type loads its coastlines from a server when it draws (the default
+		// `topojsonURL`), which is why the panel draws the coast itself.
+		const dist = readFileSync('node_modules/plotly.js-dist-min/plotly.min.js', 'utf8');
+		expect(dist).toContain(
+			'topojsonURL:{valType:"string",noBlank:!0,dflt:"https://cdn.plot.ly/un/"}'
+		);
+	});
+
+	it('Altair: a geoshape of the one land feature, 50 circles and the station, in an azimuthal equidistant projection centred on Skerryholm', async () => {
+		const { figures } = runFigures(examples.speed.altair);
+		// eslint-disable-next-line @typescript-eslint/no-explicit-any
+		type Spec = Record<string, any>;
+		const vl = (figures[0] as unknown as { parsed: Spec }).parsed;
+		expect(vl.projection).toMatchObject({
+			type: 'azimuthalEquidistant',
+			clipAngle: 90,
+			scale: 250
+		});
+		expect(vl.projection.rotate[0]).toBeCloseTo(-STATION.lon, 4);
+		expect(vl.projection.rotate[1]).toBeCloseTo(-STATION.lat, 4);
+		expect(vl.projection.rotate[2]).toBe(0);
+		expect(vl.layer.map((l: { mark: { type: string } }) => l.mark.type)).toEqual([
+			'geoshape',
+			'circle',
+			'point'
+		]);
+		expect(vl.layer[0].data.values).toHaveLength(1);
+		expect(vl.layer[0].data.values[0].geometry.coordinates).toHaveLength(28);
+		expect(vl.datasets[vl.layer[1].data.name]).toHaveLength(50);
+		// Vega draws them: one symbol per find plus the station, all inside the 520 x 520 view, and
+		// the land is one shape item.
+		const view = new vega.View(vega.parse(compile(vl as unknown as TopLevelSpec).spec), {
+			renderer: 'none'
+		});
+		await view.runAsync();
+		type N = { marktype?: string; role?: string; items?: (N & { x?: number; y?: number })[] };
+		const symbols: { x: number; y: number }[] = [];
+		let shapes = 0;
+		const walk = (n: N) => {
+			if (n.role?.startsWith('legend')) return; // the legends draw symbols too
+			if (n.marktype === 'symbol') symbols.push(...(n.items as { x: number; y: number }[]));
+			if (n.marktype === 'shape') shapes += n.items!.length;
+			for (const it of n.items ?? []) for (const c of (it as N).items ?? []) walk(c as N);
+		};
+		walk((view.scenegraph() as unknown as { root: N }).root);
+		expect(symbols).toHaveLength(51);
+		for (const p of symbols) {
+			expect(p.x).toBeGreaterThanOrEqual(0);
+			expect(p.x).toBeLessThanOrEqual(520);
+			expect(p.y).toBeGreaterThanOrEqual(0);
+			expect(p.y).toBeLessThanOrEqual(520);
+		}
+		expect(shapes).toBe(1);
+	});
+
+	it('the TryThis changes: "ROBIN" in the third print; equirectangular in Altair; scaleratio=1 in plotly', () => {
+		for (const lib of LIBS) {
+			const code = examples.speed[lib].replace('"CHIFF"', '"ROBIN"');
+			expect(code, lib).not.toBe(examples.speed[lib]);
+			expect(speeds(runFigures(code).stdout), lib).toEqual(['16.0', '19.4', '23.3', '32.3']);
+		}
+		const swap = examples.speed.altair.replace(
+			'type="azimuthalEquidistant", rotate=[-station["lon"], -station["lat"], 0], clipAngle=90, scale=250',
+			'type="equirectangular"'
+		);
+		expect(swap).not.toBe(examples.speed.altair);
+		const vl = (runFigures(swap).figures[0] as unknown as { parsed: { projection: unknown } })
+			.parsed;
+		expect(vl.projection).toEqual({ type: 'equirectangular' });
+		const flat = examples.speed.plotly.replace(
+			'scaleratio=1 / np.cos(np.radians(45))',
+			'scaleratio=1'
+		);
+		expect(flat).not.toBe(examples.speed.plotly);
+		const fig = JSON.parse((runFigures(flat).figures[0] as { spec: string }).spec);
+		expect(fig.layout.yaxis.scaleratio).toBe(1);
 	});
 });
