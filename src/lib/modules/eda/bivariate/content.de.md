@@ -1,5 +1,6 @@
 <script>
 	import Lesson from './Lesson.svelte';
+	import Joint from './Joint.svelte';
 	import examples from './examples.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
 	import DocLink from '#lib/ui/DocLink.svelte';
@@ -92,7 +93,52 @@ aber lies die Achse, bevor du den Effekt groß nennst.
 
 </TryThis>
 
+## Die gemeinsame Sicht: beide Spalten zugleich und jede für sich
+
+Ein Streudiagramm zeigt die Paare, aber nicht, wie viele Vögel jeder Teil der Wolke enthält: Der lockere
+Arm der Drosseln fällt ins Auge, die dicht gepackten Kleinvögel nicht (die Falle der Überlagerung aus
+Kapitel 2). seaborns <DocLink lib="seaborn" api="jointplot" /> bringt die Sicht auf eine Spalte zurück:
+das Streudiagramm in der Mitte und entlang jeder Achse das Histogramm dieser Spalte, ihr **Rand**.
+
+## Du bist dran: Lies die Ränder
+
+Wähle oben einen Balken des Flügel-Histogramms. Seine Vögel leuchten in der Wolke und im Massen-Histogramm
+rechts auf, so siehst du, wo ein Ausschnitt der Flügel in der Masse landet.
+
+<Joint />
+
+Die Ränder zählen, was die Wolke nur andeutet. Beide haben eine Lücke, in der kein Vogel liegt: kein
+Flügel zwischen 102 und 108 mm, keine Masse zwischen 31,8 und 53,1 g. Auf jeder Seite sitzt eine Gruppe:
+3.704 Kleinvögel, 790 Drosseln, und die Balken der Kleinvögel sind um ein Vielfaches höher. Wähle einen
+Flügelbalken ab 107 mm, und alle seine Vögel landen über der Lücke der Masse, wähle einen unter 102 mm,
+und sie landen alle darunter. Beide Spalten teilen die Vögel auf dieselbe Weise, deshalb ist r über die
+ganze Wolke 0,94.
+
+Ein Rand ist ein Histogramm wie jedes andere, mit seinen Klassen: seaborn gibt jedem Rand die
+„auto“-Klassen von NumPy, 47 für den Flügel und 86 für die Masse. Die Klassen der Masse sind schmal genug,
+um die Lücke zu zeigen; mit 5 Klassen von etwa 24 g würde sie sich schließen.
+
+## Die Bibliothek zeichnet es: jointplot
+
+Die Funktion <DocLink lib="seaborn" api="jointplot" /> gibt ein Gitter-Objekt,
+ein <DocLink lib="seaborn" api="JointGrid" />, zurück: das Streudiagramm auf `g.ax_joint`, die Ränder auf
+`g.ax_marg_x` und `g.ax_marg_y`. Argumente, die sie selbst nicht kennt, wie `alpha=0.1`, gehen an das
+Diagramm in der Mitte.
+
+<PythonPanel code={examples.joint} />
+
+<TryThis>
+
+- Füge `kind="hex"` zu `jointplot` hinzu. Die Mitte wird zu Sechsecken, gefärbt nach ihrer Anzahl; das
+  dichteste enthält 229 Kleinvögel, und der Arm der Drosseln verblasst zu den hellsten Sechsecken.
+- Füge `marginal_kws=dict(bins=5)` hinzu. Mit 5 Klassen pro Rand verschwindet die Lücke der Masse in einem
+  Balken, und die beiden Gruppen sehen aus wie ein schiefer Abhang. Mit `bins=10` markiert sie noch ein
+  leerer Balken.
+
+</TryThis>
+
 **Fazit:** Ein Streudiagramm zweier Spalten prüft jede Zeile gegen beide, also fängt es Werte, die
 jede Spalte für sich bestehen. Ein Zusammenhang kann sich hinter einer Mischung aus Gruppen
 verstecken, sogar in die falsche Richtung laufen, bis du jede Zeile mit ihrer eigenen Gruppe
-vergleichst. Und bei einem kleinen Effekt zeigen die Mittel seine Richtung und die Wolke seine Größe.
+vergleichst. Und bei einem kleinen Effekt zeigen die Mittel seine Richtung und die Wolke seine Größe. Ein Jointplot zeigt
+beide Sichten in einer Abbildung: die Paare in der Mitte und in den Rändern, wie viele Zeilen jede Spalte wo hat.

@@ -27,5 +27,18 @@ axs[0].set_title("Every capture")
 sns.regplot(birds, x="fat", y="relative_mass", x_estimator=np.mean, x_ci=None, ci=None, ax=axs[1])
 axs[1].set_title("Mass for its species, by fat")
 sns.regplot(birds, x="hour", y="relative_mass", x_bins=np.arange(3, 17), x_ci=None, ci=None, ax=axs[2])
-axs[2].set_title("Mass for its species, by hour (UTC)")`
+axs[2].set_title("Mass for its species, by hour (UTC)")`,
+
+	/** The second example: the joint view of wing and mass, each column's histogram in its margin. */
+	joint: String.raw`import pandas as pd
+import seaborn as sns
+
+captures = pd.read_csv("captures.csv")
+errors = captures["capture_id"].isin([538, 1336, 1706, 2278, 3337])
+birds = captures[~errors]
+
+# the cloud in the middle, each column's histogram along its own axis
+g = sns.jointplot(birds, x="wing_mm", y="mass_g", alpha=0.1)
+print("bars:", len(g.ax_marg_x.patches), "for the wing,", len(g.ax_marg_y.patches), "for the mass")
+print("no mass between", birds.loc[birds["mass_g"] < 40, "mass_g"].max(), "and", birds.loc[birds["mass_g"] > 40, "mass_g"].min(), "g")`
 };

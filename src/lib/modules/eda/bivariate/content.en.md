@@ -1,5 +1,6 @@
 <script>
 	import Lesson from './Lesson.svelte';
+	import Joint from './Joint.svelte';
 	import examples from './examples.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
 	import DocLink from '#lib/ui/DocLink.svelte';
@@ -87,7 +88,49 @@ before you call the effect large.
 
 </TryThis>
 
+## The joint view: both columns at once, and each on its own
+
+A scatter plot shows the pairs, but not how many birds each part of the cloud holds: the thrushes'
+loose arm catches the eye, the packed small birds don't (the overplotting trap from chapter 2). seaborn's function <DocLink lib="seaborn" api="jointplot" /> adds the one-column view back: the scatter in the middle, and
+along each axis that column's histogram, its **margin**.
+
+## Your turn: read the margins
+
+Pick a bar of the wing histogram on top. Its birds light up in the cloud and in the mass histogram on
+the right, so you see where one slice of wings lands in mass.
+
+<Joint />
+
+The margins count what the cloud only hints at. Both have a gap where no bird is: no wing between 102
+and 108 mm, no mass between 31.8 and 53.1 g. On each side of it sits one group: 3,704 small birds, 790
+thrushes, and the small birds' bars stand several times taller. Pick a wing bar from 107 mm up and all its
+birds land above the mass gap, pick one below 102 mm and they all land below it. The two columns split the
+birds the same way, which is why r is 0.94 over the whole cloud.
+
+A margin is a histogram like any other, with its bins: seaborn gives each margin NumPy's "auto" bins, 47
+for the wing and 86 for the mass. The mass margin's bins are narrow enough to show the gap; with 5 bins
+of about 24 g it would close.
+
+## The library draws it: jointplot
+
+The function <DocLink lib="seaborn" api="jointplot" /> returns a grid object,
+a <DocLink lib="seaborn" api="JointGrid" />: the scatter on `g.ax_joint`, the margins on `g.ax_marg_x`
+and `g.ax_marg_y`. Keyword arguments it doesn't know itself, like `alpha=0.1`, go to the plot in the
+middle.
+
+<PythonPanel code={examples.joint} />
+
+<TryThis>
+
+- Add `kind="hex"` to `jointplot`. The middle becomes hexagons, coloured by their count; the densest
+  holds 229 small birds, and the thrushes' arm fades to the palest hexagons.
+- Add `marginal_kws=dict(bins=5)`. With 5 bins per margin the mass gap disappears inside one bar, and
+  the two groups look like one lopsided slope. With `bins=10` one empty bar still marks it.
+
+</TryThis>
+
 **Takeaway:** a scatter plot of two columns checks each row against both, so it catches values that
 pass each column on its own. A relationship can hide behind a mix of groups, even run the wrong way,
 until you compare each row with its own group. And for a small effect, show the means for its
-direction and the cloud for its size.
+direction and the cloud for its size. A joint plot puts
+both views on one figure: the pairs in the middle, and in the margins how many rows each column has where.

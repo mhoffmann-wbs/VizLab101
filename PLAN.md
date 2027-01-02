@@ -1593,7 +1593,7 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
       weighings): 45 of 72 cells, the fullest 33, as matplotlib's `hist2d` counts them (pinned; `cmin=1`
       and 0.1 g rows in TryThis). plotly `density_heatmap` and Altair's binned `rect` stay in the
       backlog (plotly.js bins in the browser, nothing to pin in .venv)
-- [ ] `eda/bivariate`: `sns.jointplot` with marginal histograms (the univariate view on both axes);
+- [x] `eda/bivariate`: `sns.jointplot` with marginal histograms (the univariate view on both axes);
       `hexbin` for the 4,499 dots of wing against mass
 
 **The map in every library**

@@ -6,6 +6,7 @@ import { DECIMAL_SLIPS, SWAPPED } from '#lib/data/skerryholm.ts';
 import { hasVenvPython, runFigures, runSnippet } from '#lib/python/testing.ts';
 import examples from './examples.ts';
 import { BIRDS, ERRORS, XS, YS, birds, means, summary } from './pairs.ts';
+import { KEPT, MASS, MASS_BINS, WING, WING_BINS, binIndex, gap } from './margins.ts';
 
 const r = (x: (typeof XS)[number], y: (typeof YS)[number], e: boolean) => summary(x, y, e).r!;
 const THRUSHES = ['REDWI', 'SONTH', 'BLABI', 'FIELD'];
@@ -152,5 +153,98 @@ print(json.dumps(out))`);
 		const [a, b] = [before, after].map((ms) => ms.find((m) => m.kind === 'line')!.points![0]);
 		expect(b[0][1]).toBeCloseTo(a[0][1], 9);
 		expect(b.at(-1)![1]).toBeCloseTo(a.at(-1)![1], 9);
+	});
+});
+
+// ---- second example: the joint view ----------------------------------------------------------------
+
+describe('the joint view (model)', () => {
+	it('4,494 birds; no wing between 102 and 108 mm, no mass between 31.8 and 53.1 g', () => {
+		expect(KEPT).toHaveLength(4494);
+		expect(gap(WING)).toEqual([102, 108]);
+		expect(gap(MASS)).toEqual([31.8, 53.1]);
+	});
+
+	it('3,704 small birds and 790 thrushes, split the same way by both columns', () => {
+		const small = KEPT.filter((b) => b.mass_g < 40);
+		expect([small.length, KEPT.length - small.length]).toEqual([3704, 790]);
+		expect(small.every((b) => b.wing_mm <= 102)).toBe(true);
+		expect(KEPT.filter((b) => b.mass_g > 40).every((b) => b.wing_mm >= 108)).toBe(true);
+	});
+
+	it('NumPy "auto" bins: 47 for the wing, 86 for the mass; every wing bin from 107 mm lands above the mass gap', () => {
+		expect(WING_BINS).toHaveLength(47);
+		expect(MASS_BINS).toHaveLength(86);
+		for (const b of KEPT) {
+			const bin = WING_BINS[binIndex(WING_BINS, b.wing_mm)];
+			if (bin.x0 >= 107) expect(b.mass_g).toBeGreaterThan(53);
+			if (bin.x1 <= 102) expect(b.mass_g).toBeLessThan(32);
+		}
+		// the small birds' tallest wing bar is several times the thrushes' tallest
+		const tallest = (lo: number, hi: number) =>
+			Math.max(...WING_BINS.filter((b) => b.x0 >= lo && b.x1 <= hi).map((b) => b.count));
+		expect(tallest(0, 102) / tallest(107, 200)).toBeGreaterThan(1.5);
+	});
+});
+
+/** Runs the joint snippet, then `after`; the last printed line as JSON. */
+const jointRun = (code: string, after: string) =>
+	JSON.parse(
+		runSnippet(code + '\n' + after)
+			.trim()
+			.split('\n')
+			.at(-1)!
+	);
+
+const MARGINS = String.raw`import json
+def _bars(ax, vertical):
+    ps = ax.patches
+    return [[p.get_x(), p.get_x() + p.get_width(), float(p.get_height())] if vertical else [p.get_y(), p.get_y() + p.get_height(), float(p.get_width())] for p in ps]
+print(json.dumps({"x": _bars(g.ax_marg_x, True), "y": _bars(g.ax_marg_y, False)}))`;
+
+describe.skipIf(!hasVenvPython())('the joint view: seaborn draws the lesson’s margins', () => {
+	it('prints 47 and 86 bars and the gap 31.8 to 53.1 g', () => {
+		const out = runSnippet(examples.joint);
+		expect(out).toContain('bars: 47 for the wing, 86 for the mass');
+		expect(out).toContain('no mass between 31.8 and 53.1 g');
+	});
+
+	it('the margins: the same edges and counts as margins.ts', () => {
+		const r = jointRun(examples.joint, MARGINS) as Record<'x' | 'y', number[][]>;
+		for (const [got, want] of [
+			[r.x, WING_BINS],
+			[r.y, MASS_BINS]
+		] as const) {
+			expect(got).toHaveLength(want.length);
+			got.forEach(([a, b, n], i) => {
+				expect(a).toBeCloseTo(want[i].x0, 9);
+				expect(b).toBeCloseTo(want[i].x1, 9);
+				expect(n).toBe(want[i].count);
+			});
+		}
+	});
+
+	it('TryThis: kind="hex", the densest hexagon holds 229 birds, all small', () => {
+		const code = examples.joint.replace('alpha=0.1)', 'alpha=0.1, kind="hex")');
+		expect(code).not.toBe(examples.joint);
+		const r = jointRun(
+			code,
+			'hb = g.ax_joint.collections[0]; i = int(hb.get_array().argmax()); print(json.dumps([float(hb.get_array().max()), [float(v) for v in hb.get_offsets()[i]]]))'.replace(
+				'hb = ',
+				'import json; hb = '
+			)
+		);
+		expect(r[0]).toBe(229);
+		expect(r[1][1]).toBeLessThan(31.8); // its centre sits among the small birds
+	});
+
+	it('TryThis: 5 margin bins close the mass gap; 10 still leave one empty bar', () => {
+		const empty = (bins: number) =>
+			jointRun(
+				examples.joint.replace('alpha=0.1)', `alpha=0.1, marginal_kws=dict(bins=${bins}))`),
+				MARGINS
+			).y.filter((b: number[]) => b[2] === 0).length;
+		expect(empty(5)).toBe(0);
+		expect(empty(10)).toBe(1);
 	});
 });

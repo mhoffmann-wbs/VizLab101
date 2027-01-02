@@ -18,6 +18,8 @@ const apis = [
 	'barplot',
 	'despine',
 	'pointplot',
+	'jointplot',
+	'JointGrid',
 	'scatterplot',
 	'lineplot',
 	'regplot',
