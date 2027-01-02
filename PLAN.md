@@ -1506,7 +1506,7 @@ list, fixed in code and checked by figspec (as the missions).
       reference note among yours). Every number the success texts claim is pinned in
       `missions.test.ts`; played in the browser build
 
-### Phase 8 – Glossary, chapter art, polish, a11y, deploy
+### Phase 8 – Glossary, chapter art, polish, a11y, deploy ✅ (2027-01-02)
 
 - [x] Glossary (`src/lib/glossary/terms.ts`, route `glossary/`, page from PandasLab101 with the
       definitions through `RichText` for code spans): 76 terms of chapters 0–10 (grammar, chart types,
@@ -1520,8 +1520,9 @@ list, fixed in code and checked by figspec (as the missions).
 - [x] Chapter art: one Skerryholm picture per chapter in `ui/ChapterArt.svelte` (the placeholder goes)
 - [x] Module art: an `Art.svelte` for every module (62)
 - [x] ~~Sibling links~~: dropped (decided 2027-01-01): the app links no sibling app, only the official docs
-- [ ] Open questions settled: "Skerryholm" not a real observatory; German species names on first use;
-      a "warm up Python" hint or not
+- [x] Open questions settled (2027-01-02): "Skerryholm" is no real place or observatory (web search finds
+      only Skokholm, Wales, and the Skerries); German species names as the texts already use them;
+      no "warm up Python" preload (see Open questions)
 - [x] README (what the app is now, not "work in progress")
 - [x] Full check: every page in EN/DE, light/dark, `W=500`; a11y audit of all pages at zero violations
       (214 pages, both themes; at 500 px long inline code now wraps and the suspects table in
@@ -1743,15 +1744,21 @@ list, fixed in code and checked by figspec (as the missions).
 - ~~plotly express draws a scatter with more than 1,000 points as WebGL~~ Decided in
   `perception/overplotting`: the plotly codegen adds `render_mode="svg"` (with a comment saying why) to a
   scatter of more than 1,000 rows; chapter 7 can still teach the switch.
-- First-run cost: Pyodide + pandas + matplotlib ≈ 10 s, plus seaborn/plotly from PyPI. Worth a "warm up Python"
-  hint or a preload when a module page with panels opens?
+- ~~First-run cost: Pyodide + pandas + matplotlib ≈ 10 s, plus seaborn/plotly from PyPI. Worth a "warm up Python"
+  hint or a preload when a module page with panels opens?~~ Decided 2027-01-02: no preload (it would download
+  tens of MB on every module page, also for readers who never run a panel); the panel's first-run status
+  (`python.loading`, `python.packages`) already says the first run can take a minute.
 - ~~Maps: plotly's geo charts fetch topojson from a CDN by default; bundle it in `static/` or draw recoveries
   over our own coastline in all libraries?~~ Decided 2026-12-30: our own coastline (`land.json`, Natural
   Earth 1:110m) everywhere: d3-geo in the lessons, `ax.fill` in matplotlib, line traces (or Scattergeo with
   `topojsonURL` on our copy) in plotly, `mark_geoshape` with inline data in Altair. No CDN, no tiles.
-- Island and station name ("Skerryholm" is a working name; check that no real place or observatory uses it).
-- Species names: data stays English (`name`, `scientific`); should German texts give the German name in
-  parentheses on first use?
+- ~~Island and station name ("Skerryholm" is a working name; check that no real place or observatory uses it).~~
+  Decided 2027-01-02: kept; a web search finds no place or observatory of that name (only Skokholm, Wales, and
+  the Skerries), and README calls the island fictional.
+- ~~Species names: data stays English (`name`, `scientific`); should German texts give the German name in
+  parentheses on first use?~~ Decided 2027-01-02: German prose uses the German name (Rotkehlchen,
+  Wintergoldhähnchen); data values and code stay English, and where code uses a `name` value (`"Robin"`) the
+  German text names the bird next to it. No parentheses on every first use.
 - ~~Do missions accept any library for a goal, or does each mission name one?~~ Any library (Phase 6).
 
 ## Files to reuse (copy, then adapt)
