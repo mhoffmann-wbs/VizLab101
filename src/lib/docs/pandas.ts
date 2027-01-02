@@ -16,6 +16,7 @@ const apis = [
 	'DataFrame.describe',
 	'DataFrame.groupby',
 	'DataFrame.merge',
+	'DataFrame.fillna',
 	'MultiIndex.from_product',
 	'MultiIndex.to_frame',
 	'DataFrame.plot',

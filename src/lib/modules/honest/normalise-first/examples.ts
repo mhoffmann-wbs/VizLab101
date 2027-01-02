@@ -41,6 +41,44 @@ nets["per_100h"].sort_values().plot.barh(ax=right)
 right.set_title("captures per 100 net-hours")
 plt.show()`,
 
+	/** A rate on little effort is noisy: every net-month against what its habitat caught, as a funnel. */
+	funnel: String.raw`import numpy as np
+import pandas as pd
+
+captures = pd.read_csv("captures.csv")
+effort = pd.read_csv("effort.csv")
+nets = pd.read_csv("nets.csv")
+
+effort["month"] = pd.to_datetime(effort["date"]).dt.month
+captures["month"] = pd.to_datetime(captures["caught_at"]).dt.month
+cells = effort.groupby(["net_id", "month"])["net_hours"].sum().to_frame("hours")
+cells["captures"] = captures.groupby(["net_id", "month"]).size()
+cells = cells.fillna(0).reset_index().merge(nets[["net_id", "habitat"]], on="net_id")
+
+# what the net's habitat caught that month per net-hour, times this net's hours
+habitat = cells.groupby(["habitat", "month"])[["captures", "hours"]].transform("sum")
+cells["expected"] = habitat["captures"] / habitat["hours"] * cells["hours"]
+cells["ratio"] = cells["captures"] / cells["expected"]
+cells["z"] = (cells["captures"] - cells["expected"]) / np.sqrt(cells["expected"])
+print(len(cells), (cells["z"].abs() > 2).sum(), (cells["z"].abs() > 3).sum())
+
+import matplotlib.pyplot as plt
+
+fig, ax = plt.subplots()
+for name, g in cells.groupby("habitat"):
+    ax.scatter(g["expected"], g["ratio"], label=name, marker=dict(dune="o", reed="s", garden="^", scrub="D")[name])
+e = np.geomspace(2, 350, 60)
+for k, style in ((2, "--"), (3, "-")):
+    ax.plot(e, 1 + k / np.sqrt(e), "gray", ls=style)
+    ax.plot(e, np.clip(1 - k / np.sqrt(e), 0, None), "gray", ls=style)
+ax.axhline(1, color="black", lw=1)
+ax.set_xscale("log")
+ax.set_xlabel("captures expected (log scale)")
+ax.set_ylabel("captures / expected")
+ax.set_title("Few expected captures, wide scatter; N08 (reed) stays above the funnel")
+ax.legend()
+plt.show()`,
+
 	/** The honest chart in four libraries: the nets by the rate, highest first. */
 	libraries: {
 		matplotlib: String.raw`${SETUP}

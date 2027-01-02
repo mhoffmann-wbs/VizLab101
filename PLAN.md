@@ -1553,8 +1553,11 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
       the widest band in October, short-distance migrants, with April as the narrow contrast)
 - [x] `grammar/stat-transforms`: the count of a bin next to its mean (a bar's shade by its count, so a
       one-bird mean looks as weak as it is)
-- [ ] `honest/normalise-first`: a rate on little effort is noisy (captures per 100 net-hours per net and
-      month: the reed nets in April swing widest); a funnel plot of rate against hours
+- [x] `honest/normalise-first`: a rate on little effort is noisy (captures per 100 net-hours per net and
+      month: the reed nets in April swing widest); a funnel plot of rate against hours. The data said
+      otherwise: the noise follows the expected count, not the hours (the dune nets in June/July, 140 h
+      and 1–5 birds), so the funnel is captures ÷ expected against expected captures, with a switch to
+      hours where the funnel falls apart; N08 is the real outlier
 
 **Dates on the axis**
 
@@ -1617,6 +1620,7 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 
 ## Additional examples (backlog)
 
+- `honest/normalise-first`: exact Poisson (or bootstrap) funnel limits instead of the normal approximation; shrinkage of small-count rates toward the habitat mean; the funnel in Altair; a caterpillar plot of the net-month ratios
 - `honest/binning-choices`: the whole wing column, where 25 mm bins from 45 hide the thrushes' hump
   (1,870, 1,797, 531, 271) and from 40 show it; bins on a time axis (captures per week: the week's
   start splits or keeps the fall of 14 October); KDE bandwidth as the same choice (`bw_adjust`); plotly's
