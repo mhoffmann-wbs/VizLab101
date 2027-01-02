@@ -1,4 +1,4 @@
-// The Python the module shows below the lesson (the lesson's own panel runs `code(state)` from
+// The Python the module shows below the lessons (the first lesson's own panel runs `code(state)` from
 // goldcrests.ts). categorical.test.ts runs both in .venv and pins what they print and draw.
 
 const DATA = String.raw`captures = pd.read_csv("captures.csv")
@@ -20,6 +20,20 @@ for fat, points in zip(sorted(goldcrests["fat"].unique()), ax.collections):
     on_edge = np.count_nonzero(np.isclose(np.abs(x - fat), 0.4))
     print(f"fat {fat}: {len(x)} birds, {on_edge} on the edge of the band")
 plt.show()`,
+
+	/** The second example: the mean per class with each of seaborn's four error bars. */
+	errorbars: String.raw`import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+${DATA}
+print(goldcrests.groupby("fat")["mass_g"].agg(["count", "mean", "std", "sem"]).round(3))
+
+fig, axs = plt.subplots(1, 4, figsize=(12, 4), sharey=True, layout="constrained")
+for ax, errorbar in zip(axs, [("ci", 95), "se", "sd", ("pi", 95)]):
+    # seed=0: the bootstrap behind "ci" draws the same 1,000 resamples on every run
+    sns.pointplot(goldcrests, x="fat", y="mass_g", errorbar=errorbar, seed=0, ax=ax)
+    ax.set_title(f"errorbar={errorbar!r}")`,
 
 	/** A box without fliers, every bird on top, and the count under each class. */
 	boxAndBirds: String.raw`import pandas as pd

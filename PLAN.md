@@ -1542,9 +1542,12 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 
 **Uncertainty: what the band and the bars mean**
 
-- [ ] `seaborn/categorical`: `pointplot` and `barplot` with their error bars: mean ± what? (`errorbar=`
-      `"ci"`, `"se"`, `"sd"`, `"pi"` on the same species, with `seed=`; pin each interval against a
-      bootstrap and the formulas in .venv); `hue=` inside the classes (age, `dodge`)
+- [x] `seaborn/categorical` ✅ (2027-01-02): mean ± what? (`intervals.ts`, `Intervals.svelte`): the
+      goldcrests' mean mass per fat score with `"ci"` (seaborn's bootstrap with `seed=0`, stored and
+      pinned), `"se"`, `"sd"` (pandas, n − 1) and `("pi", 95)` (NumPy percentiles), the birds behind,
+      a table of bar lengths. Fat 2 (124 birds): pi 1.39 g, ci 0.12 g; fat 5 (4 birds): 13 possible
+      bootstrap means, ci 6.85–7.05 inside ±2 se. Panel: the four kinds side by side; TryThis pinned
+      (seed=1, `("se", 2)`, barplot on 0–7.4). `hue=` inside the classes stays in the backlog
 - [ ] `seaborn/relational`: `lineplot` with `hue`/`style` (dashes) on the captures per day of the three
       strategies, and its default mean ± 95 % CI band (what is averaged, and why it is wide in April)
 - [ ] `grammar/stat-transforms`: the count of a bin next to its mean (a bar's shade by its count, so a
@@ -1734,7 +1737,8 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
   29 bins, 21 empty, see Phase 1) next to `discrete=True`; `element="step"` and `fill=False` for
   overlapping groups; `kdeplot(cut=0)` and `clip=` where wings can't be negative; `log_scale=True`
   for the recoveries' distances; `ecdfplot(complementary=True)`
-- `seaborn/categorical`: `split=True` violins; `inner="quart"` / `"stick"`; `boxenplot` for the
+- `seaborn/categorical`: `hue=` inside the classes (age: adults and first-years side by side,
+  `dodge`); `split=True` violins; `inner="quart"` / `"stick"`; `boxenplot` for the
   4,499 birds; `native_scale=True` for a numeric x
 - `seaborn/relational`: the brief legend of a numeric hue with more than
   6 levels (robins, fat 0–6: `MaxNLocator` ticks, entries that aren't in the data); `hue_norm` /

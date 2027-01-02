@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { docMembers, usedMembers } from '#lib/docs/index.ts';
 import { hasVenvPython, runSnippet } from '#lib/python/testing.ts';
 import examples from './examples.ts';
+import { CI_SEED0, DESCRIBES, ERRORBARS, MEANS, intervals } from './intervals.ts';
 import meta from './meta.ts';
 import {
 	BOXES,
@@ -242,5 +243,109 @@ describe.skipIf(!hasVenvPython())('seaborn draws what the lesson draws', () => {
 				.slice(2)
 		);
 		expect(p.fliers.every((f) => f.length === 0)).toBe(true);
+	});
+});
+
+// ---- second example: mean ± what? ------------------------------------------------------------------
+
+/** Reads each error bar (a vertical line of two points) off the figures a snippet draws, as JSON. */
+const READ_BARS = String.raw`
+import json as _json
+import matplotlib.pyplot as _plt
+def _bars(ax):
+    return [[round(float(v), 4) for v in l.get_ydata()] for l in ax.lines if len(l.get_xdata()) == 2 and l.get_xdata()[0] == l.get_xdata()[1]]
+print(_json.dumps({"bars": [_bars(ax) for ax in _plt.gcf().axes], "ylim": [float(v) for v in _plt.gca().get_ylim()]}))
+`;
+const bars = (code: string) =>
+	JSON.parse(
+		runSnippet(code + '\n' + READ_BARS)
+			.trim()
+			.split('\n')
+			.at(-1)!
+	) as {
+		bars: number[][][];
+		ylim: number[];
+	};
+const round = (v: number, d = 2) => Number(v.toFixed(d));
+
+describe('the intervals (model)', () => {
+	it('fat 2: pi 5.30–6.69 (1.39 g), ci 5.90–6.01, a twelfth of it; sd and se as pandas', () => {
+		const [pi, ci, sdI, seI] = (['pi', 'ci', 'sd', 'se'] as const).map((k) => intervals(k)[2]);
+		expect(pi.map((v) => round(v))).toEqual([5.3, 6.69]);
+		expect(round(pi[1] - pi[0])).toBe(1.39);
+		expect(ci.map((v) => round(v))).toEqual([5.9, 6.01]);
+		expect(Math.round((pi[1] - pi[0]) / (ci[1] - ci[0]))).toBe(12);
+		expect(round((sdI[1] - sdI[0]) / 2, 3)).toBe(0.346);
+		expect(round((seI[1] - seI[0]) / 2, 3)).toBe(0.031);
+		expect([N[2], N[5]]).toEqual([124, 4]);
+	});
+
+	it('fat 5: four birds 6.8–7.1, 13 different bootstrap means; ci 6.85–7.05 inside ±2 se 6.82–7.08', () => {
+		expect([...MASS[5]].sort()).toEqual([6.8, 6.9, 7.0, 7.1]);
+		const means = new Set<string>();
+		const m = MASS[5];
+		for (const a of m)
+			for (const b of m)
+				for (const c of m) for (const d of m) means.add(((a + b + c + d) / 4).toFixed(6));
+		expect(means.size).toBe(13);
+		expect(intervals('ci')[5]).toEqual([6.85, 7.05]);
+		const se = intervals('se')[5];
+		const mu = MEANS[5];
+		expect([mu - 2 * (mu - se[0]), mu + 2 * (se[1] - mu)].map((v) => round(v))).toEqual([
+			6.82, 7.08
+		]);
+	});
+
+	it('the two kinds that describe the mean are far shorter than those of the birds (factor ten and more at fat 2)', () => {
+		const len = (k: (typeof ERRORBARS)[number]) => intervals(k)[2][1] - intervals(k)[2][0];
+		expect(len('sd') / len('se')).toBeGreaterThan(10);
+		expect(len('pi') / len('ci')).toBeGreaterThan(10);
+		expect(DESCRIBES).toEqual({ ci: 'mean', se: 'mean', sd: 'birds', pi: 'birds' });
+	});
+});
+
+describe.skipIf(!hasVenvPython())('seaborn draws the intervals the lesson draws', () => {
+	const order = ['ci', 'se', 'sd', 'pi'] as const;
+
+	it('the snippet: four Axes, one per kind, six bars each, as intervals() (ci: CI_SEED0)', () => {
+		const out = bars(examples.errorbars);
+		expect(out.bars).toHaveLength(4);
+		out.bars.forEach((axBars, k) => {
+			const want = intervals(order[k]);
+			expect(axBars).toHaveLength(6);
+			axBars.forEach((b, i) => {
+				expect(b[0], `${order[k]} fat ${i}`).toBeCloseTo(want[i][0], 3);
+				expect(b[1], `${order[k]} fat ${i}`).toBeCloseTo(want[i][1], 3);
+			});
+		});
+	});
+
+	it('TryThis: seed=1 moves the ci top at fat 2 from 6.015 to 6.008', () => {
+		const out = bars(examples.errorbars.replace('seed=0, ', 'seed=1, '));
+		expect(out.bars[0][2][1]).toBe(6.0081);
+		expect(CI_SEED0[2][1]).toBe(6.0145);
+	});
+
+	it('TryThis: ("se", 2) gives 5.89–6.02 at fat 2 and 6.82–7.08 at fat 5', () => {
+		const code = examples.errorbars.replace('"se", "sd"', '("se", 2), "sd"');
+		expect(code).not.toBe(examples.errorbars);
+		const se2 = bars(code).bars[1];
+		expect(se2[2].map((v) => round(v))).toEqual([5.89, 6.02]);
+		expect(se2[5].map((v) => round(v))).toEqual([6.82, 7.08]);
+	});
+
+	it('TryThis: barplot draws the same bars on an axis from 0 to 7.4', () => {
+		const code = examples.errorbars.replace('sns.pointplot(', 'sns.barplot(');
+		expect(code).not.toBe(examples.errorbars);
+		const out = bars(code);
+		expect(out.bars[0]).toEqual(bars(examples.errorbars).bars[0]);
+		expect(out.ylim[0]).toBe(0);
+		expect(round(out.ylim[1], 1)).toBe(7.4);
+	});
+
+	it('the printed table: count, mean, std (n − 1) and sem as the lesson computes them', () => {
+		const out = runSnippet(examples.errorbars.replace(/\nfig, axs[\s\S]*$/, ''));
+		expect(out).toMatch(/2\s+124\s+5\.954\s+0\.346\s+0\.031/);
+		expect(out).toMatch(/5\s+4\s+6\.950\s+0\.129\s+0\.065/);
 	});
 });

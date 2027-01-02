@@ -51,6 +51,7 @@ const guides = {
 	'tutorial/function_overview': { title: 'Overview of seaborn plotting functions' },
 	'tutorial/distributions': { title: 'Visualizing distributions of data' },
 	'tutorial/categorical': { title: 'Visualizing categorical data' },
+	'tutorial/error_bars': { title: 'Statistical estimation and error bars' },
 	'tutorial/relational': { title: 'Visualizing statistical relationships' },
 	'tutorial/regression': { title: 'Estimating regression fits' },
 	'tutorial/axis_grids': { title: 'Building structured multi-plot grids' },

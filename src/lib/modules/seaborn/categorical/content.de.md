@@ -1,5 +1,6 @@
 <script>
 	import Lesson from './Lesson.svelte';
+	import Intervals from './Intervals.svelte';
 	import examples from './examples.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
 	import DocLink from '#lib/ui/DocLink.svelte';
@@ -72,9 +73,65 @@ anderen Arten, Kategorien zu zeichnen.
 
 </TryThis>
 
+## Mittelwert ± was? Fehlerbalken
+
+Zwei Funktionen, <DocLink lib="seaborn" api="pointplot" /> und <DocLink lib="seaborn" api="barplot" />,
+zeichnen die Vögel gar nicht. Sie zeichnen eine Zahl pro Stufe, den Mittelwert, und eine Linie durch ihn:
+den Fehlerbalken. Ohne `errorbar=` wählt seaborn einen für dich, und das Diagramm sagt nicht, welchen. Vier
+Arten beantworten zwei verschiedene Fragen. Zwei beschreiben die **Vögel**: `"sd"`, der Mittelwert ± eine
+Standardabweichung, und `("pi", 95)`, die mittleren 95 % der Vögel. Zwei beschreiben, wie sicher der
+**Mittelwert** ist: `"se"`, der Mittelwert ± ein Standardfehler (sd / √n), und `("ci", 95)`, seaborns
+Standard, ein 95-%-Intervall aus dem Bootstrap. seaborn zieht 1.000-mal so viele Vögel, wie die Stufe hat,
+mit Zurücklegen, nimmt den Mittelwert jeder Ziehung und behält die mittleren 95 % dieser Mittelwerte.
+
+## Du bist dran: Welcher Balken schrumpft mit mehr Vögeln?
+
+Wechsle zwischen den vier Arten und beobachte die letzte Spalte der Tabelle. Fettstufe 2 hat 124 Vögel,
+Fettstufe 5 nur 4.
+
+<Intervals />
+
+- `"sd"` und `("pi", 95)` bleiben lang, egal wie viele Vögel eine Stufe hat: Bei Fettstufe 2 reichen die
+  mittleren 95 % der Vögel von 5,30 bis 6,69 g, 1,39 g. So sehr unterscheiden sich Wintergoldhähnchen,
+  nicht so gut kennt die Station ihren Mittelwert.
+- `"se"` und `("ci", 95)` sind kurz, wo es viele Vögel gibt: Bei Fettstufe 2 reicht das
+  Bootstrap-Intervall von 5,90 bis 6,01 g, ein Zwölftel der 95 % der Vögel. Über den Mittelwert kannst du
+  ziemlich sicher sein, über einen einzelnen Vogel nicht.
+- Bei Fettstufe 5 hat der Bootstrap wenig Material. Vier Vögel mit 6,8, 6,9, 7,0 und 7,1 g ergeben nur 13
+  verschiedene Mittelwerte, also kann das Intervall (6,85 bis 7,05 g) nie über den leichtesten und den
+  schwersten Vogel hinausreichen, und es fällt kürzer aus als zwei Standardfehler (6,82 bis 7,08 g). Bei
+  vier Vögeln ist keinem Fehlerbalken zu trauen: Nenne n.
+
+Ein Diagramm mit Fehlerbalken muss sagen, welche Art es zeigt. Der Mittelwert ± sd und ein 95-%-Intervall
+des Mittelwerts können sich für dieselbe Stufe um den Faktor zehn unterscheiden.
+
+## Die Bibliothek zeichnet es: vier Fehlerbalken
+
+Das Skript gibt die Zahlen hinter den Balken aus und zeichnet alle vier Arten nebeneinander. Der Bootstrap
+ist zufällig: `seed=0` lässt ihn bei jedem Lauf dieselben Stichproben ziehen, also passen die Balken zu
+denen der Lektion. Das seaborn-Tutorial <DocLink lib="seaborn" guide="tutorial/error_bars" /> erklärt
+jede Art.
+
+<PythonPanel code={examples.errorbars} />
+
+<TryThis>
+
+- Ändere `seed=0` in `seed=1`. Die `"ci"`-Balken verschieben sich etwas: Bei Fettstufe 2 sinkt das obere
+  Ende von 6,015 auf 6,008 g. Ohne Seed verschieben sie sich bei jedem Lauf.
+- Ändere `"se"` in `("se", 2)`, zwei Standardfehler. Für die großen Stufen kommt das dem Bootstrap nahe
+  (Fettstufe 2: 5,89 bis 6,02 g); bei Fettstufe 5 ist es länger (6,82 bis 7,08 g gegenüber 6,85 bis
+  7,05 g).
+- Ändere `sns.pointplot` in `sns.barplot`. Die Fehlerbalken bleiben gleich, aber jetzt sitzen sie auf
+  Balken, die bei 0 beginnen (die y-Achse reicht bis 7,4 g), und Unterschiede von ein paar Zehntelgramm
+  sehen winzig aus.
+
+</TryThis>
+
 **Fazit:** Eine Box oder Violine fasst jede Gruppe auf dieselbe Größe zusammen, egal wie viele Zeilen
 sie hat: Sag, wie viele (in der Beschriftung oder mit den Punkten darüber). Der Standard
 `density_norm="area"` einer Violine kann einer Handvoll Zeilen die breiteste Form geben, und `cut=2`
 zeichnet Werte, die niemand gemessen hat; nimm `cut=0` für Werte mit festen Grenzen. Ein Schwarm zeigt
 jede Zeile, bis das Band voll ist; wenn seaborn warnt, dass Punkte nicht platziert werden können,
-nimm kleinere Punkte oder ein Streifendiagramm.
+nimm kleinere Punkte oder ein Streifendiagramm. Ein Fehlerbalken braucht seine Art im Diagramm: `"sd"`
+und `"pi"` beschreiben die Zeilen, `"se"` und `"ci"`, wie sicher der Mittelwert ist, und bei einer
+Handvoll Zeilen taugt keiner viel.
