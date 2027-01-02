@@ -1587,8 +1587,12 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 
 **Two variables, many points**
 
-- [ ] `perception/overplotting`: a 2D histogram (`hist2d`, plotly `density_heatmap`, Altair binned
-      `rect`) next to the hexagons; jitter for values on a grid (fat score 0–7 against mass)
+- [x] `perception/overplotting` ✅ (2027-01-02): on a grid (`grid.ts`, `Grid.svelte`): 421 goldcrests,
+      fat score against mass, sit on 78 spots (343 hidden, 18 on fat 1 at 5.7 g); dots, jitter (± 0.1,
+      0.3, 0.5) or a 2D histogram with one column per fat score and 0.2 g rows (edges between two
+      weighings): 45 of 72 cells, the fullest 33, as matplotlib's `hist2d` counts them (pinned; `cmin=1`
+      and 0.1 g rows in TryThis). plotly `density_heatmap` and Altair's binned `rect` stay in the
+      backlog (plotly.js bins in the browser, nothing to pin in .venv)
 - [ ] `eda/bivariate`: `sns.jointplot` with marginal histograms (the univariate view on both axes);
       `hexbin` for the 4,499 dots of wing against mass
 
@@ -1647,7 +1651,8 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
   is steeper, in frames of different shape, error by angle); `ax.set_aspect("equal")` where it is
   right (nets on the island map, wing against tail in mm); banking by the average orientation instead
   of the median
-- `perception/overplotting`: jitter for the heaping ringer's wings at 0 and 5 mm; marker size as a
+- `perception/overplotting`: the 2D histogram in plotly (`density_heatmap`, bins from plotly.js,
+  pinned in the browser) and Altair (binned `rect`); jitter for the heaping ringer's wings at 0 and 5 mm; marker size as a
   third remedy (`s=4`); hexbin with
   `extent` that leaves the decimal slips out; a log colour scale in the lesson
 - `perception/bars-start-at-zero`: the differences themselves as bars (mass above the fat-0 mean,

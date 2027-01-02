@@ -22,6 +22,7 @@ const apis = [
 	'axes.Axes.invert_yaxis',
 	'axes.Axes.hist',
 	'axes.Axes.hexbin',
+	'axes.Axes.hist2d',
 	'axes.Axes.pie',
 	'axes.Axes.boxplot',
 	'axes.Axes.ecdf',

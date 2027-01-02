@@ -11,6 +11,7 @@ import type { FigSpec } from '#lib/python/figspec.ts';
 import { hasVenvPython, runFigures, runSnippet } from '#lib/python/testing.ts';
 import { hexbin, roundHalfEven } from '#lib/viz/hexbin.ts';
 import examples from './examples.ts';
+import { BIRDS, COUNTS, FAT_EDGES, MASS_EDGES, POSITIONS } from './grid.ts';
 import {
 	ERRORS,
 	FIRST_GRID,
@@ -197,5 +198,83 @@ print(type(ax.collections[0]).__name__, len(paths), bool((xs > 105).any()), bool
 		const m = vf.panels[0].marks.find((k) => k.kind === 'point')!;
 		expect([m.n, m.opacity]).toEqual([4499, 0.7]);
 		expect(JSON.parse(f.spec).mark).toEqual({ type: 'point' });
+	});
+});
+
+// ---- second example: on a grid ----------------------------------------------------------------------
+
+describe('on a grid (model)', () => {
+	it('421 goldcrests on 78 spots, 343 hidden, 18 on fat 1 at 5.7 g', () => {
+		expect(BIRDS).toHaveLength(421);
+		expect(POSITIONS).toHaveLength(78);
+		expect(BIRDS.length - POSITIONS.length).toBe(343);
+		expect(POSITIONS[0]).toEqual({ fat: 1, mass: 5.7, n: 18 });
+		expect(POSITIONS[1].n).toBeLessThan(18);
+	});
+
+	it('the 2D histogram: 72 cells, 45 with birds, the fullest fat 1 at 5.55–5.75 g with 33', () => {
+		expect(FAT_EDGES).toEqual([-0.5, 0.5, 1.5, 2.5, 3.5, 4.5, 5.5]);
+		expect(MASS_EDGES[0]).toBe(4.75);
+		expect(MASS_EDGES.at(-1)).toBe(7.15);
+		const flat = COUNTS.flat();
+		expect(flat).toHaveLength(72);
+		expect(flat.filter(Boolean)).toHaveLength(45);
+		expect(flat.reduce((a, b) => a + b, 0)).toBe(421);
+		expect(Math.max(...flat)).toBe(33);
+		const j = COUNTS[1].indexOf(33);
+		expect([MASS_EDGES[j], MASS_EDGES[j + 1]]).toEqual([5.55, 5.75]);
+	});
+
+	it('no bird lands on a row edge (the edges lie between two weighings)', () => {
+		for (const b of BIRDS)
+			for (const e of MASS_EDGES) expect(Math.abs(b.mass - e)).toBeGreaterThan(0.04);
+	});
+});
+
+/** Runs the grid snippet with `after` in place of plt.show() and parses its last printed line. */
+const gridRun = (code: string, after: string) =>
+	JSON.parse(runSnippet(code.replace('plt.show()', after)).trim().split('\n').at(-1)!);
+
+describe.skipIf(!hasVenvPython())('on a grid: matplotlib counts what the lesson counts', () => {
+	it('prints 421 birds on 78 spots, up to 18 on one', () => {
+		const out = runSnippet(examples.grid);
+		expect(out).toContain('421 birds on 78 spots, up to 18 on one');
+	});
+
+	it('hist2d: the same edges and counts as grid.ts; the colour scale runs 1 to 33', () => {
+		const r = gridRun(
+			examples.grid,
+			'import json; print(json.dumps({"x": xedges.tolist(), "y": [round(v, 2) for v in yedges], "c": np.nan_to_num(counts).astype(int).tolist(), "norm": [image.norm.vmin, image.norm.vmax]}))'
+		);
+		expect(r.x).toEqual(FAT_EDGES);
+		expect(r.y).toEqual(MASS_EDGES);
+		expect(r.c).toEqual(COUNTS);
+		expect(r.norm).toEqual([1, 33]);
+	});
+
+	it('the jitter stays within ± 0.3 of each whole number, so the columns keep a gap', () => {
+		const r = gridRun(
+			examples.grid,
+			'import json; d = (jittered - goldcrests["fat"]).abs(); print(json.dumps([float(d.max()), float(d.min())]))'
+		);
+		expect(r[0]).toBeLessThan(0.3);
+		expect(r[1]).toBeGreaterThanOrEqual(0);
+	});
+
+	it('TryThis: without cmin=1 the 27 empty cells get the colour for 0', () => {
+		const code = examples.grid.replace(', cmin=1', '');
+		expect(code).not.toBe(examples.grid);
+		const r = gridRun(
+			code,
+			'import json; a = image.get_array(); print(json.dumps([int(np.isnan(np.asarray(a, dtype=float)).sum()), int((np.asarray(a) == 0).sum()), float(image.norm.vmin)]))'
+		);
+		expect(r).toEqual([0, 27, 0]);
+	});
+
+	it('TryThis: rows of 0.1 g count every spot; the fullest cell holds 18', () => {
+		const code = examples.grid.replace('np.arange(4.75, 7.2, 0.2)', 'np.arange(4.75, 7.2, 0.1)');
+		expect(code).not.toBe(examples.grid);
+		const r = gridRun(code, 'import json; print(json.dumps(int(np.nanmax(counts))))');
+		expect(r).toBe(18);
 	});
 });

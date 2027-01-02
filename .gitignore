@@ -26,3 +26,6 @@ vite.config.ts.timestamp-*
 .venv
 __pycache__
 .ipynb_checkpoints
+
+# Claude Code agent worktrees
+/.claude/worktrees/

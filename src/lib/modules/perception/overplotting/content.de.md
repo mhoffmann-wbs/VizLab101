@@ -1,5 +1,6 @@
 <script>
 	import Lesson from './Lesson.svelte';
+	import Grid from './Grid.svelte';
 	import examples from './examples.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
 	import LibraryPanels from '#lib/python/LibraryPanels.svelte';
@@ -82,6 +83,58 @@ Punkten zeichnet plotly express mit WebGL, und das bietet nicht jeder Browser.
 
 </TryThis>
 
+## Auf einem Raster: Wenn jeder Punkt andere verdeckt
+
+Transparenz und Sechsecke helfen, wenn sich Punkte drängen. Manche Daten sind schlimmer: Sie liegen auf
+einem Raster. Die Fettstufe ist eine ganze Zahl von 0 bis 8, und die Masse wird auf 0,1 g genau gewogen,
+also landen zwei Vögel mit gleicher Stufe und gleichem Gewicht genau an derselben Stelle. Wie klein oder
+durchsichtig die Punkte auch sind, der zweite Vogel ist unsichtbar.
+
+## Du bist dran: Wie viele Wintergoldhähnchen siehst du?
+
+Das Diagramm zeigt die 421 Wintergoldhähnchen mit ihrer Fettstufe gegen ihre Masse. Zähle die Punkte im
+Kopf und verschiebe sie dann mit Jitter oder zähle sie in Zellen.
+
+<Grid />
+
+Die 421 Vögel sitzen auf nur 78 Stellen: 343 von ihnen verstecken sich unter einem anderen Vogel, 18 auf
+der vollsten Stelle (Fettstufe 1, 5,7 g). Die deckenden Punkte zeigen dir, wo Vögel sind, nicht wie
+viele, dieselbe Falle wie oben bei den Drosseln, nur vollständig.
+
+**Jitter** verschiebt jeden Punkt um einen kleinen Zufallsbetrag zur Seite. Die Fettstufe bleibt lesbar,
+solange die Spalten getrennt bleiben: ± 0,3 lässt eine Lücke zwischen ihnen, bei ± 0,5 berühren sich
+benachbarte Spalten, und ein Vogel am Rand könnte zu beiden gehören. Verschiebe nur die Achse mit den
+ganzen Zahlen: Die Masse ist echt und muss bleiben, wo sie ist.
+
+Ein **2D-Histogramm** zählt stattdessen, wie die Sechsecke, aber in Rechtecken, die zum Raster passen:
+eine Spalte pro Fettstufe und Zeilen von 0,2 g, deren Grenzen zwischen zwei Wägungen liegen, damit kein
+Vogel auf einer Grenze landet. Von den 72 Zellen enthalten 45 Vögel; die vollste, Fettstufe 1 bei 5,55
+bis 5,75 g, enthält 33.
+
+## Die Bibliothek zeichnet es: Jitter und hist2d
+
+matplotlib hat keinen eigenen Jitter: Das Skript addiert Zufallszahlen zur Fettstufe, eine
+gleichverteilte Ziehung zwischen −0,3 und 0,3 aus dem Generator von NumPy, mit Seed, damit sie bei jedem
+Lauf gleich ist. Das 2D-Histogramm
+ist <DocLink lib="matplotlib" api="axes.Axes.hist2d" />, mit den Grenzen als zwei Arrays und `cmin=1`,
+das leere Zellen frei lässt. Es gibt die Zahlen, die Grenzen und das Bild zurück, und das Bild geht an den
+Farbbalken.
+
+<PythonPanel code={examples.grid} />
+
+<TryThis>
+
+- Stelle in der Lektion den Jitter auf ± 0,5. Benachbarte Spalten berühren sich jetzt: Welche Fettstufe
+  hat ein Punkt auf halbem Weg zwischen 1 und 2?
+- Entferne im Python-Panel `, cmin=1`. Die 27 leeren Zellen bekommen jetzt die Farbe für 0, Dunkelviolett,
+  und die Zellen mit Vögeln müssen sich den Rest der Skala teilen.
+- Ändere die Zeilenhöhe `0.2` in `0.1`. Jede Zeile enthält jetzt eine Wägung, und das Histogramm zählt
+  jede Stelle: Die vollste Zelle enthält die 18 Vögel mit Fettstufe 1 bei 5,7 g.
+
+</TryThis>
+
 **Fazit:** Wenn sich Punkte stapeln, zeigt ein Streudiagramm die Fläche, die die Daten bedecken, nicht,
 wie viele Daten es sind. Mach die Punkte durchsichtig, um Dichte zu sehen, oder zähl sie in Sechsecken
-(oder als 2D-Dichte), um sie zu messen, und prüf dabei, was mit den einzelnen Punkten passiert.
+(oder als 2D-Dichte), um sie zu messen, und prüf dabei, was mit den einzelnen Punkten passiert. Auf einem Raster verstecken deckende
+Punkte ganze Stapel: Verschiebe die Achse mit den ganzen Zahlen mit Jitter, oder zähle die Vögel in Zellen, die zum
+Raster passen.
