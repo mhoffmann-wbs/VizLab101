@@ -1574,8 +1574,13 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
       trace slots, Vega's scene graph); the crosscheck matches bars by category and slot. Corpus:
       `barGrouped`, `barGroupedMonth` (three slots, July without short-distance), `barGroupedMean`.
       `Bars` draws slots; the builder carries the grouping as an extra
-- [ ] `choosing/comparison`: grouped vs. stacked bars for two factors (age within species) in the
-      four-library panel; a dot plot (Cleveland) next to the bars, without the zero
+- [x] `choosing/comparison` ✅ (2027-01-02): a second example, six species by age (`ages.ts`,
+      `Groups.svelte`) as grouped bars, stacked bars or a dot plot, with three questions (more adults
+      than first-years: only the great tit, 32/21; most in all: robin 538; closest: wren 65/68). The
+      grouped chart in the four-library panel from the engine; TryThis pinned in .venv: px.bar stacks
+      without `barmode="group"` (`relative`), Altair stacks without `xOffset`, seaborn's `dodge=False`
+      overlaps instead of stacking (adults drawn first). The dot plot is hand-built only (the engine
+      has no points on a band axis)
 
 **Two variables, many points**
 

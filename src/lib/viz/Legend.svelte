@@ -5,7 +5,7 @@
 		/** Dashed line sample (for reference lines). */
 		dashed?: boolean;
 		/** 'line' (default) for lines/curves, 'swatch' for filled areas and bars, 'dot' for point marks. */
-		kind?: 'line' | 'swatch' | 'dot';
+		kind?: 'line' | 'swatch' | 'dot' | 'square';
 		/** Fill opacity for swatches, to match a translucent area in the chart. */
 		opacity?: number;
 	}
@@ -31,6 +31,8 @@
 					/>
 				{:else if item.kind === 'dot'}
 					<circle cx="9" cy="6" r="4" fill={item.color} />
+				{:else if item.kind === 'square'}
+					<rect x="5" y="2" width="8" height="8" fill={item.color} />
 				{:else}
 					<line
 						x1="0"

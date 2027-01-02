@@ -1,4 +1,4 @@
-// Pins every number, place and order content.{en,de}.md states (through species.ts, i.e. the grammar
+// Pins every number, place and order content.{en,de}.md states (both examples) (through species.ts, i.e. the grammar
 // engine's render), that the four snippets are what the engine writes for `spec`, and, in .venv, where
 // each library puts the first bar, with and without the lines the TryThis tasks delete or change.
 import { describe, expect, it } from 'vitest';
@@ -11,6 +11,7 @@ import type { FigSpec } from '#lib/python/figspec.ts';
 import { hasVenvPython, runFigures, runSnippet } from '#lib/python/testing.ts';
 import examples from './examples.ts';
 import { RANKS, SPECIES, ordered, spec } from './species.ts';
+import { AGE_COUNTS, QUESTIONS, answer, groupedSpec } from './ages.ts';
 
 const byCode = (c: string) => SPECIES.find((s) => s.code === c)!;
 
@@ -127,5 +128,111 @@ a = c.groupby("species").size().sort_values(ascending=False)
 b = c["species"].value_counts()
 print(list(a.index) == list(b.index), list(a) == list(b))`);
 		expect(out.trim()).toBe('True True');
+	});
+});
+
+describe('second example: six species by age', () => {
+	const by = (code: string) => AGE_COUNTS.find((c) => c.code === code)!;
+
+	it('the counts the text states', () => {
+		expect(validate(groupedSpec)).toEqual([]);
+		expect(AGE_COUNTS).toHaveLength(6);
+		expect([by('GRETI').adult, by('GRETI').firstYear]).toEqual([32, 21]);
+		expect([by('WREN').adult, by('WREN').firstYear]).toEqual([65, 68]);
+		expect(by('ROBIN').total).toBe(538);
+	});
+
+	it('each question has one answer: GRETI, ROBIN, WREN', () => {
+		expect(QUESTIONS.map((q) => answer(q).code)).toEqual(['GRETI', 'ROBIN', 'WREN']);
+		expect(AGE_COUNTS.filter((c) => c.adult > c.firstYear).map((c) => c.code)).toEqual(['GRETI']);
+		const totals = AGE_COUNTS.map((c) => c.total).sort((a, b) => b - a);
+		expect(totals[0]).toBeGreaterThan(totals[1]);
+		const gaps = AGE_COUNTS.map((c) => Math.abs(c.adult - c.firstYear)).sort((a, b) => a - b);
+		expect(gaps[0]).toBe(3);
+		expect(gaps[1]).toBeGreaterThan(gaps[0] * 3); // "the shortest by far"
+	});
+
+	it('render: 12 bars from 0, two slots per species', () => {
+		const bars = render(groupedSpec).panels[0].bars;
+		expect(bars).toHaveLength(12);
+		expect(bars.every((b) => b.y0 === 0)).toBe(true);
+		expect(new Set(bars.map((b) => b.slot!.join('/')))).toEqual(new Set(['0/2', '1/2']));
+	});
+
+	it.each(LIBRARIES)('%s: the snippet is what the grammar engine writes for groupedSpec', (lib) => {
+		const g = codegen(groupedSpec, lib);
+		expect(g.ok && g.code).toBe(examples.grouped[lib]);
+	});
+});
+
+/** The bars of a figure (Altair through Vega), with their offsets. */
+async function barsOf(code: string, lib: 'matplotlib' | 'seaborn' | 'plotly' | 'altair') {
+	const f = runFigures(code).figures[0] as { spec?: string; figspec?: FigSpec };
+	const marks =
+		lib === 'altair'
+			? (await vegaFigure(JSON.parse(f.spec!) as TopLevelSpec)).panels[0].marks
+			: f.figspec!.panels[0].marks;
+	return marks.find((m) => m.kind === 'bar')!;
+}
+
+describe.skipIf(!hasVenvPython())('second example, run in .venv', () => {
+	it.each(LIBRARIES)('%s: 12 bars side by side, all from 0', async (lib) => {
+		const m = await barsOf(examples.grouped[lib], lib);
+		expect(m.n).toBe(12);
+		expect(m.bars!.every((b) => b[1] === 0)).toBe(true);
+		// two slots: one left of the species' centre, one right
+		expect(m.offsets!.filter((o) => o < 0)).toHaveLength(6);
+		expect(m.offsets!.filter((o) => o > 0)).toHaveLength(6);
+	});
+
+	it('plotly: px.bar stacks by default; without barmode="group" the robin reaches 538', async () => {
+		const code = examples.grouped.plotly.replace('barmode="group", ', '');
+		expect(code).not.toBe(examples.grouped.plotly);
+		expect(runSnippet(code.replace('fig.show()', 'print(fig.layout.barmode)')).trim()).toBe(
+			'relative'
+		);
+		const m = await barsOf(code, 'plotly');
+		expect(Math.max(...m.bars!.filter((b) => b[0] === 'ROBIN').map((b) => b[2]))).toBe(538);
+		expect(m.bars!.some((b) => b[1] > 0)).toBe(true);
+	});
+
+	it('Altair: without xOffset the two ages stack', async () => {
+		const code = examples.grouped.altair.replace(/^ {4}xOffset="age:N",\n/m, '');
+		expect(code).not.toBe(examples.grouped.altair);
+		const m = await barsOf(code, 'altair');
+		expect(m.n).toBe(12);
+		expect(Math.max(...m.bars!.filter((b) => b[0] === 'ROBIN').map((b) => b[2]))).toBeCloseTo(
+			538,
+			6
+		);
+		expect(m.bars!.some((b) => b[1] > 0)).toBe(true);
+	});
+
+	it('seaborn: dodge=False overlaps (no stack), first-years drawn over adults; only GRETI’s adults show above', async () => {
+		const code = examples.grouped.seaborn.replace(
+			'ax = sns.countplot(captures, ',
+			'ax = sns.countplot(captures, dodge=False, '
+		);
+		expect(code).not.toBe(examples.grouped.seaborn);
+		const m = await barsOf(code, 'seaborn');
+		expect(m.n).toBe(12);
+		expect(m.bars!.every((b) => b[1] === 0)).toBe(true);
+		expect(m.offsets!.every((o) => Math.abs(o) < 1e-9)).toBe(true);
+		// drawing order: the six adult bars first, then the six first-year bars on top of them
+		const adults = m.bars!.slice(0, 6).map((b) => [b[0], b[2]]);
+		const young = m.bars!.slice(6).map((b) => [b[0], b[2]]);
+		expect(adults).toEqual(AGE_COUNTS.map((c) => [c.code, c.adult]));
+		expect(young).toEqual(AGE_COUNTS.map((c) => [c.code, c.firstYear]));
+		expect(AGE_COUNTS.filter((c) => c.adult > c.firstYear).map((c) => c.code)).toEqual(['GRETI']);
+	});
+
+	it('matplotlib: np.arange numbers the species 0 to 5, each age 0.4 wide', () => {
+		const out = runSnippet(
+			examples.grouped.matplotlib.replace(
+				'plt.show()',
+				'print(positions.tolist(), width, [round(float(p.get_width()), 6) for p in ax.patches][:2])'
+			)
+		);
+		expect(out.trim()).toBe('[0, 1, 2, 3, 4, 5] 0.4 [0.4, 0.4]');
 	});
 });

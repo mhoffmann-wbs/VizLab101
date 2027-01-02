@@ -11,6 +11,7 @@ const apis = [
 	'toplevel/Chart',
 	'channels/X',
 	'channels/Y',
+	'channels/XOffset',
 	'channels/Color',
 	'channels/Shape',
 	'channels/Column',

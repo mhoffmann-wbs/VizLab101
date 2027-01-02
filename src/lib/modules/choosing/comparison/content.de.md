@@ -1,5 +1,6 @@
 <script>
 	import Lesson from './Lesson.svelte';
+	import Groups from './Groups.svelte';
 	import examples from './examples.ts';
 	import LibraryPanels from '#lib/python/LibraryPanels.svelte';
 	import DocLink from '#lib/ui/DocLink.svelte';
@@ -82,5 +83,74 @@ Beschriftung. Zwei Dinge unterscheiden sich: wo sortiert wird und an welchem End
 
 </TryThis>
 
+## Zwei Gruppierungen zugleich: nebeneinander oder übereinander
+
+Manchmal teilt sich jede Kategorie noch einmal. Die Station bestimmt bei jedem beringten Vogel das Alter:
+Ein diesjähriger Vogel ist in diesem Jahr geschlüpft, ein Altvogel früher. Sechs Arten und zwei
+Altersklassen ergeben zwölf Zahlen. Balken mit einer Farbe pro Alter können sie auf zwei Arten zeigen.
+**Gruppierte** Balken stellen die Altersklassen innerhalb jeder Art nebeneinander, jeder Balken steht auf 0. **Gestapelte** Balken zeichnen einen Balken pro Art und türmen die Altersklassen übereinander. Eine
+dritte Form kommt ohne Balken aus: Ein **Punktdiagramm** gibt jeder Art eine Linie und markiert die zwei
+Zahlen darauf als Punkte.
+
+## Du bist dran: drei Fragen, drei Diagramme
+
+Jede Frage fragt nach einer Art: Klicke sie an. Wechsle das Diagramm zwischen den Fragen, oder
+beantworte dieselbe Frage in allen dreien und achte darauf, bei welchem du länger hinschaust.
+
+<Groups />
+
+Die gruppierten Balken beantworten Fragen _innerhalb_ einer Art. Der Balken der Altvögel und der der
+Diesjährigen stehen nebeneinander auf derselben Grundlinie, also fällt die Kohlmeise sofort auf: Sie ist
+die einzige Art, deren linker Balken höher ist, 32 Altvögel, 21 Diesjährige. In den gestapelten Balken
+beginnen nur die Altvögel bei 0. Die Diesjährigen schweben auf ihnen, du vergleichst also die Länge eines
+Segments mit der Höhe eines Balkens, und die 65 Altvögel und 68 Diesjährigen des Zaunkönigs sind kaum
+auseinanderzuhalten.
+
+Gestapelte Balken beantworten eine andere Frage besser: die Summe. Der Balken des Rotkehlchens ist der
+höchste, 538 Vögel insgesamt. Im gruppierten Diagramm müsstest du zwei Balken im Kopf addieren. Das
+Punktdiagramm hält den Vergleich innerhalb einer Art mit weniger Tinte: Die Linie zwischen den zwei
+Markierungen _ist_ der Unterschied, und die des Zaunkönigs ist die kürzeste. Weil die Position eines
+Punkts den Wert trägt und nicht die Länge eines Balkens, muss die Achse eines Punktdiagramms nicht einmal
+bei 0 beginnen.
+
+Gruppiere also, wenn der Vergleich innerhalb jeder Kategorie zählt, staple, wenn die Summe zählt (und lies
+nur das unterste Segment genau), und versuche es mit Punkten, wenn die Balken zu dicht werden.
+
+## Die Bibliothek zeichnet es: gruppierte Balken
+
+Hier sind die gruppierten Balken in allen vier Bibliotheken. Eine Farbe allein stapelt in plotly und
+Altair, also braucht jede Bibliothek eine zusätzliche Anweisung, um die Altersklassen nebeneinander zu
+stellen:
+
+- **matplotlib** hat kein gruppiertes Balkendiagramm. <DocLink lib="matplotlib" api="axes.Axes.bar" />
+  zeichnet eine Altersklasse nach der anderen an den x-Positionen, die du angibst, also setzt der Code die
+  Plätze selbst: `np.arange` nummeriert die Arten von 0 bis 5, jede Altersklasse bekommt die Hälfte von 0,8
+  und wird links oder rechts von dieser Zahl verschoben. Zuletzt schreibt <DocLink lib="matplotlib" api="axes.Axes.set_xticks" /> die Arten wieder unter die Zahlen.
+- **seaborn**: <DocLink lib="seaborn" api="countplot" /> mit `hue="age"` stellt die Altersklassen von
+  selbst nebeneinander: `dodge=True` ist sein Standard.
+- **plotly**: <DocLink lib="plotly" api="express.bar" /> mit `color="age"` stapelt (sein Standard ist
+  `barmode="relative"`); `barmode="group"` gruppiert (<DocLink lib="plotly" guide="bar-charts" />).
+- **Altair**: Auch `color="age:N"` stapelt. `xOffset="age:N"` gibt jeder Altersklasse ihren eigenen
+  Platz im Band der Art: Der Kanal ist <DocLink lib="altair" api="channels/XOffset" />, ein Versatz im
+  Band von x.
+
+<LibraryPanels code={examples.grouped} />
+
+<TryThis>
+
+- Beantworte in der Lektion „am nächsten beieinander“ im gestapelten Diagramm und wechsle dann zu den
+  Punkten. Die Linie des Zaunkönigs zwischen 65 und 68 ist mit Abstand die kürzeste.
+- Lösche im **plotly**-Panel `barmode="group", ` und führe den Code erneut aus: Die Diesjährigen stehen
+  jetzt auf den Altvögeln, und der Balken des Rotkehlchens reicht bis 538.
+- Lösche im **Altair**-Panel die Zeile `xOffset="age:N",`: Auch Altair stapelt dann die beiden
+  Altersklassen.
+- Füge im **seaborn**-Panel dem Aufruf von `countplot` das Argument `dodge=False` hinzu. seaborn stapelt
+  nicht: Beide Balken stehen auf 0 in der Mitte der Art, die Diesjährigen über die Altvögel gezeichnet.
+  Nur bei der Kohlmeise ragt der Balken der Altvögel über sie hinaus.
+
+</TryThis>
+
 **Fazit:** Sortiere die Balken nach Wert, außer die Kategorien haben eine eigene Reihenfolge, und lege
-sie hin, wenn die Namen lang sind. Prüfe dann, wo deine Bibliothek den ersten Balken hinsetzt.
+sie hin, wenn die Namen lang sind. Prüfe dann, wo deine Bibliothek den ersten Balken hinsetzt. Bei zwei
+Gruppierungen gruppiere die Balken, um innerhalb einer Kategorie zu vergleichen, und staple sie, um Summen
+zu vergleichen.

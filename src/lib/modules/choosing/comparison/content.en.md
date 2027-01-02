@@ -1,5 +1,6 @@
 <script>
 	import Lesson from './Lesson.svelte';
+	import Groups from './Groups.svelte';
 	import examples from './examples.ts';
 	import LibraryPanels from '#lib/python/LibraryPanels.svelte';
 	import DocLink from '#lib/ui/DocLink.svelte';
@@ -76,5 +77,67 @@ things differ between them: where the sorting happens and which end the first ba
 
 </TryThis>
 
+## Two groupings at once: side by side or on top
+
+Sometimes each category splits again. The station ages every bird it rings: a first-year hatched this
+year, an adult before. Six species and two ages make twelve numbers. Bars with a colour per age can show
+them in two ways. **Grouped** bars put the ages side by side within each species, each bar standing on 0.
+**Stacked** bars draw one bar per species with the ages piled on top of each other. A third form does
+without bars: a **dot plot** gives each species a line and marks the two counts on it as points.
+
+## Your turn: three questions, three charts
+
+Each question asks for a species: click it. Switch the chart between the questions, or answer the same
+question in all three and notice which one makes you look longer.
+
+<Groups />
+
+The grouped bars answer questions _within_ a species. The adults' bar and the first-years' bar stand
+next to each other on the same baseline, so the great tit stands out as the only species whose left bar
+is taller: 32 adults, 21 first-years. In the stacked bars only the adults start at 0. The first-years
+float on top of them, so you compare a segment's length with a bar's height, and the wren's 65 adults
+and 68 first-years are hard to tell apart.
+
+Stacked bars answer a different question better: the total. The robin's bar is the tallest, 538 birds
+in all. In the grouped chart you would have to add two bars in your head. The dot plot keeps the
+comparison within a species with less ink: the line between the two marks _is_ the difference, so the
+wren's is the shortest. Since a dot's position carries the value, not a bar's length, a dot plot's axis
+doesn't even have to start at 0.
+
+So group when the comparison inside each category matters, stack when the total matters (and read only
+the bottom segment exactly), and try dots when the bars get crowded.
+
+## The library draws it: grouped bars
+
+Here are the grouped bars in all four libraries. Colour alone stacks in plotly and Altair, so each
+library needs one extra instruction to put the ages side by side:
+
+- **matplotlib** has no grouped bar chart. <DocLink lib="matplotlib" api="axes.Axes.bar" /> draws one
+  age at a time at the x positions you give it, so the code places the slots itself: `np.arange` numbers
+  the species 0 to 5, each age gets half of 0.8 and is shifted left or right of that number, and the
+  call <DocLink lib="matplotlib" api="axes.Axes.set_xticks" /> writes the species back under the numbers.
+- **seaborn**: <DocLink lib="seaborn" api="countplot" /> with `hue="age"` puts the ages side by side by
+  itself: `dodge=True` is its default.
+- **plotly**: <DocLink lib="plotly" api="express.bar" /> with `color="age"` stacks (its default is
+  `barmode="relative"`); `barmode="group"` groups (<DocLink lib="plotly" guide="bar-charts" />).
+- **Altair**: `color="age:N"` stacks too. `xOffset="age:N"` gives each age its own slot in the species'
+  band: the channel is <DocLink lib="altair" api="channels/XOffset" />, an offset within the x band.
+
+<LibraryPanels code={examples.grouped} />
+
+<TryThis>
+
+- In the lesson, answer "closest in number" in the stacked chart, then switch to the dots. The wren's
+  line between 65 and 68 is the shortest by far.
+- In the **plotly** panel, delete `barmode="group", ` and run it again: the first-years now stand on top
+  of the adults, and the robin's bar reaches 538.
+- In the **Altair** panel, delete the line `xOffset="age:N",`: Altair stacks the two ages as well.
+- In the **seaborn** panel, add `dodge=False` to the `countplot` call. seaborn doesn't stack: both bars
+  stand on 0 in the middle of the species, the first-years drawn over the adults. Only at the great tit
+  does the adults' bar show above them.
+
+</TryThis>
+
 **Takeaway:** sort the bars by value unless the categories have their own order, and lay them down when
-the names are long. Then check where your library puts the first bar.
+the names are long. Then check where your library puts the first bar. With two groupings, group the
+bars to compare within a category and stack them to compare totals.
