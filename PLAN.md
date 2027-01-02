@@ -1611,7 +1611,7 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 
 **Close**
 
-- [ ] Glossary terms for the new ideas (confidence interval vs. standard error, grouped bars, 2D
+- [x] Glossary terms for the new ideas (confidence interval vs. standard error, grouped bars, 2D
       histogram, marginal plot), pinned in `terms.test.ts`
 - [ ] Full check (EN/DE, light/dark, `W=500`, a11y audit at zero), README if the scope line changes, deploy
 

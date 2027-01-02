@@ -140,4 +140,46 @@ c = pd.read_csv("captures.csv")
 print(type(sns.relplot(c, x="wing_mm", y="mass_g")).__name__)`)
 		).toBe('FacetGrid');
 	});
+	it('confidence interval: barplot and lineplot draw ("ci", 95) by bootstrap with 1,000 resamples; the standard error is sd / √n', () => {
+		expect(
+			py(String.raw`import inspect, numpy as np, pandas as pd, seaborn as sns
+for f in (sns.barplot, sns.lineplot):
+    p = inspect.signature(f).parameters
+    print(p["errorbar"].default, p["n_boot"].default)
+m = pd.read_csv("captures.csv")["mass_g"]
+print(np.isclose(m.sem(), m.std() / np.sqrt(len(m))))`)
+		).toBe("('ci', 95) 1000\n('ci', 95) 1000\nTrue");
+	});
+
+	it('grouped bars: seaborn dodges hue groups, plotly express stacks them (relative)', () => {
+		expect(
+			py(String.raw`import pandas as pd, seaborn as sns, plotly.express as px
+c = pd.read_csv("captures.csv")
+t = c.groupby(["species", "age"]).size().reset_index(name="n")
+print(px.bar(t, x="species", y="n", color="age").layout.barmode)
+ax = sns.barplot(t[t["species"].isin(["ROBIN", "WREN"])], x="species", y="n", hue="age")
+xs = sorted({round(p.get_x() + p.get_width() / 2, 3) for p in ax.patches if p.get_height() > 0})
+print(len(xs))`)
+		).toBe('relative\n4');
+	});
+
+	it('2D histogram: hist2d gives an empty cell 0 (the lowest colour); cmin=1 makes it blank (NaN)', () => {
+		expect(
+			py(String.raw`import numpy as np, matplotlib.pyplot as plt
+x, y = [0.1, 0.2, 1.5], [0.1, 0.2, 1.5]
+h, *_ = plt.hist2d(x, y, bins=2)
+print(h.tolist())
+h, *_ = plt.hist2d(x, y, bins=2, cmin=1)
+print(np.isnan(h).sum())`)
+		).toBe('[[2.0, 0.0], [0.0, 1.0]]\n2');
+	});
+
+	it('marginal plot: jointplot returns a JointGrid with a histogram on each margin', () => {
+		expect(
+			py(String.raw`import pandas as pd, seaborn as sns
+c = pd.read_csv("captures.csv")
+g = sns.jointplot(c, x="wing_mm", y="mass_g")
+print(type(g).__name__, len(g.ax_marg_x.patches) > 0, len(g.ax_marg_y.patches) > 0)`)
+		).toBe('JointGrid True True');
+	});
 });

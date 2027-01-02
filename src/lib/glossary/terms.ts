@@ -381,7 +381,25 @@ export const terms: GlossaryTerm[] = [
 			{ lib: 'seaborn', api: 'pointplot' },
 			{ lib: 'seaborn', api: 'barplot' }
 		],
-		see: ['regression-line']
+		see: ['regression-line', 'confidence-interval']
+	},
+	{
+		id: 'confidence-interval',
+		term: {
+			en: 'Confidence interval and standard error',
+			de: 'Konfidenzintervall und Standardfehler'
+		},
+		definition: {
+			en: 'Two ways to say how sure a mean is. The standard error is the standard deviation divided by √n: how far the mean of n values typically lands from the mean you would get with endless data. A 95 % confidence interval reaches about two standard errors either side. seaborn draws a 95 % interval by default and finds it by bootstrap (1,000 resamples, a little different on every run unless you pass `seed=`). Both shrink as n grows, unlike the standard deviation, which shows how far single values spread.',
+			de: 'Zwei Arten zu sagen, wie sicher ein Mittelwert ist. Der Standardfehler ist die Standardabweichung geteilt durch √n: wie weit der Mittelwert von n Werten typischerweise von dem Mittelwert entfernt liegt, den du mit unendlich vielen Daten bekämst. Ein 95-%-Konfidenzintervall reicht etwa zwei Standardfehler nach beiden Seiten. seaborn zeichnet standardmäßig ein 95-%-Intervall und findet es per Bootstrap (1.000 Stichproben, bei jedem Lauf etwas anders, außer du gibst `seed=` an). Beide werden mit wachsendem n kleiner, anders als die Standardabweichung, die zeigt, wie weit einzelne Werte streuen.'
+		},
+		modules: ['seaborn/categorical', 'seaborn/relational'],
+		docs: [
+			{ lib: 'seaborn', guide: 'tutorial/error_bars' },
+			{ lib: 'seaborn', api: 'barplot' },
+			{ lib: 'seaborn', api: 'lineplot' }
+		],
+		see: ['confidence-band']
 	},
 	{
 		id: 'line-chart',
@@ -422,7 +440,7 @@ export const terms: GlossaryTerm[] = [
 			{ lib: 'seaborn', api: 'barplot' },
 			{ lib: 'plotly', api: 'express.bar' }
 		],
-		see: ['truncated-axis', 'stacked-bars']
+		see: ['truncated-axis', 'stacked-bars', 'grouped-bars']
 	},
 	{
 		id: 'stacked-bars',
@@ -434,6 +452,21 @@ export const terms: GlossaryTerm[] = [
 		modules: ['choosing/composition', 'perception/encoding-ranking'],
 		docs: [{ lib: 'pandas', api: 'DataFrame.plot.bar' }],
 		see: ['bar-chart', 'pie-chart']
+	},
+	{
+		id: 'grouped-bars',
+		term: { en: 'Grouped bars', de: 'Gruppierte Balken' },
+		definition: {
+			en: 'Bars of several groups side by side within each category, all from one baseline, so every bar can be compared with every other. Stacked bars compare totals instead. Libraries differ in their default: seaborn’s barplot puts the `hue` groups side by side, plotly express stacks them (`barmode="relative"`) until you pass `barmode="group"`, and Altair stacks them until you add `xOffset`.',
+			de: 'Balken mehrerer Gruppen nebeneinander innerhalb jeder Kategorie, alle von einer Grundlinie aus, sodass sich jeder Balken mit jedem anderen vergleichen lässt. Gestapelte Balken vergleichen stattdessen Summen. Die Bibliotheken haben verschiedene Voreinstellungen: seaborns barplot setzt die `hue`-Gruppen nebeneinander, plotly express stapelt sie (`barmode="relative"`), bis du `barmode="group"` angibst, und Altair stapelt sie, bis du `xOffset` ergänzt.'
+		},
+		modules: ['choosing/comparison'],
+		docs: [
+			{ lib: 'seaborn', api: 'barplot' },
+			{ lib: 'plotly', api: 'express.bar' },
+			{ lib: 'altair', api: 'channels/XOffset' }
+		],
+		see: ['bar-chart', 'stacked-bars']
 	},
 	{
 		id: 'pie-chart',
@@ -465,6 +498,20 @@ export const terms: GlossaryTerm[] = [
 		see: ['sequential-palette', 'colour-bar']
 	},
 	{
+		id: 'histogram-2d',
+		term: { en: '2D histogram', de: '2D-Histogramm' },
+		definition: {
+			en: 'A histogram over two columns: the plane is cut into rectangles (or hexagons), and each is coloured by how many points fall into it. Where points sit on top of each other, it shows how many there are. In matplotlib’s `hist2d` an empty cell gets the colour map’s lowest colour, like a cell with few points, unless `cmin=1` leaves it blank.',
+			de: 'Ein Histogramm über zwei Spalten: Die Ebene wird in Rechtecke (oder Sechsecke) geteilt, und jedes wird nach der Zahl der Punkte darin eingefärbt. Wo Punkte übereinander liegen, zeigt es, wie viele es sind. In matplotlibs `hist2d` bekommt eine leere Zelle die unterste Farbe der Farbskala, wie eine Zelle mit wenigen Punkten, außer `cmin=1` lässt sie leer.'
+		},
+		modules: ['perception/overplotting', 'eda/bivariate'],
+		docs: [
+			{ lib: 'matplotlib', api: 'axes.Axes.hist2d' },
+			{ lib: 'matplotlib', api: 'axes.Axes.hexbin' }
+		],
+		see: ['overplotting', 'histogram', 'heat-map']
+	},
+	{
 		id: 'pair-plot',
 		term: { en: 'Pair plot', de: 'Pairplot' },
 		definition: {
@@ -477,6 +524,20 @@ export const terms: GlossaryTerm[] = [
 	},
 
 	// Perception
+	{
+		id: 'marginal-plot',
+		term: { en: 'Marginal plot', de: 'Randverteilung (Marginal Plot)' },
+		definition: {
+			en: 'A scatter plot with the distribution of each column along its edge: a histogram of x on top, one of y on the side. It puts the one-column view back next to the two-column one, so you see how many points each part of the cloud holds and where gaps are. seaborn’s `jointplot` draws one and returns a `JointGrid`.',
+			de: 'Ein Streudiagramm mit der Verteilung jeder Spalte an seinem Rand: ein Histogramm von x oben, eins von y an der Seite. Es stellt die Sicht auf eine Spalte neben die auf zwei, sodass du siehst, wie viele Punkte jeder Teil der Wolke enthält und wo Lücken sind. seaborns `jointplot` zeichnet eins und gibt ein `JointGrid` zurück.'
+		},
+		modules: ['eda/bivariate'],
+		docs: [
+			{ lib: 'seaborn', api: 'jointplot' },
+			{ lib: 'seaborn', api: 'JointGrid' }
+		],
+		see: ['scatter-plot', 'histogram']
+	},
 	{
 		id: 'encoding-ranking',
 		term: { en: 'Ranking of encodings', de: 'Rangfolge der Kodierungen' },
