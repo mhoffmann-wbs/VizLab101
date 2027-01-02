@@ -35,6 +35,27 @@ for ax in axes[1]:
     ax.set_xlabel("hour")
 plt.show()`,
 
+	/** The second example: one stat (a mean per fat score), two results (the mean and the count), the count on a channel. */
+	fat: String.raw`import pandas as pd
+import altair as alt
+
+captures = pd.read_csv("captures.csv")
+warblers = captures[captures["species"] == "GARWA"]
+
+# the stat: one group per fat score, and what it yields is a count and a mean
+print(warblers.groupby("fat")["mass_g"].agg(["count", "mean"]).round(2).T.to_string())
+
+base = alt.Chart(warblers).encode(x=alt.X("fat:O", title="fat score"))
+bars = base.mark_bar().encode(
+    y=alt.Y("mean(mass_g):Q", title="mean mass_g"),
+    opacity=alt.Opacity("count():Q", scale=alt.Scale(domain=[0, 70], range=[0.15, 1]), title="birds"),
+)
+labels = base.mark_text(dy=-6).encode(
+    y=alt.Y("mean(mass_g):Q"),
+    text=alt.Text("count():Q"),
+)
+bars + labels`,
+
 	/** The mean mass per hour in three libraries: the engine's code (seaborn refuses). */
 	libraries: {
 		matplotlib: String.raw`import pandas as pd

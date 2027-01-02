@@ -14,6 +14,7 @@ import { hasVenvPython, runFigures, runSnippet } from '#lib/python/testing.ts';
 import examples from './examples.ts';
 import meta from './meta.ts';
 import { STATS, specOf } from './stats.ts';
+import { FAT_BARS, FEW, FULL_AT, MIN_OPACITY, opacityOf } from './fat.ts';
 
 const birds = rowsOf(specOf('none')).map((r) => ({
 	hour: r.hour as number,
@@ -90,7 +91,7 @@ describe('the code', () => {
 
 	it('every stat has Altair code, and meta.docs covers every call in every snippet', () => {
 		const documented = new Set(meta.docs.flatMap(docMembers));
-		const codes = [examples.tables, ...Object.values(examples.libraries)];
+		const codes = [examples.tables, examples.fat, ...Object.values(examples.libraries)];
 		for (const s of STATS) {
 			const g = codegen(specOf(s), 'altair');
 			expect(g.ok, s).toBe(true);
@@ -188,4 +189,103 @@ print(round(captures[(captures["hour"] >= 7) & (captures["hour"] < 8)]["mass_g"]
 			expect(round(85 * 5.839, 1)).toBeCloseTo(496.3, 0);
 		}
 	);
+});
+
+describe('the garden warblers by fat score (Fat.svelte, the second example)', () => {
+	const by = (f: number) => FAT_BARS.find((b) => b.fat === f)!;
+
+	it('184 birds in seven groups (scores 0 to 6): 6, 19, 50, 63, 32, 12, 2', () => {
+		expect(FAT_BARS.map((b) => b.fat)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+		expect(FAT_BARS.map((b) => b.n)).toEqual([6, 19, 50, 63, 32, 12, 2]);
+		expect(FAT_BARS.reduce((a, b) => a + b.n, 0)).toBe(184);
+	});
+
+	it('the means rise from 17.78 g to 23.30 g; the lowest rests on 6 birds, the highest on 2', () => {
+		expect(FAT_BARS.map((b) => round(b.mean, 2))).toEqual([
+			17.78, 18.88, 19.93, 20.78, 21.51, 22.54, 23.3
+		]);
+		const means = FAT_BARS.map((b) => b.mean);
+		expect(means).toEqual([...means].sort((a, b) => a - b));
+		expect([by(0).n, by(6).n]).toEqual([6, 2]);
+	});
+
+	it('scores 1 to 5 hold 176 birds (12 to 63 each), the two ends 8; only those two are under FEW', () => {
+		expect(by(1).n + by(2).n + by(3).n + by(4).n + by(5).n).toBe(176);
+		expect(by(0).n + by(6).n).toBe(8);
+		expect(Math.min(...[1, 2, 3, 4, 5].map((f) => by(f).n))).toBe(12);
+		expect(FAT_BARS.filter((b) => b.n < FEW).map((b) => b.fat)).toEqual([0, 6]);
+	});
+
+	it('the shade: 0.15 for no bird, 1 from 70 birds; 2 birds 0.17, 63 birds 0.92', () => {
+		expect([MIN_OPACITY, FULL_AT]).toEqual([0.15, 70]);
+		expect([opacityOf(0), opacityOf(70), opacityOf(200)]).toEqual([0.15, 1, 1]);
+		expect([round(opacityOf(2), 2), round(opacityOf(63), 2)]).toEqual([0.17, 0.92]);
+	});
+
+	it('TryThis: a range of 0.5 to 1 gives 0.51 and 0.95; the gap shrinks from 0.74 to 0.44', () => {
+		const at = (lo: number, n: number) => lo + ((1 - lo) * n) / FULL_AT;
+		expect([round(at(0.5, 2), 2), round(at(0.5, 63), 2)]).toEqual([0.51, 0.95]);
+		expect(round(at(0.15, 63) - at(0.15, 2), 2)).toBe(0.74);
+		expect(round(at(0.5, 63) - at(0.5, 2), 2)).toBe(0.44);
+	});
+});
+
+describe.skipIf(!hasVenvPython())('the fat snippet, run in .venv', () => {
+	type Layer = {
+		mark: { type: string };
+		encoding: Record<string, { scale?: unknown; range?: unknown } & Record<string, unknown>>;
+	};
+	const snippetOut = (code: string) => runSnippet(code).trim().split('\n');
+	const row = (line: string) => line.trim().split(/\s+/).slice(1).map(Number);
+
+	it('prints the counts and means pandas computes: the model numbers', () => {
+		const out = snippetOut(examples.fat);
+		expect(out[0].trim().split(/\s+/)).toEqual(['fat', '0', '1', '2', '3', '4', '5', '6']);
+		expect(row(out[1])).toEqual(FAT_BARS.map((b) => b.n));
+		expect(row(out[2])).toEqual(FAT_BARS.map((b) => round(b.mean, 2)));
+	});
+
+	it('draws one layered chart: bars of the means, the count as opacity and as text; 7 bars', async () => {
+		const { figures } = runFigures(examples.fat);
+		expect(figures).toHaveLength(1);
+		expect(figures[0].kind).toBe('vegalite');
+		const parsed = (figures[0] as unknown as { parsed: { layer: Layer[] } }).parsed;
+		const [bars, labels] = parsed.layer;
+		expect(bars.mark.type).toBe('bar');
+		expect(bars.encoding.y).toMatchObject({ aggregate: 'mean', field: 'mass_g' });
+		expect(bars.encoding.opacity).toMatchObject({ aggregate: 'count' });
+		expect(bars.encoding.opacity.scale).toEqual({ domain: [0, FULL_AT], range: [MIN_OPACITY, 1] });
+		expect(labels.mark.type).toBe('text');
+		expect(labels.encoding.text).toMatchObject({ aggregate: 'count' });
+		const vf = await vegaFigure(parsed as unknown as TopLevelSpec);
+		const b = vf.panels[0].marks.find((m) => m.kind === 'bar')!.bars!;
+		expect(b).toHaveLength(7);
+		const at = new Map(b.map((x) => [x[0], round(x[2], 2)]));
+		expect([...at.keys()].sort()).toEqual(['0', '1', '2', '3', '4', '5', '6']);
+		expect(FAT_BARS.map((f) => at.get(String(f.fat)))).toEqual(
+			FAT_BARS.map((f) => round(f.mean, 2))
+		);
+	});
+
+	it('TryThis: song thrush: six scores with 38, 42, 56, 29, 11 and 4 birds; the highest mean 83.7 g is over 4', () => {
+		const code = examples.fat.replace('"GARWA"', '"SONTH"');
+		expect(code).not.toBe(examples.fat);
+		const out = snippetOut(code);
+		expect(out[0].trim().split(/\s+/)).toEqual(['fat', '0', '1', '2', '3', '4', '5']);
+		expect(row(out[1])).toEqual([38, 42, 56, 29, 11, 4]);
+		const means = row(out[2]);
+		expect(Math.max(...means)).toBe(83.7);
+		expect(means.indexOf(83.7)).toBe(5);
+	});
+
+	it('TryThis: range=[0.5, 1] changes the scale in the spec', () => {
+		const code = examples.fat.replace('range=[0.15, 1]', 'range=[0.5, 1]');
+		expect(code).not.toBe(examples.fat);
+		const { figures } = runFigures(code);
+		const parsed = (figures[0] as unknown as { parsed: { layer: Layer[] } }).parsed;
+		expect(parsed.layer[0].encoding.opacity.scale).toEqual({
+			domain: [0, FULL_AT],
+			range: [0.5, 1]
+		});
+	});
 });

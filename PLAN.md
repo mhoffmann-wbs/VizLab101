@@ -1551,7 +1551,7 @@ stays in the backlog. Engine work first, because `choosing/comparison` needs it.
 - [x] `seaborn/relational`: `lineplot` with `hue`/`style` (dashes) on the captures per day of the three
       strategies, and its default mean ± 95 % CI band (what is averaged, and why it is wide: the data put
       the widest band in October, short-distance migrants, with April as the narrow contrast)
-- [ ] `grammar/stat-transforms`: the count of a bin next to its mean (a bar's shade by its count, so a
+- [x] `grammar/stat-transforms`: the count of a bin next to its mean (a bar's shade by its count, so a
       one-bird mean looks as weak as it is)
 - [ ] `honest/normalise-first`: a rate on little effort is noisy (captures per 100 net-hours per net and
       month: the reed nets in April swing widest); a funnel plot of rate against hours

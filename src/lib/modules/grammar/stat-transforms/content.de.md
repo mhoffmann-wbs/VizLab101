@@ -1,5 +1,6 @@
 <script>
 	import Lesson from './Lesson.svelte';
+	import Fat from './Fat.svelte';
 	import examples from './examples.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
 	import LibraryPanels from '#lib/python/LibraryPanels.svelte';
@@ -75,6 +76,42 @@ plotly express nur als `trendline` eines Streudiagramms anbietet (und das brauch
 
 <LibraryPanels code={examples.libraries} start="altair" />
 
+## Ein Mittelwert und die Anzahl, auf der er ruht
+
+Ein Mittelwert ist eine Zahl für eine ganze Gruppe, und sein Balken ist für zwei Vögel so hoch wie für
+sechzig. Die Statistik, die den Mittelwert bildet, hat die Gruppe aber nebenbei gezählt: Ein `groupby`
+gibt dir beides. Die Anzahl ist also eine zweite Spalte derselben Tabelle, und du kannst sie neben der
+Höhe des Mittelwerts auf einen Kanal legen. Die Statistik hier ist „mittleres `mass_g` pro Fettstufe“
+für die 184 Gartengrasmücken des Jahres. Die Fettstufe sagt, wie viel Fett ein Vogel trägt, von 0 bis 6,
+und eine Grasmücke kurz vor dem Flug über das Meer legt es an, die mittlere Masse sollte also mit ihr
+steigen.
+
+## Du bist dran: über wie viele Vögel geht ein Mittelwert?
+
+Zeig die Anzahl als Tönung, als Zahl oder beides, und such die Balken, denen du nicht trauen würdest.
+
+<Fat />
+
+- **Versteckt:** sieben Balken, und der Mittelwert steigt von 17,78 g bei Stufe 0 auf 23,30 g bei
+  Stufe 6. Jeder Balken wirkt gleich solide.
+- **Tönung:** Die Deckkraft ist die Anzahl, von 0,15 (kein Vogel) bis 1 (70 Vögel oder mehr). Stufe 0
+  hat 6 Vögel und Stufe 6 hat 2, beide sind also blass. Sie sind zusätzlich gestrichelt umrandet: Die
+  schwachen Balken hängen nicht an einer Tönung allein.
+- **Zahl:** dieselben Anzahlen als Text über den Balken: 6, 19, 50, 63, 32, 12 und 2. Die Stufen 1 bis 5
+  haben 176 der 184 Vögel, die beiden Enden nur 8. Der niedrigste Mittelwert (17,78 g) ruht auf 6
+  Vögeln und der höchste (23,30 g), den du mit „fette Grasmücken wiegen 23 g“ zitieren würdest, auf 2.
+
+## Die Bibliothek zeichnet es
+
+`groupby("fat")["mass_g"].agg(["count", "mean"])` ist die Statistik als Tabelle: eine Spalte mit
+Anzahlen, eine mit Mittelwerten. Altair schreibt beides als Aggregate in die Kodierung: `mean(mass_g)`
+auf y und `count()` auf die Deckkraft (<DocLink lib="altair" api="channels/Opacity" />), mit einer Skala
+(<DocLink lib="altair" api="core/Scale" />), die sagt, welche Anzahl welche Deckkraft bekommt. Eine zweite
+Ebene mit dem Mark <DocLink lib="altair" guide="marks/text" /> schreibt die Anzahl über jeden Balken, und
+`+` legt die Ebenen auf ein Diagramm (siehe <DocLink lib="altair" api="api/layer" />).
+
+<PythonPanel code={examples.fat} />
+
 <TryThis>
 
 - Wähl in der Lektion „Klassen + Mittelwert“ und führe den Altair-Code aus. Ändere `mean(mass_g)`
@@ -89,10 +126,16 @@ plotly express nur als `trendline` eines Streudiagramms anbietet (und das brauch
 - Lösche im plotly-Panel `, histfunc="avg"`. Die Balken springen in die Hunderte: Mit einem `y` und
   ohne `histfunc` summiert plotly die Massen pro Klasse (496,3 zwischen 7 und 8 Uhr, 85 × 5,84 g). Der
   Achsentitel, den du gesetzt hast, sagt weiter `mass_g`.
+- Ändere im Gartengrasmücken-Panel `"GARWA"` in `"SONTH"` (Singdrossel). Die Tabelle hat sechs Stufen, 0 bis 5,
+  mit 38, 42, 56, 29, 11 und 4 Vögeln, und wieder gehört der höchste Mittelwert (83,70 g) zu den
+  wenigsten Vögeln.
+- Ändere im Gartengrasmücken-Panel `range=[0.15, 1]` in `range=[0.5, 1]`. Der Balken über zwei Vögel ist jetzt halb
+  deckend (0,51) und kaum noch vom Balken über 63 Vögel (0,95) zu unterscheiden: Der Abstand
+  schrumpft von 0,74 auf 0,44. Eine Tönung, die zu hoch beginnt, versteckt, was sie zeigen soll.
 
 </TryThis>
 
 **Fazit:** Zwischen den Daten und dem Mark steht immer eine Statistik, auch wenn sie „keine“ heißt.
 Klassen bilden, zählen, mitteln und anpassen machen jeweils eine neue, kleinere Tabelle, und das Mark
 zeichnet diese Tabelle. Jede beantwortet ihre eigene Frage, und jede lässt etwas weg: die Anzahl die
-Masse, der Mittelwert die Streuung, die Linie alles außer zwei Zahlen.
+Masse, der Mittelwert die Streuung, die Linie alles außer zwei Zahlen. Und eine Statistik liefert oft mehr als die Zahl, die du zeichnest: Zum Mittelwert gehört eine Anzahl, leg sie also auf einen Kanal (Tönung, Beschriftung), und ein Mittelwert über zwei Vögel sieht so schwach aus, wie er ist.

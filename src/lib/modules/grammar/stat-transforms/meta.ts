@@ -7,8 +7,8 @@ export default {
 		de: 'Statistische Transformationen'
 	},
 	summary: {
-		en: 'A stat turns your table into a new one before the mark draws it: bins and counts, a mean per bin, a fitted line. 421 goldcrests become 14 rows, or two numbers.',
-		de: 'Eine Statistik macht aus deiner Tabelle eine neue, bevor das Mark sie zeichnet: Klassen und Anzahlen, ein Mittelwert pro Klasse, eine angepasste Gerade. Aus 421 Wintergoldhähnchen werden 14 Zeilen oder zwei Zahlen.'
+		en: "A stat turns your table into a new one before the mark draws it: bins and counts, a mean per bin, a fitted line. 421 goldcrests become 14 rows, or two numbers. Then a mean with the count it rests on, as the bar's shade.",
+		de: 'Eine Statistik macht aus deiner Tabelle eine neue, bevor das Mark sie zeichnet: Klassen und Anzahlen, ein Mittelwert pro Klasse, eine angepasste Gerade. Aus 421 Wintergoldhähnchen werden 14 Zeilen oder zwei Zahlen. Dann der Mittelwert samt der Anzahl, auf der er ruht, als Tönung des Balkens.'
 	},
 	docs: [
 		{ lib: 'pandas', api: 'read_csv' },
@@ -45,7 +45,11 @@ export default {
 		{ lib: 'altair', guide: 'transform/bin' },
 		{ lib: 'altair', guide: 'transform/aggregate' },
 		{ lib: 'altair', guide: 'transform/regression' },
-		{ lib: 'altair', guide: 'transform/loess' }
+		{ lib: 'altair', guide: 'transform/loess' },
+		{ lib: 'altair', api: 'channels/Opacity' },
+		{ lib: 'altair', api: 'channels/Text' },
+		{ lib: 'altair', guide: 'marks/text' },
+		{ lib: 'altair', api: 'api/layer' }
 	],
 	related: ['grammar/data-aesthetics-marks', 'grammar/scales', 'choosing/distribution']
 } satisfies ModuleMetaInput;

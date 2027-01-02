@@ -1,5 +1,6 @@
 <script>
 	import Lesson from './Lesson.svelte';
+	import Fat from './Fat.svelte';
 	import examples from './examples.ts';
 	import PythonPanel from '#lib/python/PythonPanel.svelte';
 	import LibraryPanels from '#lib/python/LibraryPanels.svelte';
@@ -72,6 +73,41 @@ plotly express only offers as the `trendline` of a scatter (and that needs stats
 
 <LibraryPanels code={examples.libraries} start="altair" />
 
+## A mean and the count it rests on
+
+A mean is one number for a whole group, and its bar is as tall for two birds as for sixty. But the stat
+that makes the mean has counted the group on the way: a `groupby` hands you both. So the count is a second
+column of the same table, and you can map it to a channel next to the mean's height. The stat here is
+"mean `mass_g` per fat score" for the 184 garden warblers of the year. The fat score says how much fat a
+bird carries, from 0 to 6, and a warbler about to cross the sea puts it on, so the mean mass should rise
+with it.
+
+## Your turn: how many birds is a mean over?
+
+Show the count as a shade, as a number or both, and look for the bars you would not trust.
+
+<Fat />
+
+- **Hidden:** seven bars, and the mean rises from 17.78 g at score 0 to 23.30 g at score 6. Every bar
+  looks equally solid.
+- **Shade:** the opacity is the count, from 0.15 (no bird) to 1 (70 birds or more). Score 0 holds 6
+  birds and score 6 holds 2, so both are pale. They are also outlined with a dashed line: the weak bars
+  don't depend on a shade alone.
+- **Number:** the same counts as text above the bars: 6, 19, 50, 63, 32, 12 and 2. Scores 1 to 5 hold 176
+  of the 184 birds, the two ends only 8. The lowest mean (17.78 g) rests on 6 birds and the highest
+  (23.30 g), the one you would quote as "fat warblers weigh 23 g", on 2.
+
+## The library draws it
+
+`groupby("fat")["mass_g"].agg(["count", "mean"])` is the stat as a table: a column of counts and a
+column of means. Altair writes both as aggregates in the encoding: `mean(mass_g)` on y and `count()` on
+the opacity (<DocLink lib="altair" api="channels/Opacity" />), with a scale
+(<DocLink lib="altair" api="core/Scale" />) that says which count gets which opacity. A second layer with
+the <DocLink lib="altair" guide="marks/text" /> mark writes the count above each bar, and `+` puts the
+layers on one chart (see <DocLink lib="altair" api="api/layer" />).
+
+<PythonPanel code={examples.fat} />
+
 <TryThis>
 
 - In the lesson, pick "bin + mean" and run its Altair code. Change `mean(mass_g)` to
@@ -86,10 +122,16 @@ plotly express only offers as the `trendline` of a scatter (and that needs stats
 - In the plotly panel, delete `, histfunc="avg"`. The bars jump to the hundreds: with a `y` and no
   `histfunc`, plotly sums the masses per bin (496.3 between 7 and 8 o'clock, 85 birds × 5.84 g). The
   axis title you set still says `mass_g`.
+- In the garden warbler panel, change `"GARWA"` to `"SONTH"` (song thrush). The table has six scores, 0 to 5,
+  with 38, 42, 56, 29, 11 and 4 birds, and again the highest mean (83.70 g) is the one over the fewest
+  birds.
+- In the garden warbler panel, change `range=[0.15, 1]` to `range=[0.5, 1]`. The two-bird bar is now half
+  opaque (0.51) and is no longer easy to tell from the bar over 63 birds (0.95): the gap between them
+  shrinks from 0.74 to 0.44. A shade that starts too high hides what it is there to show.
 
 </TryThis>
 
 **Takeaway:** between the data and the mark there is always a stat, even if it is "none". Binning,
 counting, averaging and fitting each make a new, smaller table, and the mark draws that table. Each
 answers its own question, and each leaves something out: the count leaves out the mass, the mean
-the spread, the line everything but two numbers.
+the spread, the line everything but two numbers. And a stat often yields more than the number you draw: the mean comes with a count, so map the count to a channel (shade, a label) and a mean over two birds looks as weak as it is.

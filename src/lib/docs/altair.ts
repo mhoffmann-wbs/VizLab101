@@ -20,6 +20,7 @@ const apis = [
 	'channels/Radius',
 	'channels/Tooltip',
 	'channels/Text',
+	'channels/Opacity',
 	'core/Scale',
 	'core/BinParams',
 	'core/TitleParams',
